@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+.vite/
+
+# Environment & secrets
+.env*.local
+*.pem
+*service-account*.json
+*credentials*.json
+
+# Firebase
+.firebase/
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
+auth-debug*.log
+emulator-data/
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Hosting / API
+.vercel/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

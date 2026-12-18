@@ -1,0 +1,9 @@
+dist/
+node_modules/
+pnpm-lock.yaml
+.firebase/
+coverage/
+supervision/
+PLAN.md
+AGENTS.md
+CLAUDE.md
