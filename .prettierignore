@@ -7,3 +7,6 @@ supervision/
 PLAN.md
 AGENTS.md
 CLAUDE.md
+.agents/
+.claude/
+skills-lock.json
