@@ -5,6 +5,26 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Step 0.3: Firebase wiring and CI/CD
+
+Verdict: **APPROVED, waiting on the human**. Deny-all rules, the setup file, empty `.env.example`, the workflows and the deploy are all correct. No secrets are committed.
+- Java 21: accepted. I updated PLAN.md and AGENTS.md.
+- Writing the workflow YAML by hand, and denying the postinstall scripts: accepted.
+
+When the human confirms Java 21, the Firebase console setup and the GitHub secrets:
+1. Run the rules tests locally. Push `main`, open a test pull request, and confirm that CI is green and the preview URL works.
+2. Add an "Addendum" of 3 lines or fewer to `reports/0.3.md` with the results. Set STATUS to `0.3 | DONE | <hash>`.
+3. If everything passed, **go straight on to step 0.4**; no extra review is needed. If anything failed, stop and report BLOCKED.
+
+Update: the human ran `firebase init hosting:github`. It overwrote the two hosting workflows with `npm ci && npm run build`. The supervisor has restored your versions from git, so don't accept the generated ones.
+- It also installed Firebase's official agent skills: `.agents/`, `.claude/skills/` and `skills-lock.json`.
+- Commit them as `chore: add Firebase agent skills`.
+- Use the `firestore-rules-creation` skill when you write the rules in step 1.2.
+
+Note for step 1.2: replace `getFirestore` with `initializeFirestore(app, { localCache: persistentLocalCache(...) })`, as the plan says.
+
+---
+
 ## Step 0.2: Scaffold
 
 Verdict: **APPROVED**. Exact versions, strict TS, `save-exact`, and the Radix base are all good. `cn` is shadcn's own package, so it's fine.

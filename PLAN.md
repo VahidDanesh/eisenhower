@@ -53,7 +53,7 @@ No account was used.
 | Auth | **Firebase Auth** (Spark) | Email, Google and anonymous sign-in are free |
 | Database | **Cloud Firestore** (Spark) | 50K reads, 20K writes and 20K deletes per day; 1 GiB stored |
 | Server code (API, MCP, webhooks) | **Vercel Hobby** functions | Spark can't run Cloud Functions. Hobby is **non-commercial only.** |
-| Local development | **Firebase Emulator Suite** | Free and unlimited. Needs Java 11+ on Windows. |
+| Local development | **Firebase Emulator Suite** | Free and unlimited. Needs Java 21+ (firebase-tools 15). |
 
 **Why Firestore and not Realtime Database (what they use):**
 - On Spark, Realtime Database allows only **100 simultaneous connections**, and you can't raise that.
@@ -191,7 +191,7 @@ Each step lists its **Goal**, what to **Use**, what **You write**, and when it's
 
 **0.1 Accounts and tools**
 - **Use:**
-  - Node 22 LTS, pnpm, Git, a GitHub account, Java 17 (for the emulators), `firebase-tools`.
+  - Node 24 LTS, pnpm, Git, a GitHub account, Java 21+ (for the emulators), `firebase-tools`.
   - A Firebase project on Spark, with web app config and Auth, Firestore and Hosting turned on.
 - **Done:** `firebase login` works and the project exists.
 

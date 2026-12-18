@@ -61,4 +61,4 @@ Needs the human: <none | exact action>
 
 ## Windows notes
 
-The human is on Windows 11. Give the human commands in PowerShell form. The Firebase emulators need Java 11+ on PATH.
+The human is on Windows 11. Give the human commands in PowerShell form. The Firebase emulators need Java 21+ on PATH.
