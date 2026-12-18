@@ -31,7 +31,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/shared/src/**/*.ts'],
+    files: ['packages/shared/src/**/*.ts', '*.ts'],
     languageOptions: {
       ecmaVersion: 2023,
       globals: globals.node,
