@@ -1,0 +1,102 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { User } from 'firebase/auth';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import '@/i18n';
+import { AuthContext, type AuthContextValue } from './auth-context';
+import { getAuthErrorKey } from './auth-error';
+import { resetPasswordSchema, signInSchema, signUpSchema } from './auth-schemas';
+import { SignInPage } from './sign-in-page';
+import { SignUpPage } from './sign-up-page';
+
+function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
+  return {
+    user: null,
+    loading: false,
+    signInWithEmail: vi.fn(),
+    signUpWithEmail: vi.fn(),
+    signInWithGoogle: vi.fn(),
+    upgradeGuestWithGoogle: vi.fn(),
+    continueAsGuest: vi.fn(),
+    sendVerificationEmail: vi.fn(),
+    refreshUser: vi.fn(),
+    resetPassword: vi.fn(),
+    signOut: vi.fn(),
+    ...overrides,
+  };
+}
+
+describe('auth schemas', () => {
+  it('validates sign-in input', () => {
+    expect(signInSchema.safeParse({ email: 'a@b.co', password: 'secret' }).success).toBe(true);
+    expect(signInSchema.safeParse({ email: 'bad', password: '' }).success).toBe(false);
+  });
+
+  it('validates sign-up password length and confirmation match', () => {
+    expect(
+      signUpSchema.safeParse({
+        email: 'a@b.co',
+        password: 'password1',
+        confirmPassword: 'password1',
+      }).success,
+    ).toBe(true);
+
+    const mismatch = signUpSchema.safeParse({
+      email: 'a@b.co',
+      password: 'password1',
+      confirmPassword: 'password2',
+    });
+    expect(mismatch.success).toBe(false);
+  });
+
+  it('validates reset password email', () => {
+    expect(resetPasswordSchema.safeParse({ email: 'user@example.com' }).success).toBe(true);
+    expect(resetPasswordSchema.safeParse({ email: 'nope' }).success).toBe(false);
+  });
+});
+
+describe('getAuthErrorKey', () => {
+  it('maps known Firebase Auth error codes to i18n keys', () => {
+    expect(getAuthErrorKey({ code: 'auth/invalid-credential' })).toBe(
+      'auth.errors.invalidCredential',
+    );
+    expect(getAuthErrorKey({ code: 'auth/email-already-in-use' })).toBe('auth.errors.emailInUse');
+    expect(getAuthErrorKey({ code: 'auth/unknown-code' })).toBe('auth.errors.generic');
+    expect(getAuthErrorKey(new Error('auth/not-configured'))).toBe('auth.errors.notConfigured');
+  });
+});
+
+describe('auth pages', () => {
+  it('shows validation errors on empty sign-in submit', async () => {
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={makeAuth()}>
+          <SignInPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+    expect(await screen.findByText(/enter a valid email address/i)).toBeInTheDocument();
+    expect(screen.getByText(/enter your password/i)).toBeInTheDocument();
+  });
+
+  it('upgrades a guest account with Google instead of signing in fresh', async () => {
+    const upgradeGuestWithGoogle = vi.fn().mockResolvedValue({ uid: 'g-1', isAnonymous: false });
+    const guest = { uid: 'g-1', email: null, emailVerified: false, isAnonymous: true } as User;
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={makeAuth({ user: guest, upgradeGuestWithGoogle })}>
+          <SignUpPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/save your guest workspace/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /upgrade with google/i }));
+    await waitFor(() => {
+      expect(upgradeGuestWithGoogle).toHaveBeenCalledTimes(1);
+    });
+  });
+});

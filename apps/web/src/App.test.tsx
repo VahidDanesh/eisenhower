@@ -1,42 +1,81 @@
 import { render, screen } from '@testing-library/react';
+import type { User } from 'firebase/auth';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import './i18n';
-import { Providers } from './app/providers';
+import { Toaster } from './components/ui/sonner';
+import { AuthContext, type AuthContextValue } from './features/auth/auth-context';
 import { appRoutes } from './app/router';
 
-function renderAt(path: string) {
+function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
+  return {
+    user: null,
+    loading: false,
+    signInWithEmail: vi.fn(),
+    signUpWithEmail: vi.fn(),
+    signInWithGoogle: vi.fn(),
+    upgradeGuestWithGoogle: vi.fn(),
+    continueAsGuest: vi.fn(),
+    sendVerificationEmail: vi.fn(),
+    refreshUser: vi.fn(),
+    resetPassword: vi.fn(),
+    signOut: vi.fn(),
+    ...overrides,
+  };
+}
+
+const verifiedUser = {
+  uid: 'u-1',
+  email: 'alice@example.com',
+  emailVerified: true,
+  isAnonymous: false,
+} as User;
+
+function renderAt(path: string, authValue: AuthContextValue) {
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
   return render(
-    <Providers>
+    <AuthContext.Provider value={authValue}>
       <RouterProvider router={router} />
-    </Providers>,
+      <Toaster />
+    </AuthContext.Provider>,
   );
 }
 
 describe('App routes', () => {
-  it('renders the matrix placeholder at /', async () => {
-    renderAt('/');
+  it('redirects unauthenticated users from / to /sign-in', async () => {
+    renderAt('/', makeAuth());
+    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+  });
+
+  it('redirects unverified email users from / to /verify-email', async () => {
+    const unverified = { ...verifiedUser, emailVerified: false } as User;
+    renderAt('/', makeAuth({ user: unverified }));
+    expect(await screen.findByRole('heading', { name: /verify your email/i })).toBeInTheDocument();
+  });
+
+  it('renders the matrix placeholder at / for a verified user', async () => {
+    renderAt('/', makeAuth({ user: verifiedUser }));
     expect(await screen.findByRole('heading', { name: /priority matrix/i })).toBeInTheDocument();
     expect(screen.getByText('Waymark')).toBeInTheDocument();
   });
 
-  it('renders the focus placeholder with the task id param', async () => {
-    renderAt('/focus/abc-123');
+  it('renders the focus placeholder with the task id param for a guest user', async () => {
+    const guest = { uid: 'g-1', email: null, emailVerified: false, isAnonymous: true } as User;
+    renderAt('/focus/abc-123', makeAuth({ user: guest }));
     expect(await screen.findByRole('heading', { name: /focus session/i })).toBeInTheDocument();
     expect(screen.getByText(/abc-123/)).toBeInTheDocument();
   });
 
-  it('renders sign-in and sign-up placeholders', async () => {
-    renderAt('/sign-in');
-    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
-
-    renderAt('/sign-up');
+  it('renders sign-up and reset-password pages', async () => {
+    renderAt('/sign-up', makeAuth());
     expect(await screen.findByRole('heading', { name: /create an account/i })).toBeInTheDocument();
+
+    renderAt('/reset-password', makeAuth());
+    expect(await screen.findByRole('heading', { name: /reset password/i })).toBeInTheDocument();
   });
 
   it('renders the not-found page for unknown routes', async () => {
-    renderAt('/does-not-exist');
+    renderAt('/does-not-exist', makeAuth());
     expect(await screen.findByRole('heading', { name: /page not found/i })).toBeInTheDocument();
   });
 });
