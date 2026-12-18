@@ -1,15 +1,15 @@
-import { QUADRANT_IDS } from '@app/shared';
-import { Button } from '@/components/ui/button';
+import { useMemo } from 'react';
+import { RouterProvider } from 'react-router';
+import { Providers } from './app/providers';
+import { createAppRouter } from './app/router';
 
 export function App() {
+  const router = useMemo(() => createAppRouter(), []);
+
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Matrix Workspace</h1>
-      <p className="text-muted-foreground text-sm">
-        Scaffold ready ({QUADRANT_IDS.length} quadrants configured).
-      </p>
-      <Button type="button">Get started</Button>
-    </main>
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>
   );
 }
 

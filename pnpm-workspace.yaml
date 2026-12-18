@@ -4,3 +4,5 @@ packages:
 allowBuilds:
   '@firebase/util': false
   protobufjs: false
+minimumReleaseAgeExclude:
+  - i18next@27.2.15
