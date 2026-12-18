@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Waymark",
+    "tagline": "Mark what matters next.",
+    "skipToContent": "Skip to main content",
+    "loading": "Loading page…"
+  },
+  "nav": {
+    "primaryLabel": "Primary navigation",
+    "matrix": "Matrix",
+    "focusDemo": "Focus timer",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "openMenu": "Open navigation menu",
+    "menuTitle": "Navigation",
+    "menuDescription": "Move between Waymark pages."
+  },
+  "matrix": {
+    "title": "Priority matrix",
+    "description": "Your four-quadrant workspace will live here.",
+    "toastButton": "Test notification",
+    "toastMessage": "Notifications are ready in Waymark.",
+    "focusLink": "Open sample focus page"
+  },
+  "focus": {
+    "title": "Focus session",
+    "description": "Timer controls will live here for the selected task.",
+    "taskLabel": "Task ID: {{taskId}}",
+    "backToMatrix": "Back to matrix"
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signInDescription": "Account sign-in will be added in step 1.1.",
+    "signUpTitle": "Create an account",
+    "signUpDescription": "Account registration will be added in step 1.1.",
+    "goToSignUp": "Need an account? Sign up",
+    "goToSignIn": "Already have an account? Sign in"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "That route does not exist yet.",
+    "home": "Return to matrix"
+  }
+}
