@@ -1,7 +1,8 @@
 import { TASK_TITLE_MAX_LENGTH, type Task } from '@app/shared';
-import { GripVertical, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { GripVertical, MoreHorizontal, Pencil, Timer, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { KanbanDragHandleProps } from '@/components/kibo-ui/kanban';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -147,6 +148,12 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <Link to={`/focus/${task.id}`}>
+              <Timer aria-hidden="true" className="size-4" />
+              {t('matrix.focusAction')}
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => onDelete(task)}
             className="text-destructive focus:text-destructive"

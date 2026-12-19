@@ -33,6 +33,7 @@
     "dragLabel": "Reorder task: {{title}}",
     "completeLabel": "Mark complete: {{title}}",
     "actionsLabel": "Task actions: {{title}}",
+    "focusAction": "Focus",
     "deleteAction": "Delete",
     "completedToast": "Completed \"{{title}}\"",
     "deletedToast": "Deleted \"{{title}}\"",
@@ -73,9 +74,20 @@
   },
   "focus": {
     "title": "Focus session",
-    "description": "Timer controls will live here for the selected task.",
-    "taskLabel": "Task ID: {{taskId}}",
-    "backToMatrix": "Back to matrix"
+    "untitledTask": "Focus task",
+    "durationLabel": "Duration: {{minutes}} min",
+    "presetsLabel": "Timer presets",
+    "presetMinutes": "{{minutes}} min",
+    "sliderLabel": "Custom duration in minutes",
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "reset": "Reset",
+    "done": "Mark done",
+    "backToMatrix": "Back to matrix",
+    "timerFinishedToast": "Time is up! Great focus session.",
+    "completedToast": "Task completed. Focus session saved.",
+    "saveError": "Could not save your focus session."
   },
   "auth": {
     "checkingSession": "Checking your session…",

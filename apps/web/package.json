@@ -30,6 +30,7 @@
     "react-hook-form": "7.93.0",
     "react-i18next": "18.0.3",
     "react-router": "8.5.5",
+    "react-timer-hook": "4.0.9",
     "sonner": "2.0.8",
     "tunnel-rat": "0.1.2",
     "use-sound": "5.0.0",

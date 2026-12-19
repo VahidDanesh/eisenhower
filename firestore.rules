@@ -1,15 +1,14 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model (Step 1.2)
+// Assumed Data Model (Steps 1.2–1.7)
 // ===============================================================
 //
 // Collection: users/{uid}/tasks/{taskId}
-// Document ID: auto-generated or client-chosen task ID
 // Access: owner only (request.auth != null && request.auth.uid == uid)
 // Queries allowed:
-//   - where('completedAt', '==', null) on users/{uid}/tasks
-//   - single-doc reads/writes/deletes scoped to users/{uid}/tasks/{taskId}
+//   - where('completedAt', '==', null)
+//   - where('quadrant', '==', q), where('completedAt', '!=', null), orderBy('completedAt', 'desc'), limit(10)
 // Fields (all required on create and update):
 //   - title: string (1..500 chars)
 //   - quadrant: 'doFirst' | 'schedule' | 'delegate' | 'dontDo' | null
@@ -25,6 +24,22 @@ rules_version = '2';
 //   - createdAt: timestamp (immutable, == request.time on create)
 //   - updatedAt: timestamp (== request.time on create and update)
 //   - source: 'app' | 'api' ('app' on client create, immutable on update)
+//
+// Collection: users/{uid}/focusSessions/{sessionId}
+// Access: owner only
+// Fields (all required on create and update):
+//   - taskId: string (1..128 chars, immutable)
+//   - startedAt: timestamp (immutable, <= request.time on create)
+//   - plannedSec: number (1..14400)
+//   - actualSec: number (0..14400)
+//   - finished: bool
+//
+// Collection: users/{uid}/stats/{dateKey}  (dateKey matches YYYY-MM-DD)
+// Access: owner only
+// Fields (optional, updated with increment()):
+//   - created: number (>= 0)
+//   - focusSec: number (>= 0)
+//   - completed: map with keys in ['doFirst','schedule','delegate','dontDo'] (numbers >= 0)
 //
 // Entitlements and API tokens remain closed to clients until step 2.1 / 3.5.
 //
@@ -131,6 +146,37 @@ service cloud.firestore {
         data.source in ['app', 'api'];
     }
 
+    function isValidFocusSession(data) {
+      let fields = ['taskId', 'startedAt', 'plannedSec', 'actualSec', 'finished'];
+      return hasOnlyAllowedFields(fields) &&
+        hasRequiredFields(fields) &&
+        isValidString(data.taskId, 1, 128) &&
+        data.startedAt is timestamp &&
+        data.plannedSec is number && data.plannedSec >= 1 && data.plannedSec <= 14400 &&
+        data.actualSec is number && data.actualSec >= 0 && data.actualSec <= 14400 &&
+        data.finished is bool;
+    }
+
+    function isValidNonNegative(mapData, key) {
+      return !(key in mapData) || (mapData[key] is number && mapData[key] >= 0);
+    }
+
+    function isValidStats(data) {
+      return hasOnlyAllowedFields(['created', 'completed', 'focusSec']) &&
+        isValidNonNegative(data, 'created') &&
+        isValidNonNegative(data, 'focusSec') &&
+        (
+          !('completed' in data) || (
+            data.completed is map &&
+            data.completed.keys().hasOnly(['doFirst', 'schedule', 'delegate', 'dontDo']) &&
+            isValidNonNegative(data.completed, 'doFirst') &&
+            isValidNonNegative(data.completed, 'schedule') &&
+            isValidNonNegative(data.completed, 'delegate') &&
+            isValidNonNegative(data.completed, 'dontDo')
+          )
+        );
+    }
+
     // ---------------------------------------------------------------
     // Collections
     // ---------------------------------------------------------------
@@ -145,6 +191,23 @@ service cloud.firestore {
         isValidTask(request.resource.data) &&
         areImmutableFieldsUnchanged(['createdAt', 'source']) &&
         request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{uid}/focusSessions/{sessionId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        isValidFocusSession(request.resource.data) &&
+        request.resource.data.startedAt <= request.time;
+      allow update: if isOwner(uid) &&
+        isValidFocusSession(request.resource.data) &&
+        areImmutableFieldsUnchanged(['taskId', 'startedAt']);
+    }
+
+    match /users/{uid}/stats/{dateKey} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) &&
+        dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        isValidStats(request.resource.data);
     }
 
     // Default deny everything else (including entitlements, apiTokens, users/{uid})

@@ -1,5 +1,6 @@
 import type { Task } from '@app/shared';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { MatrixPage } from './matrix-page';
@@ -189,13 +190,21 @@ describe('MatrixPage', () => {
     mockCompleteMutate.mockReset();
     mockDeleteMutate.mockReset();
     mockTasks = [makeTask({ id: 't1', title: 'Clear desk', rank: 'a0', quadrant: 'doFirst' })];
-    render(<MatrixPage />);
+    render(
+      <MemoryRouter>
+        <MatrixPage />
+      </MemoryRouter>,
+    );
 
     fireEvent.click(screen.getByRole('checkbox', { name: /mark complete: clear desk/i }));
     expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 't1', completed: true });
 
     const menuTrigger = screen.getByRole('button', { name: /task actions: clear desk/i });
     fireEvent.pointerDown(menuTrigger, { button: 0, ctrlKey: false });
+    expect(await screen.findByRole('menuitem', { name: /focus/i })).toHaveAttribute(
+      'href',
+      '/focus/t1',
+    );
     fireEvent.click(await screen.findByRole('menuitem', { name: /delete/i }));
     expect(mockDeleteMutate).toHaveBeenCalledWith('t1');
   });
