@@ -17,6 +17,13 @@ export const TASK_LABEL_IDS_MAX = 50;
 export const plainDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const taskTitleSchema = z.string().trim().min(1).max(TASK_TITLE_MAX_LENGTH);
 export const taskRankSchema = z.string().min(1).max(TASK_RANK_MAX_LENGTH);
+
+/** Compares fractional-indexing keys in ASCII/UTF-16 code-unit order (not localeCompare). */
+export function compareRanks(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
 export const optionalEntityIdSchema = z.string().min(1).max(TASK_ID_MAX_LENGTH).nullable();
 
 export const delegatedToSchema = z

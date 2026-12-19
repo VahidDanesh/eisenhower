@@ -30,6 +30,8 @@
     "addTooLong": "Task title must be {{max}} characters or fewer.",
     "editLabel": "Edit task: {{title}}",
     "editInputLabel": "Task title",
+    "dragLabel": "Reorder task: {{title}}",
+    "moveError": "Could not move the task. Please try again.",
     "renameError": "Could not rename the task. Please try again.",
     "taskCount_one": "{{count}} task",
     "taskCount_other": "{{count}} tasks",

@@ -1,4 +1,5 @@
 import {
+  compareRanks,
   createTaskInputSchema,
   taskSchema,
   updateTaskInputSchema,
@@ -75,7 +76,7 @@ export function parseTaskDoc(id: string, data: DocumentData): Task | null {
 }
 
 export function sortTasksByRank(tasks: Task[]): Task[] {
-  return [...tasks].sort((a, b) => a.rank.localeCompare(b.rank));
+  return [...tasks].sort((a, b) => compareRanks(a.rank, b.rank));
 }
 
 export function buildTaskCreateDoc(input: CreateTaskInput) {

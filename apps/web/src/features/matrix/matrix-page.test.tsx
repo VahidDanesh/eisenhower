@@ -25,6 +25,7 @@ vi.mock('@/features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
     createTask: { mutate: mockCreateMutate, mutateAsync: mockCreateMutate },
     updateTask: { mutate: mockUpdateMutate, mutateAsync: mockUpdateMutate },
+    moveTask: { mutate: vi.fn() },
   }),
 }));
 
@@ -162,7 +163,7 @@ describe('MatrixPage', () => {
     mockHasPendingWrites = true;
     mockTasks = [];
     render(<MatrixPage />);
-    expect(screen.getByRole('status')).toHaveTextContent(/offline/i);
+    expect(screen.getByText(/offline — changes will sync/i)).toBeInTheDocument();
     mockIsFromCache = false;
     mockHasPendingWrites = false;
   });

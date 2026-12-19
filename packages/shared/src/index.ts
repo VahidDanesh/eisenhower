@@ -6,6 +6,7 @@ export {
   TASK_RANK_MAX_LENGTH,
   TASK_SOURCES,
   TASK_TITLE_MAX_LENGTH,
+  compareRanks,
   createTaskInputSchema,
   delegatedToSchema,
   moveTaskInputSchema,

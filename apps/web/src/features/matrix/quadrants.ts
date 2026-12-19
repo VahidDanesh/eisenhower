@@ -1,4 +1,4 @@
-import { QUADRANT_IDS, type QuadrantId, type Task } from '@app/shared';
+import { compareRanks, QUADRANT_IDS, type QuadrantId, type Task } from '@app/shared';
 import { generateKeyBetween } from 'fractional-indexing';
 
 export interface QuadrantMeta {
@@ -62,7 +62,7 @@ export function groupTasksByQuadrant(tasks: Task[]): GroupedTasks {
   }
 
   for (const id of QUADRANT_IDS) {
-    grouped[id].sort((a, b) => a.rank.localeCompare(b.rank));
+    grouped[id].sort((a, b) => compareRanks(a.rank, b.rank));
   }
 
   return grouped;
