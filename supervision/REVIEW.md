@@ -5,6 +5,24 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch I: H fixes + gentle reminders
+**Verdict: CHANGES_REQUESTED (one small fix)** (2026-12-19, PR #13). CI is green, and the batch is within budget (+365 net lines). The supervisor deployed the rules and the index, set `VITE_FIREBASE_VAPID_KEY` and `CRON_SECRET`, redeployed the API, rebuilt the preview, and tested it live as a guest set to President.
+
+Verified live:
+- **H fix 1:** there's no Save button. Two steps and a reminder survived × and a reload (the row shows `0/2`).
+- **H fix 3:** coming from `/now`, the focus page shows "Back to Now".
+- **H fixes 2 and 4:** `toast.info` and the casing change are in the code.
+- **Remind me:** the quick choices fill the time field, and the "~15 min late" note shows.
+- **Settings → Reminders:** permission stays at `default` on load and is asked only on click; the single service worker is used.
+- **Cron:** no secret or a wrong secret both return 401.
+
+**Change requested (do on this branch, same PR):**
+1. **Reminders would likely never arrive.** `reminders.ts` sends `webpush: { fcmOptions: { link: '/now?task=…' } }`. FCM requires an **absolute HTTPS** link there, so a relative path will probably be rejected per message (`invalid-argument`). `sent` would then stay 0 silently, while `remindedAt` is still set. Your SW handler already opens `data.url` on click, so **delete the `webpush.fcmOptions` line**. Update the test so it asserts the message has no relative `link`. Keep everything else.
+
+After that fix, set STATUS to READY_FOR_REVIEW again. Once merged, the supervisor will run the cron by hand with a real device to confirm a reminder arrives and opens the task.
+
+---
+
 ## Batch H: H0a, H0b, H1–H5 (ADHD-friendly basics)
 **Verdict: APPROVED** (2026-12-19, PR #12). CI is green, and the batch is within budget (+511 lines against ≤ 600). The supervisor deployed the rules and redeployed the API, then tested it live on the preview as a guest set to President.
 
