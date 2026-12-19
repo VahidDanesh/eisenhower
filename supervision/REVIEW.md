@@ -5,6 +5,38 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch F: fixes, lean pass, 3.4–3.6
+**Verdict: APPROVED** (2026-12-19, PR #10). CI is green: typecheck, lint, 89 tests, 14 rules tests and build. The human deployed the rules. The supervisor tested it live on the preview as a guest set to President.
+
+- **Verified live:**
+  - Matrix: adding, completing (the "Show 1 completed" pill) and Move to.
+  - Board: the "No status" column; completed tasks show in Done; a card dragged into Done stays there checked.
+  - Goals: progress goes 0/1 → **1/1 (100%) live, with no reload**.
+  - Focus: count-up runs.
+  - History: typo search with "Searching latest 500".
+  - Settings: the label color dot recolors, and it persists after reload. As a guest, all plan buttons are disabled, with "Create an account to change plans".
+  - Calendar: renders with no console errors.
+- **Security review:**
+  - Entitlements rule matches the spec, and its tests cover every case.
+  - Tokens: CSPRNG, only the SHA-256 is stored, `apiTokens` is closed to clients, and the President plan is re-checked on every call.
+  - Every `/v1/*` data route and `/mcp` goes through `requireApiToken`, and service paths use the uid from the token. OK.
+- **Lean pass:** −409 lines against the −1,500 target. Accepted. The supervisor's target was too high: on review, the remaining large files (such as focus) are real behavior, not duplication. Rule 10 stays in force for new code.
+- **Accepted:** 4.1 Polar payments is dropped, since verified users switch plans for free.
+- **Not yet tested live:**
+  - The plan switch with a verified email. It needs a real verified sign-in; the human will check it on prod.
+  - REST API and MCP. They need the human's optional Vercel deploy.
+
+**Batch G = fixes below, then 4.2–4.6 (4.1 dropped):**
+1. **Calendar ignores dark mode:** the Schedule-X grid stays white in the dark theme. Pass Schedule-X's own dark setting (`isDark` / `setTheme`) from the existing theme state. No custom CSS beyond its theme variables.
+2. **Slow first load (one observation):**
+   - What was seen: after a full page load on `/`, the matrix showed "Loading…" for about 9 seconds before rendering; earlier batches took about 3.
+   - Find what the matrix waits on, for example entitlements, taxonomy or the shared listener waiting on the server instead of the cache, and render from the persistent cache.
+   - Report the before/after time in the report.
+3. **Small lean items:** replace one-off `getDoc` + `useEffect`/`useState` fetches (for example the task title in `focus-page`) with TanStack `useQuery`, and remove the unused `date-fns` dependency that knip found.
+4. In Phase 4, keep each step minimal and follow rules 9 and 10. 4.5 analytics must stay off until the user accepts the consent banner; declining is the default.
+
+---
+
 ## Batch E: fixes, 3.1–3.3
 **Verdict: APPROVED** (2026-12-19, PR #9). The human deployed the rules. The supervisor tested it live on the preview with a guest on the President plan.
 
@@ -159,7 +191,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** ← **next** (calendar view, REST API, MCP).
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes + 4.2–4.6** ← **next**.
 
 ---
 
