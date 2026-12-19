@@ -27,6 +27,17 @@ The builder does open change requests first, then reports again on the same step
   - REST API and MCP. They need the human's optional Vercel deploy.
 
 **Batch G = fixes below, then 4.2–4.6 (4.1 dropped):**
+0. **The API crashes on Vercel (do this first, as commit `fix: deployable API bundle`).**
+   - **Setup done by the human/supervisor:** Vercel project `waymark-api` (root `apps/api`, preset Other), with env vars `FIREBASE_SERVICE_ACCOUNT_JSON` and `ALLOWED_ORIGIN`. Deployed at https://waymark-api.vercel.app. `VITE_API_URL` is set in `apps/web/.env.local` and as a GitHub secret.
+   - **Error:** every request returns 500 `ERR_MODULE_NOT_FOUND: Cannot find module '/var/task/apps/api/src/app' imported from .../api/index.js`.
+   - **Cause:** `@vercel/node` compiles each file separately and doesn't bundle, so:
+     - extensionless ESM imports fail at runtime;
+     - `@app/shared` exports raw `./src/index.ts`, which Node can't load.
+   - **Fix:** bundle the API into one ESM file at build time with **esbuild**. That bundles `@app/shared`; keep `firebase-admin` and other real npm deps external. Point `api/index.ts` at the bundle, or use Vercel's Hono preset if it bundles; pick one and say why.
+   - **Move config into git:** put the build settings in `apps/api/vercel.json` (`buildCommand`, `outputDirectory`). The supervisor set a temporary project override, `mkdir -p public && printf … > public/robots.txt`, only to get past "No Output Directory". Keep the `robots.txt` (Disallow all). Say in the report when the override can be cleared.
+   - **Verify locally:** with no Vercel login, run the built bundle with `node` and check `GET /v1/health` → 200 and `GET /openapi.json` → 200. Add that as a script, e.g. `pnpm --filter @app/api smoke`.
+   - **Deploy:** the supervisor will deploy and test `/docs`, curl and `/mcp`.
+   - **Workflows:** add `VITE_API_URL: ${{ secrets.VITE_API_URL }}` to the build env in both `.github/workflows/firebase-hosting-*.yml`. It's currently not passed, so the live site can't see the API.
 1. **Calendar ignores dark mode:** the Schedule-X grid stays white in the dark theme. Pass Schedule-X's own dark setting (`isDark` / `setTheme`) from the existing theme state. No custom CSS beyond its theme variables.
 2. **Slow first load (one observation):**
    - What was seen: after a full page load on `/`, the matrix showed "Loading…" for about 9 seconds before rendering; earlier batches took about 3.
