@@ -45,6 +45,7 @@ function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
   const [statusId, setStatusId] = useState(task.statusId);
   const [labelIds, setLabelIds] = useState(task.labelIds);
   const [steps, setSteps] = useState(task.steps);
+  const [remindAt, setRemindAt] = useState<Date | null>(task.remindAt);
   const { notes, addNote, deleteNote } = useTaskNotes(task.id);
   const { goals } = useGoals();
   const { labels } = useLabels();
@@ -71,6 +72,30 @@ function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
   function flushDescription(next: string) {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (next !== task.description) onSave(task.id, { description: next });
+  }
+
+  function setReminder(next: Date | null) {
+    setRemindAt(next);
+    onSave(task.id, { remindAt: next, remindedAt: null });
+  }
+
+  function quickReminder(kind: 'hour' | 'evening' | 'tomorrow'): Date {
+    const now = new Date();
+    if (kind === 'hour') return new Date(now.getTime() + 60 * 60 * 1000);
+    const target = new Date(now);
+    if (kind === 'evening') {
+      target.setHours(18, 0, 0, 0);
+      if (target.getTime() <= now.getTime()) target.setDate(target.getDate() + 1);
+      return target;
+    }
+    target.setDate(target.getDate() + 1);
+    target.setHours(9, 0, 0, 0);
+    return target;
+  }
+
+  function toLocalInputValue(date: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
   function handleAddNote(event: FormEvent) {
@@ -217,6 +242,48 @@ function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
               onSave(task.id, { labelIds: next });
             }}
           />
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="detail-remind">{t('reminders.fieldLabel')}</Label>
+              {remindAt ? (
+                <Button type="button" variant="ghost" size="xs" onClick={() => setReminder(null)}>
+                  <X aria-hidden="true" className="size-3" />
+                  {t('details.clearDate')}
+                </Button>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['hour', 'reminders.inOneHour'],
+                  ['evening', 'reminders.thisEvening'],
+                  ['tomorrow', 'reminders.tomorrowMorning'],
+                ] as const
+              ).map(([kind, labelKey]) => (
+                <Button
+                  key={kind}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => setReminder(quickReminder(kind))}
+                >
+                  {t(labelKey)}
+                </Button>
+              ))}
+            </div>
+            <Input
+              id="detail-remind"
+              type="datetime-local"
+              value={remindAt ? toLocalInputValue(remindAt) : ''}
+              onChange={(event) => {
+                const raw = event.target.value;
+                setReminder(raw ? new Date(raw) : null);
+              }}
+              className="h-8 text-xs"
+            />
+            <p className="text-muted-foreground text-[11px]">{t('reminders.gentleHint')}</p>
+          </div>
 
           <div className="space-y-1.5">
             <Label>{t('steps.heading')}</Label>

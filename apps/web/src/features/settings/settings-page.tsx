@@ -13,6 +13,7 @@ import { useEntitlements } from '@/features/billing/use-entitlements';
 import { getFirebaseServices } from '@/lib/firebase';
 import { ApiTokensSection } from './api-tokens-section';
 import { exportUserData, importUserData } from './backup';
+import { RemindersSection } from './reminders-section';
 import { TaxonomySection } from './taxonomy-section';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -132,6 +133,7 @@ export function SettingsPage() {
       </Card>
 
       <TaxonomySection />
+      <RemindersSection />
       <ApiTokensSection />
 
       <Card>

@@ -11,7 +11,12 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
+      includeAssets: [
+        'favicon.svg',
+        'favicon.ico',
+        'apple-touch-icon-180x180.png',
+        'firebase-messaging-handler.js',
+      ],
       manifest: {
         name: 'Waymark',
         short_name: 'Waymark',
@@ -35,6 +40,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,wav}'],
+        importScripts: ['/firebase-messaging-handler.js'],
         navigateFallbackDenylist: [/^\/__/],
       },
     }),

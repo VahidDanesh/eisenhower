@@ -440,5 +440,20 @@
     "heading": "Steps",
     "addPlaceholder": "Add a small step (Enter)",
     "removeLabel": "Remove step: {{text}}"
+  },
+  "reminders": {
+    "heading": "Reminders",
+    "fieldLabel": "Remind me",
+    "inOneHour": "In 1 hour",
+    "thisEvening": "This evening 18:00",
+    "tomorrowMorning": "Tomorrow 09:00",
+    "gentleHint": "Gentle reminders can arrive up to ~15 min late.",
+    "iphoneHint": "On iPhone, install Waymark to your Home Screen first.",
+    "turnOn": "Turn on",
+    "enabled": "Reminders are on for this device.",
+    "denied": "Notifications are blocked in browser settings.",
+    "unsupported": "Push notifications are not supported in this browser.",
+    "unconfigured": "Set VITE_FIREBASE_VAPID_KEY to enable push reminders.",
+    "error": "Could not enable reminders."
   }
 }
