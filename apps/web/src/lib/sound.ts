@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const STORAGE_KEY = 'waymark:sound-muted';
+const STORAGE_KEY = 'eisenhower.soundMuted';
 const listeners = new Set<() => void>();
 
 function read(): boolean {

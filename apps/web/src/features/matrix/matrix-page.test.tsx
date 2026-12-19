@@ -331,7 +331,7 @@ describe('MatrixPage', () => {
     fireEvent.click(scheduleBtn);
     expect(doFirstBtn).toHaveAttribute('aria-pressed', 'false');
     expect(scheduleBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(window.localStorage.getItem('waymark.activeQuadrant')).toBe('schedule');
+    expect(window.localStorage.getItem('eisenhower.activeQuadrant')).toBe('schedule');
 
     const scheduleHeading = screen.getByRole('heading', { name: /schedule/i });
     const doFirstHeading = screen.getByRole('heading', { name: /do first/i });

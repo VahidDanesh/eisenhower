@@ -39,7 +39,7 @@ export async function sendDueReminders(): Promise<{ processed: number; sent: num
       const url = `/now?task=${encodeURIComponent(taskDoc.id)}`;
       const res = await messaging.sendEachForMulticast({
         tokens,
-        notification: { title: 'Waymark', body: title },
+        notification: { title: 'Eisenhower', body: title },
         data: { taskId: taskDoc.id, url },
       });
       sent += res.successCount;

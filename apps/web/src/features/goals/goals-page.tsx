@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import { GoalActionButtons } from './goals-panel';
 import { useGoalProgressState, useGoals } from './use-goals';
 
-const ARCHIVED_KEY = 'waymark.archivedQuarters';
+const ARCHIVED_KEY = 'eisenhower.archivedQuarters';
 const shiftQuarter = (quarter: string, delta: number) => {
   const [y, q] = quarter.split('-Q').map(Number);
   const total = y * 4 + (q - 1) + delta;

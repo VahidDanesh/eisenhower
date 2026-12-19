@@ -423,13 +423,13 @@ describe('firestore.rules — focusSessions and stats', () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'users/alice/apiTokenList/tok1'), {
         name: 'Claude Code',
-        prefix: 'wm_abcdef1',
+        prefix: 'eh_abcdef1',
       });
     });
     await assertSucceeds(getDoc(doc(aliceDb, 'users/alice/apiTokenList/tok1')));
     await assertFails(getDoc(doc(bobDb, 'users/alice/apiTokenList/tok1')));
     await assertFails(
-      setDoc(doc(aliceDb, 'users/alice/apiTokenList/tok2'), { name: 'Fake', prefix: 'wm_x' }),
+      setDoc(doc(aliceDb, 'users/alice/apiTokenList/tok2'), { name: 'Fake', prefix: 'eh_x' }),
     );
     await assertFails(getDoc(doc(aliceDb, 'apiTokens/deadbeef')));
     await assertFails(setDoc(doc(aliceDb, 'apiTokens/deadbeef'), { uid: 'alice' }));

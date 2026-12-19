@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
   }
   const notification = payload.notification || {};
   const data = payload.data || {};
-  const title = notification.title || data.title || 'Waymark';
+  const title = notification.title || data.title || 'Eisenhower';
   const body = notification.body || data.body || '';
   const url = data.url || (data.taskId ? `/now?task=${encodeURIComponent(data.taskId)}` : '/now');
   event.waitUntil(

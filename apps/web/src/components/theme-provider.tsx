@@ -23,7 +23,7 @@ interface ThemeProviderProps {
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
-  storageKey = 'waymark.theme',
+  storageKey = 'eisenhower.theme',
   allowed = true,
 }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<Theme>(() => {
@@ -37,7 +37,7 @@ export function ThemeProvider({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('waymark.themeAllowed', allowed ? '1' : '0');
+      window.localStorage.setItem('eisenhower.themeAllowed', allowed ? '1' : '0');
     } catch {
       // Ignore storage errors
     }

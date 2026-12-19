@@ -43,7 +43,7 @@ const InboxSheet = lazy(() =>
   import('@/features/inbox/inbox-sheet').then((mod) => ({ default: mod.InboxSheet })),
 );
 
-const ACTIVE_QUADRANT_KEY = 'waymark.activeQuadrant';
+const ACTIVE_QUADRANT_KEY = 'eisenhower.activeQuadrant';
 
 function loadActiveQuadrant(): QuadrantId {
   try {

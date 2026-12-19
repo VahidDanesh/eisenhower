@@ -228,6 +228,6 @@ app.post('/v1/cron/reminders', async (c) => {
 
 app.doc('/openapi.json', {
   openapi: '3.1.0',
-  info: { title: 'Waymark API', version: '1.0.0' },
+  info: { title: 'Eisenhower API', version: '1.0.0' },
 });
 app.get('/docs', Scalar({ url: '/openapi.json' }));

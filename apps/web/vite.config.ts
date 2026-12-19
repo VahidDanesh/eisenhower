@@ -18,8 +18,8 @@ export default defineConfig({
         'firebase-messaging-handler.js',
       ],
       manifest: {
-        name: 'Waymark',
-        short_name: 'Waymark',
+        name: 'Eisenhower',
+        short_name: 'Eisenhower',
         description: 'Organize what matters next across four clear quadrants.',
         theme_color: '#186A73',
         background_color: '#f8fafc',

@@ -89,7 +89,7 @@ export async function exportUserData(uid: string): Promise<void> {
   );
   Object.assign(document.createElement('a'), {
     href: url,
-    download: `waymark-backup-${payload.exportedAt.slice(0, 10)}.json`,
+    download: `eisenhower-backup-${payload.exportedAt.slice(0, 10)}.json`,
   }).click();
   URL.revokeObjectURL(url);
 }

@@ -53,7 +53,7 @@ describe('sendDueReminders', () => {
     const message = mockSendEachForMulticast.mock.calls[0][0] as Record<string, unknown>;
     expect(message).toMatchObject({
       tokens: ['tok-1'],
-      notification: { title: 'Waymark', body: 'Take meds' },
+      notification: { title: 'Eisenhower', body: 'Take meds' },
       data: { taskId: 'task-1', url: '/now?task=task-1' },
     });
     expect(message).not.toHaveProperty('webpush.fcmOptions.link');
