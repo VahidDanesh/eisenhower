@@ -25,7 +25,13 @@ export interface CollectionState<T> {
   hasPendingWrites: boolean;
 }
 
-const EMPTY_META = { uid: '', hasSnapshot: false, fromCache: false, hasPendingWrites: false, error: null as Error | null };
+const EMPTY_META = {
+  uid: '',
+  hasSnapshot: false,
+  fromCache: false,
+  hasPendingWrites: false,
+  error: null as Error | null,
+};
 
 /** Shared Firestore onSnapshot + TanStack Query hook using estimated server timestamps. */
 export function useFirestoreCollection<T>(
@@ -49,7 +55,10 @@ export function useFirestoreCollection<T>(
   useEffect(() => {
     if (!active || !uid) return;
     const { db } = getFirebaseServices();
-    const handle = (snap: { docs: Array<{ id: string; data: (opts?: { serverTimestamps: 'estimate' }) => DocumentData }>; metadata: SnapshotMetadata }) => {
+    const handle = (snap: {
+      docs: Array<{ id: string; data: (opts?: { serverTimestamps: 'estimate' }) => DocumentData }>;
+      metadata: SnapshotMetadata;
+    }) => {
       const parsed: T[] = [];
       for (const docSnap of snap.docs) {
         const item = parse(docSnap.id, docSnap.data({ serverTimestamps: 'estimate' }));
@@ -58,10 +67,22 @@ export function useFirestoreCollection<T>(
       const next = options?.sort ? options.sort(parsed) : parsed;
       queryClient.setQueryData(queryKey, next);
       options?.onData?.(next, uid);
-      setMeta({ uid: keyStr, hasSnapshot: true, fromCache: snap.metadata.fromCache, hasPendingWrites: snap.metadata.hasPendingWrites, error: null });
+      setMeta({
+        uid: keyStr,
+        hasSnapshot: true,
+        fromCache: snap.metadata.fromCache,
+        hasPendingWrites: snap.metadata.hasPendingWrites,
+        error: null,
+      });
     };
     const onError = (err: Error) =>
-      setMeta({ uid: keyStr, hasSnapshot: true, fromCache: false, hasPendingWrites: false, error: err });
+      setMeta({
+        uid: keyStr,
+        hasSnapshot: true,
+        fromCache: false,
+        hasPendingWrites: false,
+        error: err,
+      });
     const q = buildQuery(db, uid);
     return options?.includeMetadata
       ? onSnapshot(q, { includeMetadataChanges: true }, handle, onError)

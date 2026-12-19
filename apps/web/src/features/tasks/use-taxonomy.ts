@@ -1,4 +1,12 @@
-import { DEFAULT_STATUSES, compareRanks, labelSchema, statusSchema, type StatusKind, type TaskLabel, type TaskStatus } from '@app/shared';
+import {
+  DEFAULT_STATUSES,
+  compareRanks,
+  labelSchema,
+  statusSchema,
+  type StatusKind,
+  type TaskLabel,
+  type TaskStatus,
+} from '@app/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { collection, deleteDoc, doc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { generateKeyBetween } from 'fractional-indexing';
@@ -26,10 +34,13 @@ export function useLabels() {
   return {
     labels: res.items,
     addLabel: (name: string, color: string) =>
-      uid && name.trim() ? void setDoc(docRef(uid, 'labels'), { name: name.trim(), color }).catch(() => {}) : undefined,
+      uid && name.trim()
+        ? void setDoc(docRef(uid, 'labels'), { name: name.trim(), color }).catch(() => {})
+        : undefined,
     updateLabel: (id: string, patch: Partial<Pick<TaskLabel, 'name' | 'color'>>) =>
       uid ? void updateDoc(docRef(uid, 'labels', id), patch).catch(() => {}) : undefined,
-    deleteLabel: (id: string) => (uid ? void deleteDoc(docRef(uid, 'labels', id)).catch(() => {}) : undefined),
+    deleteLabel: (id: string) =>
+      uid ? void deleteDoc(docRef(uid, 'labels', id)).catch(() => {}) : undefined,
   };
 }
 
@@ -42,14 +53,22 @@ export function useStatuses() {
     qKey,
     (db, id) => collection(db, 'users', id, 'statuses'),
     (id, data) => {
-      const p = statusSchema.safeParse({ id, name: data.name, color: data.color, rank: data.rank, kind: data.kind });
+      const p = statusSchema.safeParse({
+        id,
+        name: data.name,
+        color: data.color,
+        rank: data.rank,
+        kind: data.kind,
+      });
       return p.success ? p.data : null;
     },
     { sort: (items) => items.sort((a, b) => compareRanks(a.rank, b.rank)) },
   );
   const list = () => (uid ? (qc.getQueryData<TaskStatus[]>(qKey) ?? res.items) : []);
-  const updateStatus = (id: string, patch: Partial<Pick<TaskStatus, 'name' | 'color' | 'kind' | 'rank'>>) =>
-    uid ? void updateDoc(docRef(uid, 'statuses', id), patch).catch(() => {}) : undefined;
+  const updateStatus = (
+    id: string,
+    patch: Partial<Pick<TaskStatus, 'name' | 'color' | 'kind' | 'rank'>>,
+  ) => (uid ? void updateDoc(docRef(uid, 'statuses', id), patch).catch(() => {}) : undefined);
 
   return {
     statuses: res.items,
@@ -63,7 +82,12 @@ export function useStatuses() {
       if (!uid || !name.trim()) return;
       const items = list();
       const lastRank = items.length > 0 ? items[items.length - 1].rank : null;
-      void setDoc(docRef(uid, 'statuses'), { name: name.trim(), color, rank: generateKeyBetween(lastRank, null), kind }).catch(() => {});
+      void setDoc(docRef(uid, 'statuses'), {
+        name: name.trim(),
+        color,
+        rank: generateKeyBetween(lastRank, null),
+        kind,
+      }).catch(() => {});
     },
     updateStatus,
     moveStatus: (id: string, dir: -1 | 1) => {
@@ -74,9 +98,13 @@ export function useStatuses() {
       if (idx === -1 || swap < 0 || swap >= items.length) return;
       const rest = items.filter((s) => s.id !== id);
       updateStatus(id, {
-        rank: generateKeyBetween(swap > 0 ? rest[swap - 1].rank : null, swap < rest.length ? rest[swap].rank : null),
+        rank: generateKeyBetween(
+          swap > 0 ? rest[swap - 1].rank : null,
+          swap < rest.length ? rest[swap].rank : null,
+        ),
       });
     },
-    deleteStatus: (id: string) => (uid ? void deleteDoc(docRef(uid, 'statuses', id)).catch(() => {}) : undefined),
+    deleteStatus: (id: string) =>
+      uid ? void deleteDoc(docRef(uid, 'statuses', id)).catch(() => {}) : undefined,
   };
 }

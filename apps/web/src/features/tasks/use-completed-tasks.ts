@@ -4,9 +4,15 @@ import { getCountFromServer, orderBy, query, where } from 'firebase/firestore';
 import { useAuth } from '@/features/auth/auth-context';
 import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
 import { useFirestoreCollection } from '@/lib/firestore-query';
-import { completedTasksQuery, completedTasksQueryKey, parseTaskDoc, tasksCollection } from './tasks-query';
+import {
+  completedTasksQuery,
+  completedTasksQueryKey,
+  parseTaskDoc,
+  tasksCollection,
+} from './tasks-query';
 
-export const completedCountQueryKey = (uid: string, q: QuadrantId) => ['tasks', uid, 'completedCount', q] as const;
+export const completedCountQueryKey = (uid: string, q: QuadrantId) =>
+  ['tasks', uid, 'completedCount', q] as const;
 
 export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
   const { user } = useAuth();
@@ -19,8 +25,16 @@ export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
     queryFn: async () => {
       if (!uid) return null;
       const { db } = getFirebaseServices();
-      const q = query(tasksCollection(db, uid), where('quadrant', '==', quadrant), where('completedAt', '!=', null), orderBy('completedAt', 'desc'));
-      return getCountFromServer(q).then((s) => s.data().count, () => null);
+      const q = query(
+        tasksCollection(db, uid),
+        where('quadrant', '==', quadrant),
+        where('completedAt', '!=', null),
+        orderBy('completedAt', 'desc'),
+      );
+      return getCountFromServer(q).then(
+        (s) => s.data().count,
+        () => null,
+      );
     },
     enabled: canQuery,
     staleTime: Infinity,

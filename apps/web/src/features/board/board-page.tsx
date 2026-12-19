@@ -56,7 +56,10 @@ export function BoardPage() {
     parseTaskDoc,
   );
 
-  const doneStatusId = useMemo(() => statuses.find((s) => s.kind === 'done')?.id ?? null, [statuses]);
+  const doneStatusId = useMemo(
+    () => statuses.find((s) => s.kind === 'done')?.id ?? null,
+    [statuses],
+  );
   const allTasks = useMemo(() => {
     const seen = new Set(tasks.map((task) => task.id));
     const extras = completed

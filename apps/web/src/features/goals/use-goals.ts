@@ -1,6 +1,18 @@
 import { compareRanks, goalSchema, type Goal } from '@app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { collection, deleteDoc, doc, getCountFromServer, orderBy, query, serverTimestamp, setDoc, updateDoc, where, type DocumentData } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getCountFromServer,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  type DocumentData,
+} from 'firebase/firestore';
 import { generateKeyBetween } from 'fractional-indexing';
 import { useAuth } from '@/features/auth/auth-context';
 import { currentQuarterKey } from '@/features/tasks/dates';
@@ -9,7 +21,8 @@ import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
 import { toDateOrNull, useFirestoreCollection } from '@/lib/firestore-query';
 
 export const goalsQueryKey = (uid: string, quarter: string) => ['goals', uid, quarter] as const;
-export const goalTotalCountKey = (uid: string, goalId: string) => ['goals', uid, 'totalCount', goalId] as const;
+export const goalTotalCountKey = (uid: string, goalId: string) =>
+  ['goals', uid, 'totalCount', goalId] as const;
 
 export function parseGoalDoc(id: string, data: DocumentData): Goal | null {
   const parsed = goalSchema.safeParse({
@@ -28,7 +41,8 @@ export function parseGoalDoc(id: string, data: DocumentData): Goal | null {
   return parsed.success ? parsed.data : null;
 }
 
-export const nextGoalRank = (goals: Goal[]) => generateKeyBetween(null, goals.length > 0 ? goals[0].rank : null);
+export const nextGoalRank = (goals: Goal[]) =>
+  generateKeyBetween(null, goals.length > 0 ? goals[0].rank : null);
 
 export function useGoalTotalCount(goalId: string) {
   const { user } = useAuth();
@@ -37,7 +51,9 @@ export function useGoalTotalCount(goalId: string) {
     queryKey: goalTotalCountKey(uid ?? '__signed_out__', goalId),
     queryFn: () =>
       uid
-        ? getCountFromServer(query(tasksCollection(getFirebaseServices().db, uid), where('goalId', '==', goalId))).then(
+        ? getCountFromServer(
+            query(tasksCollection(getFirebaseServices().db, uid), where('goalId', '==', goalId)),
+          ).then(
             (s) => s.data().count,
             () => null,
           )
@@ -48,6 +64,13 @@ export function useGoalTotalCount(goalId: string) {
   return q.data ?? null;
 }
 
+export function useGoalProgressState(goalId: string, openCount: number) {
+  const totalFromServer = useGoalTotalCount(goalId);
+  const total = Math.max(openCount, totalFromServer ?? 0);
+  const done = Math.max(0, total - openCount);
+  return { total, done, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
+}
+
 export function useGoals(quarter = currentQuarterKey()) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -55,7 +78,12 @@ export function useGoals(quarter = currentQuarterKey()) {
   const qKey = goalsQueryKey(uid ?? '__signed_out__', quarter);
   const res = useFirestoreCollection<Goal>(
     qKey,
-    (db, id) => query(collection(db, 'users', id, 'goals'), where('quarter', '==', quarter), orderBy('rank', 'asc')),
+    (db, id) =>
+      query(
+        collection(db, 'users', id, 'goals'),
+        where('quarter', '==', quarter),
+        orderBy('rank', 'asc'),
+      ),
     parseGoalDoc,
     { sort: (items) => items.sort((a, b) => compareRanks(a.rank, b.rank)) },
   );
@@ -86,9 +114,18 @@ export function useGoals(quarter = currentQuarterKey()) {
       }).catch(() => {});
     },
     renameGoal: (id: string, title: string) =>
-      uid && title.trim() ? void updateDoc(ref(id), { title: title.trim(), updatedAt: serverTimestamp() }).catch(() => {}) : undefined,
+      uid && title.trim()
+        ? void updateDoc(ref(id), { title: title.trim(), updatedAt: serverTimestamp() }).catch(
+            () => {},
+          )
+        : undefined,
     toggleGoal: (goal: Goal) =>
-      uid ? void updateDoc(ref(goal.id), { completedAt: goal.completedAt ? null : serverTimestamp(), updatedAt: serverTimestamp() }).catch(() => {}) : undefined,
+      uid
+        ? void updateDoc(ref(goal.id), {
+            completedAt: goal.completedAt ? null : serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }).catch(() => {})
+        : undefined,
     moveGoal: (id: string, dir: -1 | 1) => {
       if (!uid) return;
       const items = list();
@@ -97,7 +134,10 @@ export function useGoals(quarter = currentQuarterKey()) {
       if (idx === -1 || swap < 0 || swap >= items.length) return;
       const rest = items.filter((g) => g.id !== id);
       void updateDoc(ref(id), {
-        rank: generateKeyBetween(swap > 0 ? rest[swap - 1].rank : null, swap < rest.length ? rest[swap].rank : null),
+        rank: generateKeyBetween(
+          swap > 0 ? rest[swap - 1].rank : null,
+          swap < rest.length ? rest[swap].rank : null,
+        ),
         updatedAt: serverTimestamp(),
       }).catch(() => {});
     },

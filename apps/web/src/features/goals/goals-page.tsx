@@ -1,4 +1,10 @@
-import { GOAL_TITLE_MAX_LENGTH, TASK_TITLE_MAX_LENGTH, quarterKeyFromYearMonth, type Goal, type Task } from '@app/shared';
+import {
+  GOAL_TITLE_MAX_LENGTH,
+  TASK_TITLE_MAX_LENGTH,
+  quarterKeyFromYearMonth,
+  type Goal,
+  type Task,
+} from '@app/shared';
 import { Archive, ArchiveRestore, Plus } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,8 +22,8 @@ import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useLabels, useStatuses } from '@/features/tasks/use-taxonomy';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { cn } from '@/lib/utils';
-import { GoalActionButtons, useGoalProgressState } from './goals-panel';
-import { useGoals } from './use-goals';
+import { GoalActionButtons } from './goals-panel';
+import { useGoalProgressState, useGoals } from './use-goals';
 
 const ARCHIVED_KEY = 'waymark.archivedQuarters';
 const shiftQuarter = (quarter: string, delta: number) => {
@@ -25,11 +31,32 @@ const shiftQuarter = (quarter: string, delta: number) => {
   const total = y * 4 + (q - 1) + delta;
   return quarterKeyFromYearMonth(Math.floor(total / 4), (total % 4) * 3 + 1);
 };
-const loadArchived = () => { try { return JSON.parse(localStorage.getItem(ARCHIVED_KEY) ?? '[]') as string[]; } catch { return []; } };
+const loadArchived = () => {
+  try {
+    return JSON.parse(localStorage.getItem(ARCHIVED_KEY) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+};
 
-function GoalCard({ goal, linkedOpenTasks, allTasks, isFirst, isLast, onToggle, onMove, onDelete }: {
-  goal: Goal; linkedOpenTasks: Task[]; allTasks: Task[]; isFirst: boolean; isLast: boolean;
-  onToggle: (g: Goal) => void; onMove: (id: string, dir: -1 | 1) => void; onDelete: (id: string) => void;
+function GoalCard({
+  goal,
+  linkedOpenTasks,
+  allTasks,
+  isFirst,
+  isLast,
+  onToggle,
+  onMove,
+  onDelete,
+}: {
+  goal: Goal;
+  linkedOpenTasks: Task[];
+  allTasks: Task[];
+  isFirst: boolean;
+  isLast: boolean;
+  onToggle: (g: Goal) => void;
+  onMove: (id: string, dir: -1 | 1) => void;
+  onDelete: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const { labels } = useLabels();
@@ -42,7 +69,12 @@ function GoalCard({ goal, linkedOpenTasks, allTasks, isFirst, isLast, onToggle, 
   function onAddTask(e: FormEvent) {
     e.preventDefault();
     if (!taskDraft.trim()) return;
-    createTask.mutate({ title: taskDraft.trim(), quadrant: 'schedule', rank: nextRankForQuadrant(groupTasksByQuadrant(allTasks).schedule), goalId: goal.id });
+    createTask.mutate({
+      title: taskDraft.trim(),
+      quadrant: 'schedule',
+      rank: nextRankForQuadrant(groupTasksByQuadrant(allTasks).schedule),
+      goalId: goal.id,
+    });
     setTaskDraft('');
   }
 
@@ -50,33 +82,79 @@ function GoalCard({ goal, linkedOpenTasks, allTasks, isFirst, isLast, onToggle, 
     <Card>
       <CardHeader className="pb-2">
         <div className="flex items-start gap-2">
-          <Checkbox checked={Boolean(goal.completedAt)} onCheckedChange={() => onToggle(goal)} aria-label={t('goals.completeLabel', { title: goal.title })} className="mt-1" />
+          <Checkbox
+            checked={Boolean(goal.completedAt)}
+            onCheckedChange={() => onToggle(goal)}
+            aria-label={t('goals.completeLabel', { title: goal.title })}
+            className="mt-1"
+          />
           <div className="min-w-0 flex-1 space-y-1">
-            <CardTitle className={cn('text-base', goal.completedAt && 'text-muted-foreground line-through')}>{goal.title}</CardTitle>
+            <CardTitle
+              className={cn('text-base', goal.completedAt && 'text-muted-foreground line-through')}
+            >
+              {goal.title}
+            </CardTitle>
             <div className="flex flex-wrap items-center gap-1.5">
               {status ? <StatusBadge status={status} /> : null}
               <LabelBadges ids={goal.labelIds} labels={labels} />
-              {p.total > 0 ? <Badge variant="outline" className="text-[10px] tabular-nums">{t('goals.progress', { done: p.done, total: p.total })} ({p.percent}%)</Badge> : null}
+              {p.total > 0 ? (
+                <Badge variant="outline" className="text-[10px] tabular-nums">
+                  {t('goals.progress', { done: p.done, total: p.total })} ({p.percent}%)
+                </Badge>
+              ) : null}
             </div>
           </div>
-          <div className="flex items-center gap-0.5"><GoalActionButtons goal={goal} isFirst={isFirst} isLast={isLast} onMove={onMove} onDelete={onDelete} /></div>
+          <div className="flex items-center gap-0.5">
+            <GoalActionButtons
+              goal={goal}
+              isFirst={isFirst}
+              isLast={isLast}
+              onMove={onMove}
+              onDelete={onDelete}
+            />
+          </div>
         </div>
-        {p.total > 0 ? <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full"><div className="bg-primary h-full transition-all" style={{ width: `${p.percent}%` }} /></div> : null}
+        {p.total > 0 ? (
+          <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
+            <div className="bg-primary h-full transition-all" style={{ width: `${p.percent}%` }} />
+          </div>
+        ) : null}
       </CardHeader>
       <CardContent className="space-y-3">
-        {linkedOpenTasks.length === 0 ? <p className="text-muted-foreground text-xs">{t('goalsView.noLinkedTasks')}</p> : (
+        {linkedOpenTasks.length === 0 ? (
+          <p className="text-muted-foreground text-xs">{t('goalsView.noLinkedTasks')}</p>
+        ) : (
           <ul className="divide-border divide-y rounded-md border">
             {linkedOpenTasks.map((task) => (
               <li key={task.id} className="flex items-center gap-2 px-2.5 py-1.5">
-                <Checkbox checked={false} onCheckedChange={() => completeTask.mutate({ taskId: task.id, completed: true, quadrant: task.quadrant })} aria-label={t('matrix.completeLabel', { title: task.title })} />
+                <Checkbox
+                  checked={false}
+                  onCheckedChange={() =>
+                    completeTask.mutate({
+                      taskId: task.id,
+                      completed: true,
+                      quadrant: task.quadrant,
+                    })
+                  }
+                  aria-label={t('matrix.completeLabel', { title: task.title })}
+                />
                 <span className="min-w-0 flex-1 truncate text-xs">{task.title}</span>
               </li>
             ))}
           </ul>
         )}
         <form onSubmit={onAddTask} className="flex gap-2">
-          <Input value={taskDraft} onChange={(e) => setTaskDraft(e.target.value)} placeholder={t('goalsView.addTaskPlaceholder')} maxLength={TASK_TITLE_MAX_LENGTH} className="h-8 text-xs" />
-          <Button type="submit" size="sm" variant="secondary" disabled={!taskDraft.trim()}><Plus aria-hidden="true" className="size-3.5" />{t('goalsView.addTaskButton')}</Button>
+          <Input
+            value={taskDraft}
+            onChange={(e) => setTaskDraft(e.target.value)}
+            placeholder={t('goalsView.addTaskPlaceholder')}
+            maxLength={TASK_TITLE_MAX_LENGTH}
+            className="h-8 text-xs"
+          />
+          <Button type="submit" size="sm" variant="secondary" disabled={!taskDraft.trim()}>
+            <Plus aria-hidden="true" className="size-3.5" />
+            {t('goalsView.addTaskButton')}
+          </Button>
         </form>
       </CardContent>
     </Card>
@@ -85,8 +163,14 @@ function GoalCard({ goal, linkedOpenTasks, allTasks, isFirst, isLast, onToggle, 
 
 export function GoalsPage() {
   const { t } = useTranslation();
-  const currentQ = useMemo(() => { const d = Temporal.Now.plainDateISO(); return quarterKeyFromYearMonth(d.year, d.month); }, []);
-  const quarterTabs = useMemo(() => [shiftQuarter(currentQ, -1), currentQ, shiftQuarter(currentQ, 1)], [currentQ]);
+  const currentQ = useMemo(() => {
+    const d = Temporal.Now.plainDateISO();
+    return quarterKeyFromYearMonth(d.year, d.month);
+  }, []);
+  const quarterTabs = useMemo(
+    () => [shiftQuarter(currentQ, -1), currentQ, shiftQuarter(currentQ, 1)],
+    [currentQ],
+  );
   const [selectedQuarter, setSelectedQuarter] = useState(() => currentQuarterKey());
   const [archived, setArchived] = useState<string[]>(loadArchived);
   const [goalDraft, setGoalDraft] = useState('');
@@ -95,9 +179,15 @@ export function GoalsPage() {
   const isArchived = archived.includes(selectedQuarter);
 
   const toggleArchive = () => {
-    const next = isArchived ? archived.filter((i) => i !== selectedQuarter) : [...archived, selectedQuarter];
+    const next = isArchived
+      ? archived.filter((i) => i !== selectedQuarter)
+      : [...archived, selectedQuarter];
     setArchived(next);
-    try { localStorage.setItem(ARCHIVED_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(ARCHIVED_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
   };
 
   return (
@@ -110,25 +200,79 @@ export function GoalsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div role="tablist" aria-label={t('goalsView.title')} className="flex gap-1">
             {quarterTabs.map((q) => (
-              <button key={q} type="button" role="tab" aria-selected={selectedQuarter === q} onClick={() => setSelectedQuarter(q)} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', selectedQuarter === q ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground')}>
-                {q}{archived.includes(q) ? ` (${t('goalsView.archivedBadge')})` : ''}
+              <button
+                key={q}
+                type="button"
+                role="tab"
+                aria-selected={selectedQuarter === q}
+                onClick={() => setSelectedQuarter(q)}
+                className={cn(
+                  'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                  selectedQuarter === q
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {q}
+                {archived.includes(q) ? ` (${t('goalsView.archivedBadge')})` : ''}
               </button>
             ))}
           </div>
           {selectedQuarter < currentQ ? (
             <Button type="button" variant="outline" size="sm" onClick={toggleArchive}>
-              {isArchived ? <><ArchiveRestore aria-hidden="true" className="size-3.5" />{t('goalsView.unarchiveQuarter')}</> : <><Archive aria-hidden="true" className="size-3.5" />{t('goalsView.archiveQuarter')}</>}
+              {isArchived ? (
+                <>
+                  <ArchiveRestore aria-hidden="true" className="size-3.5" />
+                  {t('goalsView.unarchiveQuarter')}
+                </>
+              ) : (
+                <>
+                  <Archive aria-hidden="true" className="size-3.5" />
+                  {t('goalsView.archiveQuarter')}
+                </>
+              )}
             </Button>
           ) : null}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); if (goalDraft.trim()) { addGoal(goalDraft); setGoalDraft(''); } }} className="flex gap-2">
-          <Input value={goalDraft} onChange={(e) => setGoalDraft(e.target.value)} placeholder={t('goals.addPlaceholder')} maxLength={GOAL_TITLE_MAX_LENGTH} />
-          <Button type="submit" disabled={!goalDraft.trim()}><Plus aria-hidden="true" className="size-4" />{t('goals.addButton')}</Button>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (goalDraft.trim()) {
+              addGoal(goalDraft);
+              setGoalDraft('');
+            }
+          }}
+          className="flex gap-2"
+        >
+          <Input
+            value={goalDraft}
+            onChange={(e) => setGoalDraft(e.target.value)}
+            placeholder={t('goals.addPlaceholder')}
+            maxLength={GOAL_TITLE_MAX_LENGTH}
+          />
+          <Button type="submit" disabled={!goalDraft.trim()}>
+            <Plus aria-hidden="true" className="size-4" />
+            {t('goals.addButton')}
+          </Button>
         </form>
-        {goals.length === 0 ? <p className="text-muted-foreground py-6 text-center text-sm">{t('goals.empty', { quarter: selectedQuarter })}</p> : (
+        {goals.length === 0 ? (
+          <p className="text-muted-foreground py-6 text-center text-sm">
+            {t('goals.empty', { quarter: selectedQuarter })}
+          </p>
+        ) : (
           <div className="grid gap-4">
             {goals.map((goal, idx) => (
-              <GoalCard key={goal.id} goal={goal} linkedOpenTasks={tasks.filter((tk) => tk.goalId === goal.id)} allTasks={tasks} isFirst={idx === 0} isLast={idx === goals.length - 1} onToggle={toggleGoal} onMove={moveGoal} onDelete={deleteGoal} />
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                linkedOpenTasks={tasks.filter((tk) => tk.goalId === goal.id)}
+                allTasks={tasks}
+                isFirst={idx === 0}
+                isLast={idx === goals.length - 1}
+                onToggle={toggleGoal}
+                onMove={moveGoal}
+                onDelete={deleteGoal}
+              />
             ))}
           </div>
         )}
