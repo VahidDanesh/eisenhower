@@ -282,6 +282,12 @@ importers:
       '@dnd-kit/utilities':
         specifier: 3.2.2
         version: 3.2.2(react@19.3.1)
+      '@fontsource/arvo':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/work-sans':
+        specifier: 5.3.1
+        version: 5.3.1
       '@hookform/resolvers':
         specifier: 7.0.22
         version: 7.0.22(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
@@ -1513,6 +1519,12 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/arvo@5.3.1':
+    resolution: {integrity: sha512-OKG6g9colfeh7OcUthJiR+dh5UNfsjsgK2KpsxO5W112ktH8lgsYZnthplx21PpZ+/T+GP9/JzOyvbvCblIoRQ==}
+
+  '@fontsource/work-sans@5.3.1':
+    resolution: {integrity: sha512-2bYoPZx4c6sN6gX3BpvUB/Qf0RCiI0doaTAFgrrifIww1p+mt3rV6HcKG3YF9DN79+BmxDDZ3I9brPfsridelg==}
 
   '@google-cloud/firestore-api@0.7.1':
     resolution: {integrity: sha512-CM6Xm8P/eU59AgH94whcJxA4jaUUgH8Lj4Ki425yFlICEsOaw7Sc6XuezvrZGoXec+W5iVsQgPrZHnwF5g98Kg==}
@@ -7156,6 +7168,10 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/arvo@5.3.1': {}
+
+  '@fontsource/work-sans@5.3.1': {}
 
   '@google-cloud/firestore-api@0.7.1':
     dependencies:

@@ -35,7 +35,7 @@ ChartJS.register(
   Tooltip,
 );
 
-const QUADRANT_COLORS = ['#b91c1c', '#0f766e', '#b45309', '#475569'];
+const QUADRANT_COLORS = ['#7fb42e', '#3b87d6', '#f3a327', '#c41e18'];
 
 export function InsightsPage() {
   const { t } = useTranslation();
