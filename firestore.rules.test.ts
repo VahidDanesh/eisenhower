@@ -356,4 +356,39 @@ describe('firestore.rules — focusSessions and stats', () => {
     );
     await assertSucceeds(deleteDoc(goalRef));
   });
+
+  it('enforces President plan gating and validation on labels and statuses', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const labelRef = doc(aliceDb, 'users/alice/labels/l1');
+    const statusRef = doc(aliceDb, 'users/alice/statuses/s1');
+
+    // General user is denied creating labels/statuses (President only).
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entitlements/alice'), { plan: 'general' });
+    });
+    await assertFails(setDoc(labelRef, { name: 'Work', color: '#0f766e' }));
+    await assertFails(
+      setDoc(statusRef, { name: 'Doing', color: '#0f766e', rank: 'a1', kind: 'doing' }),
+    );
+
+    // President user allowed; invalid color/kind and user B denied.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entitlements/alice'), { plan: 'president' });
+    });
+    await assertSucceeds(setDoc(labelRef, { name: 'Work', color: '#0f766e' }));
+    await assertFails(setDoc(doc(aliceDb, 'users/alice/labels/bad'), { name: 'X', color: 'red' }));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/labels/l1')));
+    await assertSucceeds(
+      setDoc(statusRef, { name: 'Doing', color: '#0f766e', rank: 'a1', kind: 'doing' }),
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/statuses/bad'), {
+        name: 'Bad',
+        color: '#0f766e',
+        rank: 'a2',
+        kind: 'nope',
+      }),
+    );
+  });
 });

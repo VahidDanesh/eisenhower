@@ -1,4 +1,4 @@
-import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
+import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task, type TaskLabel } from '@app/shared';
 import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,7 @@ export interface MatrixKanbanItem extends Record<string, unknown> {
 interface QuadrantCardProps {
   meta: QuadrantMeta;
   tasks: Task[];
+  labels?: TaskLabel[];
   className?: string;
   selectedTaskId?: string | null;
   editTrigger?: { taskId: string; seq: number } | null;
@@ -39,6 +40,7 @@ interface QuadrantCardProps {
 export function QuadrantCard({
   meta,
   tasks,
+  labels = [],
   className,
   selectedTaskId,
   editTrigger,
@@ -133,6 +135,7 @@ export function QuadrantCard({
               renderContent={(handle) => (
                 <TaskRow
                   task={item.task}
+                  labels={labels}
                   selected={selectedTaskId === item.id}
                   editTrigger={editTrigger?.taskId === item.id ? editTrigger.seq : 0}
                   dragHandle={handle}

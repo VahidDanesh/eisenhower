@@ -349,5 +349,45 @@
     "created": "Created",
     "completed": "Completed",
     "empty": "Complete or focus a task to populate insights."
+  },
+  "taxonomy": {
+    "heading": "Labels & statuses",
+    "labelsHeading": "Labels",
+    "statusesHeading": "Statuses",
+    "labelPlaceholder": "New label…",
+    "statusPlaceholder": "New status…",
+    "add": "Add",
+    "seedDefaults": "Add defaults",
+    "kindLabel": "Status kind",
+    "kindTodo": "To do",
+    "kindDoing": "Doing",
+    "kindDone": "Done",
+    "statusField": "Status",
+    "noStatus": "None (Inbox)",
+    "labelsField": "Labels",
+    "filterLabel": "Filter by label",
+    "filterAll": "All",
+    "deleteItem": "Delete {{name}}"
+  },
+  "board": {
+    "title": "Board",
+    "inboxColumn": "Inbox",
+    "collapseColumn": "Collapse column",
+    "expandColumn": "Expand column",
+    "moveLeft": "Move column left",
+    "moveRight": "Move column right",
+    "empty": "Empty",
+    "setupStatuses": "Create default statuses (To do, Doing, Done) to start using the board."
+  },
+  "goalsView": {
+    "title": "Goals",
+    "description": "Plan quarterly goals and track linked tasks.",
+    "archiveQuarter": "Archive quarter",
+    "unarchiveQuarter": "Unarchive quarter",
+    "archivedBadge": "Archived",
+    "linkedTasks": "Linked tasks",
+    "addTaskPlaceholder": "Add task to this goal…",
+    "addTaskButton": "Add",
+    "noLinkedTasks": "No open tasks linked yet."
   }
 }

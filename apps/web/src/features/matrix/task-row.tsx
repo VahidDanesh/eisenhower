@@ -1,4 +1,4 @@
-import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
+import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task, type TaskLabel } from '@app/shared';
 import {
   ArrowRightLeft,
   CalendarPlus,
@@ -28,11 +28,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { formatPlainDate, isOverdue } from '@/features/tasks/dates';
+import { LabelBadges } from '@/features/tasks/taxonomy-pickers';
 import { cn } from '@/lib/utils';
 import { QUADRANTS } from './quadrants';
 
 interface TaskRowProps {
   task: Task;
+  labels?: TaskLabel[];
   selected?: boolean;
   editTrigger?: number;
   dragHandle?: KanbanDragHandleProps;
@@ -48,6 +50,7 @@ interface TaskRowProps {
 
 export function TaskRow({
   task,
+  labels = [],
   selected = false,
   editTrigger = 0,
   dragHandle,
@@ -178,6 +181,7 @@ export function TaskRow({
             >
               {task.title}
             </button>
+            <LabelBadges ids={task.labelIds} labels={labels} />
             {task.dueDate ? (
               <Badge
                 variant={isOverdue(task.dueDate) ? 'destructive' : 'outline'}

@@ -12,6 +12,7 @@ import { Gate, UpgradeTeaser } from '@/features/billing/gate';
 import { useEntitlements } from '@/features/billing/use-entitlements';
 import { getFirebaseServices } from '@/lib/firebase';
 import { exportUserData, importUserData } from './backup';
+import { TaxonomySection } from './taxonomy-section';
 
 const THEME_OPTIONS: Array<{ value: Theme; labelKey: string; icon: typeof Sun }> = [
   { value: 'light', labelKey: 'settings.themeLight', icon: Sun },
@@ -107,6 +108,8 @@ export function SettingsPage() {
           </Gate>
         </CardContent>
       </Card>
+
+      <TaxonomySection />
 
       <Card>
         <CardHeader>

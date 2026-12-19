@@ -18,6 +18,18 @@ export {
   type FocusSession,
 } from './focus';
 export {
+  DEFAULT_STATUSES,
+  STATUS_KINDS,
+  SWATCH_COLORS,
+  hexColorSchema,
+  labelSchema,
+  statusKindSchema,
+  statusSchema,
+  type StatusKind,
+  type TaskLabel,
+  type TaskStatus,
+} from './taxonomy';
+export {
   GOAL_TITLE_MAX_LENGTH,
   goalProgress,
   goalSchema,
