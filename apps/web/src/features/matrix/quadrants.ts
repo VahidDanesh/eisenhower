@@ -1,10 +1,10 @@
-import { QUADRANT_IDS, type QuadrantId, type Task } from '@app/shared';
-import { compareRanks } from '@app/shared';
+import { QUADRANT_IDS, compareRanks, type QuadrantId, type Task } from '@app/shared';
 import { generateKeyBetween } from 'fractional-indexing';
 
 export interface QuadrantMeta {
   id: QuadrantId;
   titleKey: string;
+  subtitleKey: string;
   placeholderKey: string;
   headerBgClass: string;
   textClass: string;
@@ -15,34 +15,38 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
   {
     id: 'doFirst',
     titleKey: 'matrix.quadrants.doFirst.title',
+    subtitleKey: 'matrix.quadrants.doFirst.subtitle',
     placeholderKey: 'matrix.quadrants.doFirst.placeholder',
-    headerBgClass: 'bg-quadrant-do-first text-white dark:text-zinc-950',
+    headerBgClass: 'bg-quadrant-do-first text-white',
     textClass: 'text-quadrant-do-first',
-    borderLeftClass: 'border-l-4 border-l-quadrant-do-first md:border-l md:border-l-border',
+    borderLeftClass: 'border-l-[3px] border-l-quadrant-do-first',
   },
   {
     id: 'schedule',
     titleKey: 'matrix.quadrants.schedule.title',
+    subtitleKey: 'matrix.quadrants.schedule.subtitle',
     placeholderKey: 'matrix.quadrants.schedule.placeholder',
-    headerBgClass: 'bg-quadrant-schedule text-white dark:text-zinc-950',
+    headerBgClass: 'bg-quadrant-schedule text-white',
     textClass: 'text-quadrant-schedule',
-    borderLeftClass: 'border-l-4 border-l-quadrant-schedule md:border-l md:border-l-border',
+    borderLeftClass: 'border-l-[3px] border-l-quadrant-schedule',
   },
   {
     id: 'delegate',
     titleKey: 'matrix.quadrants.delegate.title',
+    subtitleKey: 'matrix.quadrants.delegate.subtitle',
     placeholderKey: 'matrix.quadrants.delegate.placeholder',
-    headerBgClass: 'bg-quadrant-delegate text-white dark:text-zinc-950',
+    headerBgClass: 'bg-quadrant-delegate text-white',
     textClass: 'text-quadrant-delegate',
-    borderLeftClass: 'border-l-4 border-l-quadrant-delegate md:border-l md:border-l-border',
+    borderLeftClass: 'border-l-[3px] border-l-quadrant-delegate',
   },
   {
     id: 'dontDo',
     titleKey: 'matrix.quadrants.dontDo.title',
+    subtitleKey: 'matrix.quadrants.dontDo.subtitle',
     placeholderKey: 'matrix.quadrants.dontDo.placeholder',
-    headerBgClass: 'bg-quadrant-dont-do text-white dark:text-zinc-950',
+    headerBgClass: 'bg-quadrant-dont-do text-white',
     textClass: 'text-quadrant-dont-do',
-    borderLeftClass: 'border-l-4 border-l-quadrant-dont-do md:border-l md:border-l-border',
+    borderLeftClass: 'border-l-[3px] border-l-quadrant-dont-do',
   },
 ];
 
