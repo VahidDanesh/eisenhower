@@ -1,0 +1,138 @@
+import type { Task } from '@app/shared';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import '@/i18n';
+import { MatrixPage } from './matrix-page';
+import { groupTasksByQuadrant, nextRankForQuadrant } from './quadrants';
+
+const mockCreateMutate = vi.fn();
+const mockUpdateMutate = vi.fn();
+let mockTasks: Task[] = [];
+
+vi.mock('@/features/tasks/use-tasks', () => ({
+  useTasks: () => ({
+    tasks: mockTasks,
+    isLoading: false,
+    error: null,
+    isFromCache: false,
+    hasPendingWrites: false,
+  }),
+}));
+
+vi.mock('@/features/tasks/use-task-mutations', () => ({
+  useTaskMutations: () => ({
+    createTask: { mutateAsync: mockCreateMutate },
+    updateTask: { mutateAsync: mockUpdateMutate },
+  }),
+}));
+
+function makeTask(overrides: Partial<Task> & Pick<Task, 'id' | 'title' | 'rank'>): Task {
+  return {
+    quadrant: 'doFirst',
+    boardRank: overrides.rank,
+    statusId: null,
+    labelIds: [],
+    goalId: null,
+    description: '',
+    dueDate: null,
+    delegatedTo: null,
+    completedAt: null,
+    createdAt: null,
+    updatedAt: null,
+    source: 'app',
+    ...overrides,
+  };
+}
+
+describe('quadrant helpers', () => {
+  it('groups tasks by quadrant sorted by rank and omits inbox tasks', () => {
+    const grouped = groupTasksByQuadrant([
+      makeTask({ id: '2', title: 'Second', rank: 'a1', quadrant: 'doFirst' }),
+      makeTask({ id: '1', title: 'First', rank: 'a0', quadrant: 'doFirst' }),
+      makeTask({ id: '3', title: 'Inbox', rank: 'a0', quadrant: null }),
+      makeTask({ id: '4', title: 'Plan', rank: 'a0', quadrant: 'schedule' }),
+    ]);
+
+    expect(grouped.doFirst.map((t) => t.id)).toEqual(['1', '2']);
+    expect(grouped.schedule.map((t) => t.id)).toEqual(['4']);
+    expect(grouped.delegate).toEqual([]);
+    expect(grouped.dontDo).toEqual([]);
+  });
+
+  it('generates a strictly greater fractional rank after existing tasks', () => {
+    const first = nextRankForQuadrant([]);
+    const second = nextRankForQuadrant([makeTask({ id: '1', title: 'One', rank: first })]);
+    expect(second.localeCompare(first)).toBeGreaterThan(0);
+  });
+});
+
+describe('MatrixPage', () => {
+  it('renders empty states for all four quadrants', () => {
+    mockTasks = [];
+    render(<MatrixPage />);
+
+    expect(screen.getAllByText(/no tasks here yet/i)).toHaveLength(4);
+    expect(screen.getByRole('heading', { name: /do first/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /schedule/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /delegate/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /don't do/i })).toBeInTheDocument();
+  });
+
+  it('adds a task inline with a rank after the last task in that quadrant', async () => {
+    mockCreateMutate.mockReset().mockResolvedValue('new-id');
+    mockTasks = [makeTask({ id: 't1', title: 'Existing task', rank: 'a0', quadrant: 'schedule' })];
+    render(<MatrixPage />);
+
+    const input = screen.getByLabelText(/add a task to schedule/i);
+    fireEvent.change(input, { target: { value: '  Plan sprint  ' } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      expect(mockCreateMutate).toHaveBeenCalledTimes(1);
+    });
+    const call = mockCreateMutate.mock.calls[0][0] as {
+      title: string;
+      quadrant: string;
+      rank: string;
+    };
+    expect(call.title).toBe('Plan sprint');
+    expect(call.quadrant).toBe('schedule');
+    expect(call.rank.localeCompare('a0')).toBeGreaterThan(0);
+  });
+
+  it('renames a task inline on Enter and cancels on Escape', async () => {
+    mockUpdateMutate.mockReset().mockResolvedValue(undefined);
+    mockTasks = [makeTask({ id: 't1', title: 'Draft spec', rank: 'a0', quadrant: 'doFirst' })];
+    render(<MatrixPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: /edit task: draft spec/i }));
+    const escapeInput = screen.getByLabelText(/task title/i);
+    fireEvent.change(escapeInput, { target: { value: 'Should not save' } });
+    fireEvent.keyDown(escapeInput, { key: 'Escape' });
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /edit task: draft spec/i }));
+    const editInput = screen.getByLabelText(/task title/i);
+    fireEvent.change(editInput, { target: { value: 'Finalize spec' } });
+    fireEvent.submit(editInput.closest('form')!);
+
+    await waitFor(() => {
+      expect(mockUpdateMutate).toHaveBeenCalledWith({
+        taskId: 't1',
+        patch: { title: 'Finalize spec' },
+      });
+    });
+  });
+
+  it('ignores whitespace-only add submits', () => {
+    mockCreateMutate.mockReset();
+    mockTasks = [];
+    render(<MatrixPage />);
+
+    const input = screen.getByLabelText(/add a task to delegate/i);
+    fireEvent.change(input, { target: { value: '   ' } });
+    fireEvent.submit(input.closest('form')!);
+
+    expect(mockCreateMutate).not.toHaveBeenCalled();
+  });
+});

@@ -242,6 +242,9 @@ importers:
       firebase:
         specifier: 13.5.1
         version: 13.5.1(@types/react@19.3.4)(react@19.3.1)
+      fractional-indexing:
+        specifier: 4.0.0
+        version: 4.0.0
       i18next:
         specifier: 27.2.13
         version: 27.2.13(typescript@6.0.3)
@@ -2617,6 +2620,10 @@ packages:
 
   flatted@3.6.1:
     resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
+
+  fractional-indexing@4.0.0:
+    resolution: {integrity: sha512-Nr2P1Yyaj2sy1Qdt/wI3GcByxrUdbSKg5+cGvw8f18hT2SkQt6V72iOjBpk7IO3UkzBsdlGRs2a4z6dLrJprgw==}
+    engines: {node: ^14.13.1 || >=16.0.0}
 
   fs-extra@11.4.1:
     resolution: {integrity: sha512-KYAb4c9BJQI6QqGKthV68OHe0badztdXJWKo0WtBA9IuCFPTKvE5ZdUBglP833aMjhaSPNO4A5j/EkzZtGlKjA==}
@@ -6222,6 +6229,8 @@ snapshots:
       hookified: 1.15.1
 
   flatted@3.6.1: {}
+
+  fractional-indexing@4.0.0: {}
 
   fs-extra@11.4.1:
     dependencies:

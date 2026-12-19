@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { User } from 'firebase/auth';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -6,6 +7,23 @@ import './i18n';
 import { Toaster } from './components/ui/sonner';
 import { AuthContext, type AuthContextValue } from './features/auth/auth-context';
 import { appRoutes } from './app/router';
+
+vi.mock('./features/tasks/use-tasks', () => ({
+  useTasks: () => ({
+    tasks: [],
+    isLoading: false,
+    error: null,
+    isFromCache: false,
+    hasPendingWrites: false,
+  }),
+}));
+
+vi.mock('./features/tasks/use-task-mutations', () => ({
+  useTaskMutations: () => ({
+    createTask: { mutateAsync: vi.fn() },
+    updateTask: { mutateAsync: vi.fn() },
+  }),
+}));
 
 function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   return {
@@ -32,12 +50,17 @@ const verifiedUser = {
 } as User;
 
 function renderAt(path: string, authValue: AuthContextValue) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
   return render(
-    <AuthContext.Provider value={authValue}>
-      <RouterProvider router={router} />
-      <Toaster />
-    </AuthContext.Provider>,
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={authValue}>
+        <RouterProvider router={router} />
+        <Toaster />
+      </AuthContext.Provider>
+    </QueryClientProvider>,
   );
 }
 
@@ -53,9 +76,13 @@ describe('App routes', () => {
     expect(await screen.findByRole('heading', { name: /verify your email/i })).toBeInTheDocument();
   });
 
-  it('renders the matrix placeholder at / for a verified user', async () => {
+  it('renders the four-quadrant matrix at / for a verified user', async () => {
     renderAt('/', makeAuth({ user: verifiedUser }));
     expect(await screen.findByRole('heading', { name: /priority matrix/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /do first/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /schedule/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /delegate/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /don't do/i })).toBeInTheDocument();
     expect(screen.getByText('Waymark')).toBeInTheDocument();
   });
 
