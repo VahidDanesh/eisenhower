@@ -1,0 +1,96 @@
+import { z } from 'zod';
+
+export const QUADRANT_IDS = ['doFirst', 'schedule', 'delegate', 'dontDo'] as const;
+export const quadrantIdSchema = z.enum(QUADRANT_IDS);
+export type QuadrantId = z.infer<typeof quadrantIdSchema>;
+
+export const TASK_SOURCES = ['app', 'api'] as const;
+export const taskSourceSchema = z.enum(TASK_SOURCES);
+export type TaskSource = z.infer<typeof taskSourceSchema>;
+
+export const TASK_TITLE_MAX_LENGTH = 500;
+export const TASK_DESCRIPTION_MAX_LENGTH = 20_000;
+export const TASK_RANK_MAX_LENGTH = 128;
+export const TASK_ID_MAX_LENGTH = 128;
+export const TASK_LABEL_IDS_MAX = 50;
+
+export const plainDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const taskTitleSchema = z.string().trim().min(1).max(TASK_TITLE_MAX_LENGTH);
+export const taskRankSchema = z.string().min(1).max(TASK_RANK_MAX_LENGTH);
+export const optionalEntityIdSchema = z.string().min(1).max(TASK_ID_MAX_LENGTH).nullable();
+
+export const delegatedToSchema = z
+  .object({
+    email: z.email().max(320),
+    at: z.date(),
+  })
+  .strict();
+export type DelegatedTo = z.infer<typeof delegatedToSchema>;
+
+export const taskSchema = z
+  .object({
+    id: z.string().min(1),
+    title: taskTitleSchema,
+    quadrant: quadrantIdSchema.nullable(),
+    rank: taskRankSchema,
+    boardRank: taskRankSchema,
+    statusId: optionalEntityIdSchema,
+    labelIds: z.array(z.string().min(1).max(TASK_ID_MAX_LENGTH)).max(TASK_LABEL_IDS_MAX),
+    goalId: optionalEntityIdSchema,
+    description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
+    dueDate: plainDateSchema.nullable(),
+    delegatedTo: delegatedToSchema.nullable(),
+    completedAt: z.date().nullable(),
+    createdAt: z.date().nullable(),
+    updatedAt: z.date().nullable(),
+    source: taskSourceSchema,
+  })
+  .strict();
+export type Task = z.infer<typeof taskSchema>;
+
+export const createTaskInputSchema = z
+  .object({
+    title: taskTitleSchema,
+    quadrant: quadrantIdSchema.nullable().default('doFirst'),
+    rank: taskRankSchema.default('a0'),
+    boardRank: taskRankSchema.default('a0'),
+    statusId: optionalEntityIdSchema.default(null),
+    labelIds: z
+      .array(z.string().min(1).max(TASK_ID_MAX_LENGTH))
+      .max(TASK_LABEL_IDS_MAX)
+      .default([]),
+    goalId: optionalEntityIdSchema.default(null),
+    description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).default(''),
+    dueDate: plainDateSchema.nullable().default(null),
+    delegatedTo: delegatedToSchema.nullable().default(null),
+    source: taskSourceSchema.default('app'),
+  })
+  .strict();
+export type CreateTaskInput = z.input<typeof createTaskInputSchema>;
+
+export const updateTaskInputSchema = z
+  .object({
+    title: taskTitleSchema,
+    quadrant: quadrantIdSchema.nullable(),
+    rank: taskRankSchema,
+    boardRank: taskRankSchema,
+    statusId: optionalEntityIdSchema,
+    labelIds: z.array(z.string().min(1).max(TASK_ID_MAX_LENGTH)).max(TASK_LABEL_IDS_MAX),
+    goalId: optionalEntityIdSchema,
+    description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
+    dueDate: plainDateSchema.nullable(),
+    delegatedTo: delegatedToSchema.nullable(),
+    completedAt: z.date().nullable(),
+  })
+  .partial()
+  .strict();
+export type UpdateTaskInput = z.infer<typeof updateTaskInputSchema>;
+
+export const moveTaskInputSchema = z
+  .object({
+    taskId: z.string().min(1),
+    quadrant: quadrantIdSchema.nullable(),
+    rank: taskRankSchema,
+  })
+  .strict();
+export type MoveTaskInput = z.infer<typeof moveTaskInputSchema>;

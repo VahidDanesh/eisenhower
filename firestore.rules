@@ -1,7 +1,153 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model (Step 1.2)
+// ===============================================================
+//
+// Collection: users/{uid}/tasks/{taskId}
+// Document ID: auto-generated or client-chosen task ID
+// Access: owner only (request.auth != null && request.auth.uid == uid)
+// Queries allowed:
+//   - where('completedAt', '==', null) on users/{uid}/tasks
+//   - single-doc reads/writes/deletes scoped to users/{uid}/tasks/{taskId}
+// Fields (all required on create and update):
+//   - title: string (1..500 chars)
+//   - quadrant: 'doFirst' | 'schedule' | 'delegate' | 'dontDo' | null
+//   - rank: string (1..128 chars)
+//   - boardRank: string (1..128 chars)
+//   - statusId: string (1..128 chars) | null
+//   - labelIds: list (max 50 items)
+//   - goalId: string (1..128 chars) | null
+//   - description: string (0..20000 chars)
+//   - dueDate: string ('YYYY-MM-DD' format) | null
+//   - delegatedTo: { email: string (valid email, <=320), at: timestamp } | null
+//   - completedAt: timestamp | null
+//   - createdAt: timestamp (immutable, == request.time on create)
+//   - updatedAt: timestamp (== request.time on create and update)
+//   - source: 'app' | 'api' ('app' on client create, immutable on update)
+//
+// Entitlements and API tokens remain closed to clients until step 2.1 / 3.5.
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ---------------------------------------------------------------
+    // Helper Functions
+    // ---------------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNullableString(val, minLen, maxLen) {
+      return val == null || isValidString(val, minLen, maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 320 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidPlainDate(val) {
+      return val == null || (val is string && val.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    function isValidQuadrant(val) {
+      return val == null || val in ['doFirst', 'schedule', 'delegate', 'dontDo'];
+    }
+
+    function isValidLabelIds(list) {
+      return list is list &&
+        list.size() <= 50 &&
+        (list.size() == 0 || isValidString(list[0], 1, 128));
+    }
+
+    function isValidDelegatedTo(val) {
+      return val == null || (
+        val is map &&
+        val.keys().hasOnly(['email', 'at']) &&
+        val.keys().hasAll(['email', 'at']) &&
+        isValidEmail(val.email) &&
+        val.at is timestamp
+      );
+    }
+
+    function taskFields() {
+      return [
+        'title',
+        'quadrant',
+        'rank',
+        'boardRank',
+        'statusId',
+        'labelIds',
+        'goalId',
+        'description',
+        'dueDate',
+        'delegatedTo',
+        'completedAt',
+        'createdAt',
+        'updatedAt',
+        'source'
+      ];
+    }
+
+    function isValidTask(data) {
+      return hasOnlyAllowedFields(taskFields()) &&
+        hasRequiredFields(taskFields()) &&
+        isValidString(data.title, 1, 500) &&
+        isValidQuadrant(data.quadrant) &&
+        isValidString(data.rank, 1, 128) &&
+        isValidString(data.boardRank, 1, 128) &&
+        isValidNullableString(data.statusId, 1, 128) &&
+        isValidLabelIds(data.labelIds) &&
+        isValidNullableString(data.goalId, 1, 128) &&
+        isValidString(data.description, 0, 20000) &&
+        isValidPlainDate(data.dueDate) &&
+        isValidDelegatedTo(data.delegatedTo) &&
+        (data.completedAt == null || data.completedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.source in ['app', 'api'];
+    }
+
+    // ---------------------------------------------------------------
+    // Collections
+    // ---------------------------------------------------------------
+    match /users/{uid}/tasks/{taskId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        isValidTask(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.source == 'app';
+      allow update: if isOwner(uid) &&
+        isValidTask(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt', 'source']) &&
+        request.resource.data.updatedAt == request.time;
+    }
+
+    // Default deny everything else (including entitlements, apiTokens, users/{uid})
     match /{document=**} {
       allow read, write: if false;
     }
