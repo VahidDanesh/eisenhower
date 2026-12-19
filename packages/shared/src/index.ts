@@ -1,4 +1,15 @@
 export {
+  backupFocusSessionSchema,
+  backupSchema,
+  backupStatsEntrySchema,
+  backupTaskSchema,
+  parseBackupJson,
+  type BackupFocusSession,
+  type BackupPayload,
+  type BackupStatsEntry,
+  type BackupTask,
+} from './backup';
+export {
   FOCUS_MAX_SECONDS,
   FOCUS_PRESET_MINUTES,
   focusSessionSchema,

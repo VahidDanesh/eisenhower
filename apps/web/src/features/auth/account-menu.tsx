@@ -1,4 +1,4 @@
-import { LogOut, Mail, ShieldCheck, UserRound } from 'lucide-react';
+import { LogOut, Mail, Settings, ShieldCheck, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -122,6 +122,12 @@ export function AccountMenu({ onNavigate }: AccountMenuProps) {
               <DropdownMenuSeparator />
             </>
           ) : null}
+          <DropdownMenuItem asChild onSelect={() => onNavigate?.()}>
+            <Link to="/settings">
+              <Settings className="size-4" />
+              {t('settings.title')}
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={handleSignOutSelect}>
             <LogOut className="size-4" />
             {t('auth.signOut')}

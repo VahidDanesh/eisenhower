@@ -24,6 +24,14 @@ export const appRoutes: RouteObject[] = [
         path: 'focus/:taskId',
         element: lazyElement(() => import('@/features/focus/focus-page'), true),
       },
+      {
+        path: 'settings',
+        element: lazyElement(() => import('@/features/settings/settings-page'), true),
+      },
+      {
+        path: 'account/delete',
+        element: lazyElement(() => import('@/features/settings/delete-account-page'), true),
+      },
       { path: 'sign-in', element: lazyElement(() => import('@/features/auth/sign-in-page')) },
       { path: 'sign-up', element: lazyElement(() => import('@/features/auth/sign-up-page')) },
       {

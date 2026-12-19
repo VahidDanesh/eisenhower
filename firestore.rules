@@ -204,7 +204,7 @@ service cloud.firestore {
     }
 
     match /users/{uid}/stats/{dateKey} {
-      allow read: if isOwner(uid);
+      allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) &&
         dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
         isValidStats(request.resource.data);
