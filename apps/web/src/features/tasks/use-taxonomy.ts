@@ -1,189 +1,82 @@
-import {
-  DEFAULT_STATUSES,
-  compareRanks,
-  labelSchema,
-  statusSchema,
-  type StatusKind,
-  type TaskLabel,
-  type TaskStatus,
-} from '@app/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  setDoc,
-  updateDoc,
-  writeBatch,
-} from 'firebase/firestore';
+import { DEFAULT_STATUSES, compareRanks, labelSchema, statusSchema, type StatusKind, type TaskLabel, type TaskStatus } from '@app/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { collection, deleteDoc, doc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { generateKeyBetween } from 'fractional-indexing';
-import { useEffect } from 'react';
 import { useAuth } from '@/features/auth/auth-context';
-import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
+import { getFirebaseServices } from '@/lib/firebase';
+import { useFirestoreCollection } from '@/lib/firestore-query';
 
-export function labelsQueryKey(uid: string) {
-  return ['labels', uid] as const;
-}
-
-export function statusesQueryKey(uid: string) {
-  return ['statuses', uid] as const;
-}
+const docRef = (uid: string, col: string, id?: string) => {
+  const c = collection(getFirebaseServices().db, 'users', uid, col);
+  return id ? doc(c, id) : doc(c);
+};
 
 export function useLabels() {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   const uid = user?.uid ?? null;
-  const enabled = Boolean(uid && readFirebaseConfig().apiKey);
-
-  useEffect(() => {
-    if (!uid || !readFirebaseConfig().apiKey) return;
-    const { db } = getFirebaseServices();
-    return onSnapshot(
-      collection(db, 'users', uid, 'labels'),
-      (snap) => {
-        const items: TaskLabel[] = [];
-        for (const docSnap of snap.docs) {
-          const data = docSnap.data({ serverTimestamps: 'estimate' });
-          const parsed = labelSchema.safeParse({
-            id: docSnap.id,
-            name: data.name,
-            color: data.color,
-          });
-          if (parsed.success) items.push(parsed.data);
-        }
-        items.sort((a, b) => a.name.localeCompare(b.name));
-        queryClient.setQueryData(labelsQueryKey(uid), items);
-      },
-      () => {},
-    );
-  }, [uid, queryClient]);
-
-  const query = useQuery<TaskLabel[]>({
-    queryKey: uid ? labelsQueryKey(uid) : ['labels', '__signed_out__'],
-    queryFn: () => [],
-    enabled,
-  });
-
-  const labels = uid ? (query.data ?? []) : [];
-
-  function addLabel(name: string, color: string) {
-    if (!uid || !name.trim()) return;
-    const { db } = getFirebaseServices();
-    const ref = doc(collection(db, 'users', uid, 'labels'));
-    void setDoc(ref, { name: name.trim(), color }).catch(() => {});
-  }
-
-  function updateLabel(id: string, patch: Partial<Pick<TaskLabel, 'name' | 'color'>>) {
-    if (!uid) return;
-    const { db } = getFirebaseServices();
-    void updateDoc(doc(db, 'users', uid, 'labels', id), patch).catch(() => {});
-  }
-
-  function deleteLabel(id: string) {
-    if (!uid) return;
-    const { db } = getFirebaseServices();
-    void deleteDoc(doc(db, 'users', uid, 'labels', id)).catch(() => {});
-  }
-
-  return { labels, addLabel, updateLabel, deleteLabel };
+  const res = useFirestoreCollection<TaskLabel>(
+    ['labels', uid ?? '__signed_out__'],
+    (db, id) => collection(db, 'users', id, 'labels'),
+    (id, data) => {
+      const p = labelSchema.safeParse({ id, name: data.name, color: data.color });
+      return p.success ? p.data : null;
+    },
+    { sort: (items) => items.sort((a, b) => a.name.localeCompare(b.name)) },
+  );
+  return {
+    labels: res.items,
+    addLabel: (name: string, color: string) =>
+      uid && name.trim() ? void setDoc(docRef(uid, 'labels'), { name: name.trim(), color }).catch(() => {}) : undefined,
+    updateLabel: (id: string, patch: Partial<Pick<TaskLabel, 'name' | 'color'>>) =>
+      uid ? void updateDoc(docRef(uid, 'labels', id), patch).catch(() => {}) : undefined,
+    deleteLabel: (id: string) => (uid ? void deleteDoc(docRef(uid, 'labels', id)).catch(() => {}) : undefined),
+  };
 }
 
 export function useStatuses() {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   const uid = user?.uid ?? null;
-  const enabled = Boolean(uid && readFirebaseConfig().apiKey);
+  const qKey = ['statuses', uid ?? '__signed_out__'] as const;
+  const res = useFirestoreCollection<TaskStatus>(
+    qKey,
+    (db, id) => collection(db, 'users', id, 'statuses'),
+    (id, data) => {
+      const p = statusSchema.safeParse({ id, name: data.name, color: data.color, rank: data.rank, kind: data.kind });
+      return p.success ? p.data : null;
+    },
+    { sort: (items) => items.sort((a, b) => compareRanks(a.rank, b.rank)) },
+  );
+  const list = () => (uid ? (qc.getQueryData<TaskStatus[]>(qKey) ?? res.items) : []);
+  const updateStatus = (id: string, patch: Partial<Pick<TaskStatus, 'name' | 'color' | 'kind' | 'rank'>>) =>
+    uid ? void updateDoc(docRef(uid, 'statuses', id), patch).catch(() => {}) : undefined;
 
-  useEffect(() => {
-    if (!uid || !readFirebaseConfig().apiKey) return;
-    const { db } = getFirebaseServices();
-    return onSnapshot(
-      collection(db, 'users', uid, 'statuses'),
-      (snap) => {
-        const items: TaskStatus[] = [];
-        for (const docSnap of snap.docs) {
-          const data = docSnap.data({ serverTimestamps: 'estimate' });
-          const parsed = statusSchema.safeParse({
-            id: docSnap.id,
-            name: data.name,
-            color: data.color,
-            rank: data.rank,
-            kind: data.kind,
-          });
-          if (parsed.success) items.push(parsed.data);
-        }
-        items.sort((a, b) => compareRanks(a.rank, b.rank));
-        queryClient.setQueryData(statusesQueryKey(uid), items);
-      },
-      () => {},
-    );
-  }, [uid, queryClient]);
-
-  const query = useQuery<TaskStatus[]>({
-    queryKey: uid ? statusesQueryKey(uid) : ['statuses', '__signed_out__'],
-    queryFn: () => [],
-    enabled,
-  });
-
-  const statuses = uid ? (query.data ?? []) : [];
-
-  function currentList(): TaskStatus[] {
-    if (!uid) return [];
-    return queryClient.getQueryData<TaskStatus[]>(statusesQueryKey(uid)) ?? statuses;
-  }
-
-  function seedDefaultStatuses() {
-    if (!uid) return;
-    const { db } = getFirebaseServices();
-    const batch = writeBatch(db);
-    for (const status of DEFAULT_STATUSES) {
-      const ref = doc(collection(db, 'users', uid, 'statuses'));
-      batch.set(ref, status);
-    }
-    void batch.commit().catch(() => {});
-  }
-
-  function addStatus(name: string, color: string, kind: StatusKind) {
-    if (!uid || !name.trim()) return;
-    const { db } = getFirebaseServices();
-    const list = currentList();
-    const lastRank = list.length > 0 ? list[list.length - 1].rank : null;
-    const ref = doc(collection(db, 'users', uid, 'statuses'));
-    void setDoc(ref, {
-      name: name.trim(),
-      color,
-      rank: generateKeyBetween(lastRank, null),
-      kind,
-    }).catch(() => {});
-  }
-
-  function updateStatus(
-    id: string,
-    patch: Partial<Pick<TaskStatus, 'name' | 'color' | 'kind' | 'rank'>>,
-  ) {
-    if (!uid) return;
-    const { db } = getFirebaseServices();
-    void updateDoc(doc(db, 'users', uid, 'statuses', id), patch).catch(() => {});
-  }
-
-  function moveStatus(id: string, direction: -1 | 1) {
-    if (!uid) return;
-    const list = currentList();
-    const idx = list.findIndex((s) => s.id === id);
-    const swapIdx = idx + direction;
-    if (idx === -1 || swapIdx < 0 || swapIdx >= list.length) return;
-    const rest = list.filter((s) => s.id !== id);
-    const prevRank = swapIdx > 0 ? rest[swapIdx - 1].rank : null;
-    const nextRank = swapIdx < rest.length ? rest[swapIdx].rank : null;
-    updateStatus(id, { rank: generateKeyBetween(prevRank, nextRank) });
-  }
-
-  function deleteStatus(id: string) {
-    if (!uid) return;
-    const { db } = getFirebaseServices();
-    void deleteDoc(doc(db, 'users', uid, 'statuses', id)).catch(() => {});
-  }
-
-  return { statuses, seedDefaultStatuses, addStatus, updateStatus, moveStatus, deleteStatus };
+  return {
+    statuses: res.items,
+    seedDefaultStatuses: () => {
+      if (!uid) return;
+      const batch = writeBatch(getFirebaseServices().db);
+      for (const status of DEFAULT_STATUSES) batch.set(docRef(uid, 'statuses'), status);
+      void batch.commit().catch(() => {});
+    },
+    addStatus: (name: string, color: string, kind: StatusKind) => {
+      if (!uid || !name.trim()) return;
+      const items = list();
+      const lastRank = items.length > 0 ? items[items.length - 1].rank : null;
+      void setDoc(docRef(uid, 'statuses'), { name: name.trim(), color, rank: generateKeyBetween(lastRank, null), kind }).catch(() => {});
+    },
+    updateStatus,
+    moveStatus: (id: string, dir: -1 | 1) => {
+      if (!uid) return;
+      const items = list();
+      const idx = items.findIndex((s) => s.id === id);
+      const swap = idx + dir;
+      if (idx === -1 || swap < 0 || swap >= items.length) return;
+      const rest = items.filter((s) => s.id !== id);
+      updateStatus(id, {
+        rank: generateKeyBetween(swap > 0 ? rest[swap - 1].rank : null, swap < rest.length ? rest[swap].rank : null),
+      });
+    },
+    deleteStatus: (id: string) => (uid ? void deleteDoc(docRef(uid, 'statuses', id)).catch(() => {}) : undefined),
+  };
 }

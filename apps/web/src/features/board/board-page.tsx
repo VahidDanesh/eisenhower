@@ -1,7 +1,7 @@
 import type { Task } from '@app/shared';
-import { limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { limit, orderBy, query, where } from 'firebase/firestore';
 import { ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KanbanBoard,
@@ -23,7 +23,7 @@ import { LabelBadges } from '@/features/tasks/taxonomy-pickers';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useLabels, useStatuses } from '@/features/tasks/use-taxonomy';
 import { useTasks } from '@/features/tasks/use-tasks';
-import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
+import { useFirestoreCollection } from '@/lib/firestore-query';
 import { cn } from '@/lib/utils';
 import { computeBoardMove, groupTasksByStatus, INBOX_COLUMN_ID } from './board-dnd';
 
@@ -44,30 +44,17 @@ export function BoardPage() {
   const { statuses, seedDefaultStatuses, moveStatus } = useStatuses();
   const { updateTask, completeTask } = useTaskMutations();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [completed, setCompleted] = useState<Task[]>([]);
-
-  useEffect(() => {
-    if (!user || !readFirebaseConfig().apiKey) return;
-    const { db } = getFirebaseServices();
-    const q = query(
-      tasksCollection(db, user.uid),
-      where('completedAt', '!=', null),
-      orderBy('completedAt', 'desc'),
-      limit(20),
-    );
-    return onSnapshot(
-      q,
-      (snap) => {
-        const items: Task[] = [];
-        for (const docSnap of snap.docs) {
-          const parsed = parseTaskDoc(docSnap.id, docSnap.data({ serverTimestamps: 'estimate' }));
-          if (parsed) items.push(parsed);
-        }
-        setCompleted(items);
-      },
-      () => {},
-    );
-  }, [user]);
+  const { items: completed } = useFirestoreCollection<Task>(
+    ['tasks', user?.uid ?? '__signed_out__', 'boardCompleted'],
+    (db, uid) =>
+      query(
+        tasksCollection(db, uid),
+        where('completedAt', '!=', null),
+        orderBy('completedAt', 'desc'),
+        limit(20),
+      ),
+    parseTaskDoc,
+  );
 
   const doneStatusId = useMemo(() => statuses.find((s) => s.kind === 'done')?.id ?? null, [statuses]);
   const allTasks = useMemo(() => {
