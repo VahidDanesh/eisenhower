@@ -11,6 +11,13 @@ The builder does open change requests first, then reports again on the same step
 - Good: writes no longer wait for the server, the offline badge works, `compareRanks` fixes a real bug, and the chunks are split.
 - New rules (`focusSessions`, `stats`) are owner-only, typed, and default deny. Fine.
 
+**Fix first in batch B (from the human's testing), as commit `fix: sounds and focus count-up`:**
+1. **Bug:** deleting a task or moving it to another quadrant plays the "clear" chime and confetti. The cause is in `matrix-page.tsx`: the effect watches quadrant `counts`, so any drop to 0 celebrates. Celebrate **only** when the user *completes* the last open task of a quadrant. Trigger it from the complete action, delete the counts effect, and delete `findClearedQuadrants` if it's no longer needed. Delete and move make no sound. A completed task may play a very soft tick; that's optional.
+2. **Feature:** the focus page gets a **count-up (stopwatch)** mode next to the countdown. Use `useStopwatch` from `react-timer-hook`, which is already installed; don't write your own timer. Use one toggle (Countdown | Count up), no other new options. Count-up records `actualSec` the same way, and `plannedSec` = `actualSec` when stopped.
+3. Tests: delete or move of the last task does **not** celebrate; complete of the last task does.
+
+**Simplify pass (new AGENTS.md hard rule 9):** after the design pass, review this batch's and batch A's code with the rule in mind, and delete what isn't needed. Report the line count before and after (`git diff --stat`).
+
 **Batch B = design pass + 1.8–1.11. Do the design pass FIRST, as its own commit `design: minimalist full-screen matrix`.**
 The human wants the app minimalist in look, sound and copy, with every feature kept.
 - **Layout:** the 2×2 matrix fills the whole viewport below a single slim top bar (`h-[calc(100dvh-<bar>)]`). There's no page title or description text above the matrix. Each quadrant is a tall panel with a solid colored header strip, then the "add task" row, then the task list, which scrolls **inside** the panel. The page itself never scrolls on desktop. The "completed" control is a small pill pinned to the bottom of each panel ("Show N completed").
