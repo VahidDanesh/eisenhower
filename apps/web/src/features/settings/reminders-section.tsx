@@ -4,7 +4,6 @@ import { Bell } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/auth-context';
 import { getFirebaseServices } from '@/lib/firebase';
 
@@ -56,13 +55,15 @@ export function RemindersSection() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t('reminders.heading')}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-muted-foreground text-xs">{t('reminders.gentleHint')}</p>
-        <p className="text-muted-foreground text-xs">{t('reminders.iphoneHint')}</p>
+    <div className="space-y-1.5 py-4">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Bell aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
+          <div>
+            <p className="text-sm font-medium">{t('reminders.heading')}</p>
+            <p className="text-muted-foreground text-xs">{t('reminders.shortHint')}</p>
+          </div>
+        </div>
         <Button
           type="button"
           size="sm"
@@ -70,15 +71,15 @@ export function RemindersSection() {
           disabled={busy}
           onClick={() => void handleTurnOn()}
         >
-          <Bell aria-hidden="true" className="size-4" />
           {t('reminders.turnOn')}
         </Button>
-        {status ? (
-          <p role="status" className="text-muted-foreground text-xs">
-            {status}
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
+      </div>
+      <p className="text-muted-foreground pl-7 text-xs">{t('reminders.iphoneHint')}</p>
+      {status ? (
+        <p role="status" className="text-muted-foreground pl-7 text-xs">
+          {status}
+        </p>
+      ) : null}
+    </div>
   );
 }

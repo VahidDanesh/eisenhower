@@ -257,7 +257,10 @@
     "deleteReauth": "Sign out and sign back in, then try deleting again.",
     "deleteError": "Could not delete account",
     "backToMatrix": "Back to matrix",
-    "installButton": "Install app"
+    "installButton": "Install app",
+    "darkModeDesc": "Use a low-light theme",
+    "muteSoundsDesc": "Silence all sound effects",
+    "installDesc": "Add Eisenhower to your home screen"
   },
   "plans": {
     "tier": {
@@ -455,6 +458,7 @@
     "thisEvening": "This evening 18:00",
     "tomorrowMorning": "Tomorrow 09:00",
     "gentleHint": "Gentle reminders can arrive up to ~15 min late.",
+    "shortHint": "Gentle, may arrive ~15 min late",
     "iphoneHint": "On iPhone, install Eisenhower to your Home Screen first.",
     "turnOn": "Turn on",
     "enabled": "Reminders are on for this device.",

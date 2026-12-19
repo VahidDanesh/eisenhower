@@ -1,5 +1,8 @@
+import { QueryClient } from '@tanstack/react-query';
+import { todayDateKey } from '@app/shared';
 import { describe, expect, it } from 'vitest';
-import { summarizeInsights } from './stats';
+import { bumpInsightsCompleted } from '@/features/tasks/use-task-mutations';
+import { computeStatsStartKey, summarizeBrief, summarizeInsights } from './stats';
 
 describe('summarizeInsights', () => {
   it('computes totals, streak, focus minutes, and Do first share', () => {
@@ -31,5 +34,26 @@ describe('summarizeInsights', () => {
     expect(summary.doFirstShare).toBe(0);
     expect(summary.focusMinutes).toBe(0);
     expect(summary.hasData).toBe(false);
+  });
+
+  it('includes the 1st of the month on a 31-day month', () => {
+    expect(computeStatsStartKey('2026-12-31')).toBe('2026-12-01');
+  });
+
+  it('updates cached Completed counts live via bumpInsightsCompleted', () => {
+    const qc = new QueryClient();
+    const today = todayDateKey();
+    qc.setQueryData(['insights', 'u1', '2026-12-01'], {});
+    bumpInsightsCompleted(qc, 'u1', 'doFirst', 1);
+    const data = qc.getQueryData<Record<string, { completed?: { doFirst?: number } }>>([
+      'insights',
+      'u1',
+      '2026-12-01',
+    ])!;
+    expect(summarizeBrief(data, today).today).toBe(1);
+    bumpInsightsCompleted(qc, 'u1', 'doFirst', -1);
+    expect(
+      summarizeBrief(qc.getQueryData(['insights', 'u1', '2026-12-01']) ?? {}, today).today,
+    ).toBe(0);
   });
 });

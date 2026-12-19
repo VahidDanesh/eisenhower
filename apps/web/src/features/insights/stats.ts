@@ -90,6 +90,14 @@ export function summarizeInsights(
   };
 }
 
+export function computeStatsStartKey(todayIso: string): string {
+  const todayDate = Temporal.PlainDate.from(todayIso);
+  const last30 = buildLastNDaysKeys(30, todayIso)[0];
+  const monthStart = `${todayIso.slice(0, 7)}-01`;
+  const weekStart = todayDate.subtract({ days: todayDate.dayOfWeek - 1 }).toString();
+  return [last30, monthStart, weekStart].sort()[0];
+}
+
 export function summarizeBrief(
   byDate: Record<string, DailyStats>,
   todayIso: string,

@@ -81,24 +81,27 @@ export function QuadrantCard({
     >
       <KanbanHeader
         className={cn(
-          'hidden shrink-0 items-center justify-between gap-2 px-4 py-2 md:flex',
+          'hidden min-h-[52px] shrink-0 items-center justify-between gap-2 px-4 py-3 md:flex',
           meta.headerBgClass,
         )}
       >
-        <div className="flex items-center gap-2">
-          <h2 id={`quadrant-title-${meta.id}`} className="font-sans text-[15px] font-bold">
+        <div className="flex items-center gap-2.5">
+          <h2
+            id={`quadrant-title-${meta.id}`}
+            className="font-heading text-[22px] leading-none font-bold"
+          >
             {titleText}
           </h2>
           <span
             className={cn(
-              'rounded-full bg-white px-2 py-0.5 text-[11px] font-bold tabular-nums shadow-xs',
+              'rounded-full bg-white px-2.5 py-0.5 text-xs font-bold tabular-nums shadow-xs',
               meta.textClass,
             )}
           >
             {t('matrix.taskCount', { count: tasks.length })}
           </span>
         </div>
-        <span className="truncate text-[11px] font-medium text-white/90">
+        <span className="truncate text-[13px] font-medium text-white/90">
           {t(meta.subtitleKey)}
         </span>
       </KanbanHeader>

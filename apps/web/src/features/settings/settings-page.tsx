@@ -1,11 +1,10 @@
 import { doc, setDoc } from 'firebase/firestore';
 import {
   Download,
+  Lock,
   LogOut,
-  Monitor,
   Moon,
   Smartphone,
-  Sun,
   Trash2,
   Upload,
   Volume2,
@@ -16,11 +15,11 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { useTheme, type Theme } from '@/components/theme-context';
+import { useTheme } from '@/components/theme-context';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/auth-context';
-import { Gate, PlanSelector } from '@/features/billing/gate';
-import { useEntitlements } from '@/features/billing/use-entitlements';
+import { PlanSelector, UpgradeDialog } from '@/features/billing/gate';
+import { useEntitlement, useEntitlements } from '@/features/billing/use-entitlements';
 import { getFirebaseServices } from '@/lib/firebase';
 import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 import { cn } from '@/lib/utils';
@@ -35,12 +34,6 @@ interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
 }
 
-const THEME_OPTIONS: Array<{ value: Theme; labelKey: string; icon: typeof Sun }> = [
-  { value: 'light', labelKey: 'settings.themeLight', icon: Sun },
-  { value: 'dark', labelKey: 'settings.themeDark', icon: Moon },
-  { value: 'system', labelKey: 'settings.themeSystem', icon: Monitor },
-];
-
 const TABS: Array<{ id: SettingsTab; labelKey: string }> = [
   { id: 'preferences', labelKey: 'settingsTabs.preferences' },
   { id: 'features', labelKey: 'settingsTabs.features' },
@@ -48,16 +41,49 @@ const TABS: Array<{ id: SettingsTab; labelKey: string }> = [
   { id: 'account', labelKey: 'settingsTabs.account' },
 ];
 
+function ToggleSwitch({
+  checked,
+  label,
+  onClick,
+}: {
+  checked: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors',
+        checked ? 'bg-primary' : 'bg-input',
+      )}
+    >
+      <span
+        className={cn(
+          'size-5 rounded-full bg-white shadow-xs transition-transform',
+          checked && 'translate-x-5',
+        )}
+      />
+    </button>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const { plan } = useEntitlements();
+  const canDarkMode = useEntitlement('darkMode');
   const muted = useSoundMuted();
   const fileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<SettingsTab>('preferences');
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
@@ -76,7 +102,8 @@ export function SettingsPage() {
     };
   }, [navigate]);
 
-  function handleThemeChange(next: Theme) {
+  function handleDarkToggle() {
+    const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
     if (!user) return;
     const { db } = getFirebaseServices();
@@ -173,75 +200,80 @@ export function SettingsPage() {
           </nav>
 
           <div className="flex-1 overflow-y-auto p-5 sm:p-7">
-            <h2 className="text-primary mb-4 font-sans text-xs font-semibold tracking-wider uppercase">
+            <h2 className="text-primary mb-2 font-sans text-xs font-semibold tracking-wider uppercase">
               {t(activeTab.labelKey)}
             </h2>
 
             {tab === 'preferences' ? (
               <div className="divide-border divide-y">
-                <div className="py-4">
-                  <div className="mb-2 flex items-center gap-2">
-                    <Moon aria-hidden="true" className="text-muted-foreground size-4" />
-                    <span className="text-sm font-medium">{t('settings.appearanceHeading')}</span>
-                  </div>
-                  <Gate feature="darkMode">
-                    <div
-                      role="group"
-                      aria-label={t('settings.appearanceHeading')}
-                      className="flex flex-wrap gap-2"
-                    >
-                      {THEME_OPTIONS.map(({ value, labelKey, icon: Icon }) => (
-                        <Button
-                          key={value}
-                          type="button"
-                          size="sm"
-                          variant={theme === value ? 'default' : 'outline'}
-                          aria-pressed={theme === value}
-                          onClick={() => handleThemeChange(value)}
-                        >
-                          <Icon aria-hidden="true" className="size-4" />
-                          {t(labelKey)}
-                        </Button>
-                      ))}
+                <div className="flex items-center justify-between gap-4 py-4">
+                  <div className="flex items-center gap-3">
+                    <Moon aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium">{t('settings.themeDark')}</p>
+                      <p className="text-muted-foreground text-xs">{t('settings.darkModeDesc')}</p>
                     </div>
-                  </Gate>
+                  </div>
+                  {canDarkMode ? (
+                    <ToggleSwitch
+                      checked={theme === 'dark'}
+                      label={t('settings.themeDark')}
+                      onClick={handleDarkToggle}
+                    />
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setUpgradeOpen(true)}
+                    >
+                      <Lock aria-hidden="true" className="size-3.5" />
+                      {t('plans.tier.general')}
+                    </Button>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-4 py-4">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-3">
                     {muted ? (
-                      <VolumeX aria-hidden="true" className="text-muted-foreground size-4" />
+                      <VolumeX
+                        aria-hidden="true"
+                        className="text-muted-foreground size-4 shrink-0"
+                      />
                     ) : (
-                      <Volume2 aria-hidden="true" className="text-muted-foreground size-4" />
+                      <Volume2
+                        aria-hidden="true"
+                        className="text-muted-foreground size-4 shrink-0"
+                      />
                     )}
-                    <span className="text-sm font-medium">{t('matrix.muteSounds')}</span>
+                    <div>
+                      <p className="text-sm font-medium">{t('matrix.muteSounds')}</p>
+                      <p className="text-muted-foreground text-xs">
+                        {t('settings.muteSoundsDesc')}
+                      </p>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={muted}
-                    aria-label={t('matrix.muteSounds')}
+                  <ToggleSwitch
+                    checked={muted}
+                    label={t('matrix.muteSounds')}
                     onClick={toggleSoundMuted}
-                    className={cn(
-                      'inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors',
-                      muted ? 'bg-primary' : 'bg-input',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'size-5 rounded-full bg-white shadow-xs transition-transform',
-                        muted && 'translate-x-5',
-                      )}
-                    />
-                  </button>
+                  />
                 </div>
 
-                <div className="py-4">
-                  <RemindersSection />
-                </div>
+                <RemindersSection />
 
                 {installPrompt ? (
-                  <div className="py-4">
+                  <div className="flex items-center justify-between gap-4 py-4">
+                    <div className="flex items-center gap-3">
+                      <Smartphone
+                        aria-hidden="true"
+                        className="text-muted-foreground size-4 shrink-0"
+                      />
+                      <div>
+                        <p className="text-sm font-medium">{t('settings.installButton')}</p>
+                        <p className="text-muted-foreground text-xs">{t('settings.installDesc')}</p>
+                      </div>
+                    </div>
                     <Button
                       type="button"
                       variant="outline"
@@ -250,7 +282,6 @@ export function SettingsPage() {
                         void installPrompt.prompt().finally(() => setInstallPrompt(null));
                       }}
                     >
-                      <Smartphone aria-hidden="true" className="size-4" />
                       {t('settings.installButton')}
                     </Button>
                   </div>
@@ -259,7 +290,7 @@ export function SettingsPage() {
             ) : null}
 
             {tab === 'features' ? (
-              <div className="space-y-6">
+              <div className="space-y-6 pt-2">
                 <div className="space-y-2">
                   <h3 className="font-sans text-sm font-semibold">{t('plans.heading')}</h3>
                   <PlanSelector currentPlan={plan} />
@@ -269,7 +300,7 @@ export function SettingsPage() {
             ) : null}
 
             {tab === 'advanced' ? (
-              <div className="space-y-6">
+              <div className="space-y-6 pt-2">
                 <ApiTokensSection />
                 <div className="space-y-3">
                   <h3 className="font-sans text-sm font-semibold">{t('settings.dataHeading')}</h3>
@@ -338,6 +369,7 @@ export function SettingsPage() {
           </div>
         </div>
       </div>
+      <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} feature="darkMode" />
     </div>
   );
 }

@@ -3,12 +3,12 @@ import { collection, documentId, getDocs, orderBy, query, where } from 'firebase
 import { useAuth } from '@/features/auth/auth-context';
 import { todayPlainDate } from '@/features/tasks/dates';
 import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
-import { buildLastNDaysKeys, type DailyStats } from './stats';
+import { computeStatsStartKey, type DailyStats } from './stats';
 
 export function useStats() {
   const { user } = useAuth();
   const todayIso = todayPlainDate();
-  const startKey = buildLastNDaysKeys(30, todayIso)[0];
+  const startKey = computeStatsStartKey(todayIso);
 
   return useQuery<Record<string, DailyStats>>({
     queryKey: ['insights', user?.uid ?? '__signed_out__', startKey],
