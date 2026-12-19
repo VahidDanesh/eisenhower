@@ -108,6 +108,19 @@ service cloud.firestore {
       );
     }
 
+    function isValidSteps(list) {
+      return list is list &&
+        list.size() <= 20 &&
+        (list.size() == 0 || (
+          list[0] is map &&
+          list[0].keys().hasAll(['id', 'text', 'done']) &&
+          list[0].keys().hasOnly(['id', 'text', 'done']) &&
+          isValidString(list[0].id, 1, 128) &&
+          isValidString(list[0].text, 1, 120) &&
+          list[0].done is bool
+        ));
+    }
+
     function taskFields() {
       return [
         'title',
@@ -128,7 +141,7 @@ service cloud.firestore {
     }
 
     function isValidTask(data) {
-      return hasOnlyAllowedFields(taskFields()) &&
+      return hasOnlyAllowedFields(taskFields().concat(['today', 'steps'])) &&
         hasRequiredFields(taskFields()) &&
         isValidString(data.title, 1, 500) &&
         isValidQuadrant(data.quadrant) &&
@@ -139,6 +152,8 @@ service cloud.firestore {
         isValidNullableString(data.goalId, 1, 128) &&
         isValidString(data.description, 0, 20000) &&
         isValidPlainDate(data.dueDate) &&
+        (!('today' in data) || isValidPlainDate(data.today)) &&
+        (!('steps' in data) || isValidSteps(data.steps)) &&
         isValidDelegatedTo(data.delegatedTo) &&
         (data.completedAt == null || data.completedAt is timestamp) &&
         data.createdAt is timestamp &&
@@ -198,7 +213,8 @@ service cloud.firestore {
         data.description != '' ||
         data.dueDate != null ||
         data.labelIds.size() > 0 ||
-        data.goalId != null;
+        data.goalId != null ||
+        ('steps' in data && data.steps.size() > 0);
       let usesPresident = data.statusId != null;
       return (!usesGeneral || hasPlan(uid, 'general')) &&
         (!usesPresident || hasPlan(uid, 'president'));
@@ -211,7 +227,8 @@ service cloud.firestore {
         (changed.hasAny(['description']) && data.description != '') ||
         (changed.hasAny(['dueDate']) && data.dueDate != null) ||
         (changed.hasAny(['labelIds']) && data.labelIds.size() > 0) ||
-        (changed.hasAny(['goalId']) && data.goalId != null);
+        (changed.hasAny(['goalId']) && data.goalId != null) ||
+        (changed.hasAny(['steps']) && 'steps' in data && data.steps.size() > 0);
       let setsPresident = changed.hasAny(['statusId']) && data.statusId != null;
       return (!setsGeneral || hasPlan(uid, 'general')) &&
         (!setsPresident || hasPlan(uid, 'president'));

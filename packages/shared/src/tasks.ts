@@ -13,6 +13,17 @@ export const TASK_DESCRIPTION_MAX_LENGTH = 20_000;
 export const TASK_RANK_MAX_LENGTH = 128;
 export const TASK_ID_MAX_LENGTH = 128;
 export const TASK_LABEL_IDS_MAX = 50;
+export const TASK_STEPS_MAX = 20;
+export const TASK_STEP_TEXT_MAX_LENGTH = 120;
+
+export const taskStepSchema = z
+  .object({
+    id: z.string().min(1).max(TASK_ID_MAX_LENGTH),
+    text: z.string().trim().min(1).max(TASK_STEP_TEXT_MAX_LENGTH),
+    done: z.boolean(),
+  })
+  .strict();
+export type TaskStep = z.infer<typeof taskStepSchema>;
 
 export const plainDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const taskTitleSchema = z.string().trim().min(1).max(TASK_TITLE_MAX_LENGTH);
@@ -46,6 +57,8 @@ export const taskSchema = z
     goalId: optionalEntityIdSchema,
     description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
     dueDate: plainDateSchema.nullable(),
+    today: plainDateSchema.nullable(),
+    steps: z.array(taskStepSchema).max(TASK_STEPS_MAX),
     delegatedTo: delegatedToSchema.nullable(),
     completedAt: z.date().nullable(),
     createdAt: z.date().nullable(),
@@ -69,6 +82,8 @@ export const createTaskInputSchema = z
     goalId: optionalEntityIdSchema.default(null),
     description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).default(''),
     dueDate: plainDateSchema.nullable().default(null),
+    today: plainDateSchema.nullable().default(null),
+    steps: z.array(taskStepSchema).max(TASK_STEPS_MAX).default([]),
     delegatedTo: delegatedToSchema.nullable().default(null),
     source: taskSourceSchema.default('app'),
   })
@@ -86,6 +101,8 @@ export const updateTaskInputSchema = z
     goalId: optionalEntityIdSchema,
     description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
     dueDate: plainDateSchema.nullable(),
+    today: plainDateSchema.nullable(),
+    steps: z.array(taskStepSchema).max(TASK_STEPS_MAX),
     delegatedTo: delegatedToSchema.nullable(),
     completedAt: z.date().nullable(),
   })

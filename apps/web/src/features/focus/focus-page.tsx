@@ -203,14 +203,32 @@ export function FocusPage() {
             ))}
           </div>
 
-          <div
-            role="timer"
-            aria-live="off"
-            aria-label={formatCountdown(displaySeconds)}
-            className="text-primary font-mono text-6xl font-semibold tracking-tight tabular-nums sm:text-7xl"
-          >
-            {formatCountdown(displaySeconds)}
-          </div>
+          {mode === 'countdown' ? (
+            <div
+              className="flex size-56 items-center justify-center rounded-full p-2.5 sm:size-64"
+              style={{
+                background: `conic-gradient(var(--primary) ${(plannedSec > 0 ? Math.max(0, Math.min(1, displaySeconds / plannedSec)) : 0) * 100}%, var(--muted) 0)`,
+              }}
+            >
+              <div
+                role="timer"
+                aria-live="off"
+                aria-label={formatCountdown(displaySeconds)}
+                className="bg-card text-primary flex size-full items-center justify-center rounded-full font-mono text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl"
+              >
+                {formatCountdown(displaySeconds)}
+              </div>
+            </div>
+          ) : (
+            <div
+              role="timer"
+              aria-live="off"
+              aria-label={formatCountdown(displaySeconds)}
+              className="text-primary font-mono text-6xl font-semibold tracking-tight tabular-nums sm:text-7xl"
+            >
+              {formatCountdown(displaySeconds)}
+            </div>
+          )}
 
           {mode === 'countdown' ? (
             <div className="w-full max-w-sm space-y-4">

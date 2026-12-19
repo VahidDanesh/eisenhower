@@ -1,4 +1,10 @@
-import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task, type TaskLabel } from '@app/shared';
+import {
+  TASK_TITLE_MAX_LENGTH,
+  todayDateKey,
+  type QuadrantId,
+  type Task,
+  type TaskLabel,
+} from '@app/shared';
 import {
   ArrowRightLeft,
   CalendarPlus,
@@ -6,6 +12,7 @@ import {
   GripVertical,
   Mail,
   MoreVertical,
+  Sun,
   Timer,
   Trash2,
 } from 'lucide-react';
@@ -44,6 +51,7 @@ interface TaskRowProps {
   onSchedule: (task: Task) => void;
   onDelegate: (task: Task) => void;
   onDetails?: (task: Task) => void;
+  onToggleToday?: (task: Task) => void;
   onMoveTo?: (task: Task, quadrant: QuadrantId) => void;
   onDelete: (task: Task) => void;
 }
@@ -60,6 +68,7 @@ export function TaskRow({
   onSchedule,
   onDelegate,
   onDetails,
+  onToggleToday,
   onMoveTo,
   onDelete,
 }: TaskRowProps) {
@@ -70,6 +79,8 @@ export function TaskRow({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelledRef = useRef(false);
+  const isToday = task.today === todayDateKey();
+  const doneSteps = task.steps.filter((s) => s.done).length;
 
   if (editTrigger !== seenTrigger) {
     setSeenTrigger(editTrigger);
@@ -182,6 +193,16 @@ export function TaskRow({
               {task.title}
             </button>
             <LabelBadges ids={task.labelIds} labels={labels} />
+            {isToday ? (
+              <Badge variant="default" className="shrink-0 text-[10px]">
+                {t('today.badge')}
+              </Badge>
+            ) : null}
+            {task.steps.length > 0 ? (
+              <Badge variant="outline" className="shrink-0 text-[10px] tabular-nums">
+                {doneSteps}/{task.steps.length}
+              </Badge>
+            ) : null}
             {task.dueDate ? (
               <Badge
                 variant={isOverdue(task.dueDate) ? 'destructive' : 'outline'}
@@ -230,6 +251,12 @@ export function TaskRow({
             <DropdownMenuItem onSelect={() => onDetails(task)}>
               <FileText aria-hidden="true" className="size-4" />
               {t('matrix.detailsAction')}
+            </DropdownMenuItem>
+          ) : null}
+          {onToggleToday ? (
+            <DropdownMenuItem onSelect={() => onToggleToday(task)}>
+              <Sun aria-hidden="true" className="size-4" />
+              {t(isToday ? 'today.removeAction' : 'today.addAction')}
             </DropdownMenuItem>
           ) : null}
           {onMoveTo ? (

@@ -21,6 +21,10 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, element: lazyElement(() => import('@/features/matrix/matrix-page'), true) },
       {
+        path: 'now',
+        element: lazyElement(() => import('@/features/now/now-page'), true),
+      },
+      {
         path: 'inbox',
         element: lazyElement(() => import('@/features/inbox/inbox-page'), true),
       },

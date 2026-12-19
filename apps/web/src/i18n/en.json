@@ -8,6 +8,7 @@
   "nav": {
     "primaryLabel": "Primary navigation",
     "viewsLabel": "Views",
+    "now": "Now",
     "matrix": "Matrix",
     "board": "Board",
     "goals": "Goals",
@@ -210,6 +211,8 @@
     "complete": "Complete selected",
     "edit": "Edit selected",
     "focus": "Focus selected",
+    "capture": "Quick capture",
+    "today": "Toggle today",
     "inbox": "Open inbox",
     "delete": "Delete selected",
     "palette": "Command palette",
@@ -410,5 +413,31 @@
     "createdToast": "Token created",
     "revokedToast": "Token revoked",
     "error": "Token request failed"
+  },
+  "capture": {
+    "title": "Quick capture",
+    "placeholder": "What's on your mind? (fri #work)",
+    "save": "Save",
+    "savedToast": "Saved",
+    "hint": "Enter saves and stays open. Esc closes."
+  },
+  "today": {
+    "badge": "Today",
+    "stripLabel": "Today's 3 picks",
+    "addAction": "Today",
+    "removeAction": "Remove from today",
+    "limitToast": "You have 3 for today. Finish or unpick one."
+  },
+  "now": {
+    "title": "Now",
+    "startFocus": "Start focus",
+    "done": "Done",
+    "notNow": "Not now",
+    "empty": "Nothing urgent right now. Capture a thought or pick 3 for today."
+  },
+  "steps": {
+    "heading": "Steps",
+    "addPlaceholder": "Add a small step (Enter)",
+    "removeLabel": "Remove step: {{text}}"
   }
 }
