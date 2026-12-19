@@ -246,7 +246,8 @@
     "deletedToast": "Account deleted",
     "deleteReauth": "Sign out and sign back in, then try deleting again.",
     "deleteError": "Could not delete account",
-    "backToMatrix": "Back to matrix"
+    "backToMatrix": "Back to matrix",
+    "installButton": "Install app"
   },
   "plans": {
     "tier": {

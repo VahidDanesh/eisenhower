@@ -1,6 +1,6 @@
 import { doc, setDoc } from 'firebase/firestore';
-import { ArrowLeft, Download, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { ArrowLeft, Download, Monitor, Moon, Smartphone, Sun, Trash2, Upload } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -15,6 +15,10 @@ import { ApiTokensSection } from './api-tokens-section';
 import { exportUserData, importUserData } from './backup';
 import { TaxonomySection } from './taxonomy-section';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+}
+
 const THEME_OPTIONS: Array<{ value: Theme; labelKey: string; icon: typeof Sun }> = [
   { value: 'light', labelKey: 'settings.themeLight', icon: Sun },
   { value: 'dark', labelKey: 'settings.themeDark', icon: Moon },
@@ -28,6 +32,16 @@ export function SettingsPage() {
   const { plan } = useEntitlements();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
 
   function handleThemeChange(next: Theme) {
     setTheme(next);
@@ -145,6 +159,18 @@ export function SettingsPage() {
             onChange={(event) => void handleImportFile(event)}
             className="hidden"
           />
+          {installPrompt ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                void installPrompt.prompt().finally(() => setInstallPrompt(null));
+              }}
+            >
+              <Smartphone aria-hidden="true" className="size-4" />
+              {t('settings.installButton')}
+            </Button>
+          ) : null}
         </CardContent>
       </Card>
 
