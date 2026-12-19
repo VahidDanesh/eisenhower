@@ -5,6 +5,24 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## NEW WORKFLOW: batches (read AGENTS.md again; the workflow loop changed)
+Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
+- **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer). ← **next**
+- **B: 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
+- **C: 2.1–2.4**, **D: 2.5–2.7**. Phase 3 batches will be named later.
+
+---
+
+## Step 1.3: Matrix: view and add
+**Verdict: APPROVED** (2026-12-18, PR #4, CI 3/3 green, live rules confirmed deployed by the human)
+
+**Fix first in batch A (commit `fix: don't await Firestore writes in the UI`):**
+1. `use-task-mutations.ts` awaits `addDoc`/`updateDoc`/`deleteDoc`. Offline, those promises don't resolve until the server acknowledges the write, so the rename input stays stuck in "saving" and the add form hangs. Use a client-side `doc(collection(...))` id for create, apply writes without waiting for the server ack (the local cache updates `onSnapshot` immediately), and only surface errors via `.catch`. Add a test where the write promise never resolves and the UI still finishes editing.
+2. Show a small "offline, changes will sync" indicator from `onSnapshot` metadata (`fromCache`/`hasPendingWrites`). This is not a new feature: it's needed to verify carry-over #1.
+3. Carry-overs #1 and #2 (second tab, offline, live prod) stay manual checks for the human at the end of batch A.
+
+---
+
 ## Step 1.2: Data layer
 **Verdict: APPROVED** (2026-12-18, PR #3, CI 3/3 green)
 

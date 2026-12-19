@@ -17,10 +17,38 @@
   },
   "matrix": {
     "title": "Priority matrix",
-    "description": "Your four-quadrant workspace will live here.",
-    "toastButton": "Test notification",
-    "toastMessage": "Notifications are ready in Waymark.",
-    "focusLink": "Open sample focus page"
+    "description": "Organize open tasks across four clear quadrants.",
+    "loading": "Loading your tasks…",
+    "loadError": "Could not load your tasks. Check your connection and permissions.",
+    "empty": "No tasks here yet. Add one below.",
+    "addLabel": "Add a task to {{quadrant}}",
+    "addPlaceholder": "Add a task…",
+    "addButton": "Add task",
+    "addError": "Could not add the task. Please try again.",
+    "addTooLong": "Task title must be {{max}} characters or fewer.",
+    "editLabel": "Edit task: {{title}}",
+    "editInputLabel": "Task title",
+    "renameError": "Could not rename the task. Please try again.",
+    "taskCount_one": "{{count}} task",
+    "taskCount_other": "{{count}} tasks",
+    "quadrants": {
+      "doFirst": {
+        "title": "Do first",
+        "subtitle": "Urgent and important"
+      },
+      "schedule": {
+        "title": "Schedule",
+        "subtitle": "Important, not urgent"
+      },
+      "delegate": {
+        "title": "Delegate",
+        "subtitle": "Urgent, less important"
+      },
+      "dontDo": {
+        "title": "Don't do",
+        "subtitle": "Neither urgent nor important"
+      }
+    }
   },
   "focus": {
     "title": "Focus session",

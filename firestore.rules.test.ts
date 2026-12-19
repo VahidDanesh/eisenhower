@@ -122,6 +122,9 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
 
     await assertFails(getDoc(aliceRef));
     await assertFails(getDocs(collection(bobDb, 'users/alice/tasks')));
+    await assertFails(
+      getDocs(query(collection(bobDb, 'users/alice/tasks'), where('completedAt', '==', null))),
+    );
     await assertFails(setDoc(bobNewRef, validTask()));
     await assertFails(updateDoc(aliceRef, { title: 'Hijack', updatedAt: serverTimestamp() }));
     await assertFails(deleteDoc(aliceRef));
