@@ -31,7 +31,24 @@ The builder does open change requests first, then reports again on the same step
 3. Existing labels can't be recolored in Settings: there's no control, although the report says there is. Make the row's color dot open the same swatch picker.
 4. On `/board`, rename the "Inbox" column to "No status", because it clashes with the matrix Inbox. Show the latest 20 completed tasks in the Done column, so dropped cards don't just vanish.
 
-Then do 3.4–3.6 in one batch, following AGENTS.md rule 9. 3.5/3.6 (API, MCP) involve API tokens: the supervisor will review those rules and token hashing closely.
+5. **Lean pass (human request), after fixes 0–4 and before 3.4, as commits `refactor: lean …`.** The human thinks the code is too large. Same features, same behavior, fewer lines. Read **every** hand-written file under `apps/web/src` and `packages/shared/src`. Skip `components/ui`, `components/kibo-ui` and tests. Ask of each file: "Is there a package, a Firebase/React/browser built-in, or code we already have that does this?"
+   - **Baseline (supervisor's count at `origin/main`):** about 8,200 hand-written app lines in 78 files, plus about 2,000 test lines. **Target: at least 1,500 app lines fewer (about 6,700 or less).** Don't cut tests just to hit the number.
+   - **Known targets:**
+     - **7 hand-written Firestore listener hooks (~750 lines)**: `use-tasks`, `use-completed-tasks`, `use-goals`, `use-taxonomy`, `use-task-notes`, `use-entitlements`, and others. Replace them with **one** shared `useFirestoreQuery(query, schema)` hook (onSnapshot + `serverTimestamps:'estimate'` + TanStack `setQueryData`). Do all Timestamp↔Date conversion in one place, a `withConverter` per collection or one zod preprocess. Or use `react-firebase-hooks` if it's simpler. Pick one and say why.
+     - **Large pages:** `matrix-page.tsx` (451), `goals-page.tsx` (318), `focus-page.tsx` (296), `task-details-sheet.tsx` (295), `history-page.tsx` (280), `task-row.tsx` (266), `layout.tsx` (242), `board-page.tsx` (241), `sign-up-page.tsx` + `sign-in-page.tsx` (410 together), `backup.ts` (208), `goals-panel.tsx` (198), `account-menu.tsx` (192).
+       - Look for duplicated JSX between the matrix and board rows, between the goals page and the goals panel, and between sign-in and sign-up.
+       - Look for hand-rolled `useState` forms that should use `react-hook-form` + zod (it's already installed).
+       - Look for hand-rolled state that a library already gives: `react-timer-hook`, `useLocalStorage`-style hooks, and TanStack `useMutation` state.
+       - Look for helpers that duplicate `date-fns`/`Temporal`/`Intl`.
+     - Remove any dead code, unused exports and unused i18n keys. Use `knip` (dev-only) to find them, then remove `knip` again if you don't want to keep it.
+   - **Rules:**
+     - No feature removed and no UI change. All tests, rules tests, typecheck and lint stay green, and CI is green.
+     - Keep shared code only where it's used in 2+ places (rule 9 still applies; this pass is where 2+ duplicates get merged).
+     - One commit per area, so a regression can be reverted alone.
+   - **Report:** a table of the top 15 files before → after; the total app lines before → after (`git ls-files … | xargs wc -l`, same filter as above); and what package or built-in replaced what. If a big file can't shrink, give one line on why.
+   - **Manual check for the human:** list one 2-minute click-through covering the matrix, board, goals, focus, history and settings, so they can confirm nothing broke.
+
+Then do 3.4–3.6 in one batch, following AGENTS.md rules 9 and 10. 3.5/3.6 (API, MCP) involve API tokens: the supervisor will review those rules and token hashing closely.
 
 ---
 

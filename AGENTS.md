@@ -67,6 +67,11 @@ Needs the human: <none | exact action>
    - If 200 lines could be 50, rewrite it.
    - The test: would a senior engineer say this is overcomplicated? If yes, simplify before you report.
    - In the report, give the net line count per step.
+10. **Line budget.** If a step adds more than about 300 lines of non-test, non-generated code (not counting `components/ui`, `components/kibo-ui` or the lockfile), stop and look again before reporting:
+    - Search for a package or built-in that does it.
+    - Check for code in the repo you could reuse instead of copying it.
+    - Then either cut it down, or explain in the report, in one line per file, why it needs that size.
+    - Copying a pattern that already exists (a second listener hook, a second form, near-identical JSX) is never allowed: reuse or extract it.
 
 ## Windows notes
 
