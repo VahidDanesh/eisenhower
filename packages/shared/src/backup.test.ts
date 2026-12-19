@@ -20,6 +20,8 @@ describe('backupSchema', () => {
           dueDate: '2026-12-20',
           today: '2026-12-19',
           steps: [{ id: 'st1', text: 'Run tests', done: true }],
+          remindAt: null,
+          remindedAt: null,
           delegatedTo: { email: 'sam@example.com', at: '2026-12-19T03:00:00.000Z' },
           completedAt: '2026-12-19T03:55:00.000Z',
           createdAt: '2026-12-18T12:00:00.000Z',

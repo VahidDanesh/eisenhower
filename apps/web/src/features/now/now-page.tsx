@@ -2,7 +2,7 @@ import { compareRanks, todayDateKey, type Task } from '@app/shared';
 import { Check, SkipForward, Timer } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import useSound from 'use-sound';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { useSoundMuted } from '@/lib/sound';
 
-function pickCandidates(tasks: Task[], todayKey: string): Task[] {
+function pickCandidates(tasks: Task[], todayKey: string, pinnedId: string | null): Task[] {
   const byRank = (a: Task, b: Task) => compareRanks(a.rank, b.rank);
   const seen = new Set<string>();
   const out: Task[] = [];
@@ -24,6 +24,7 @@ function pickCandidates(tasks: Task[], todayKey: string): Task[] {
       }
     }
   };
+  if (pinnedId) pushAll(tasks.filter((item) => item.id === pinnedId));
   pushAll(tasks.filter((item) => item.today === todayKey));
   pushAll(tasks.filter((item) => item.quadrant === 'doFirst'));
   pushAll(tasks.filter((item) => item.quadrant === 'schedule'));
@@ -32,13 +33,18 @@ function pickCandidates(tasks: Task[], todayKey: string): Task[] {
 
 export function NowPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const pinnedTaskId = searchParams.get('task');
   const { tasks } = useTasks();
   const { completeTask, updateTask } = useTaskMutations();
   const muted = useSoundMuted();
   const [playClear] = useSound('/sounds/clear.wav', { soundEnabled: !muted, volume: 0.25 });
   const [skippedIds, setSkippedIds] = useState<string[]>([]);
 
-  const candidates = useMemo(() => pickCandidates(tasks, todayDateKey()), [tasks]);
+  const candidates = useMemo(
+    () => pickCandidates(tasks, todayDateKey(), pinnedTaskId),
+    [tasks, pinnedTaskId],
+  );
   const skippedSet = useMemo(() => new Set(skippedIds), [skippedIds]);
   const current = candidates.find((item) => !skippedSet.has(item.id)) ?? null;
 
@@ -82,7 +88,7 @@ export function NowPage() {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Button asChild size="lg">
-              <Link to={`/focus/${current.id}`}>
+              <Link to={`/focus/${current.id}`} state={{ from: '/now' }}>
                 <Timer aria-hidden="true" className="size-4" />
                 {t('now.startFocus')}
               </Link>

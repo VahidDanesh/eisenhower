@@ -16,6 +16,8 @@ function makeTask(id: string, quadrant: Task['quadrant'], rank: string): Task {
     dueDate: null,
     today: null,
     steps: [],
+    remindAt: null,
+    remindedAt: null,
     delegatedTo: null,
     completedAt: null,
     createdAt: null,

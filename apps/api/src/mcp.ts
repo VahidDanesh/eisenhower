@@ -123,6 +123,6 @@ export function createUserMcpHandler(uid: string) {
         async () => jsonResult(await listLabels(uid)),
       );
     },
-    { serverInfo: { name: 'waymark', version: '1.0.0' } },
+    { serverInfo: { name: 'eisenhower', version: '1.0.0' } },
   );
 }

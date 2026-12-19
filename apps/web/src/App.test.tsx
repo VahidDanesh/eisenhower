@@ -114,7 +114,7 @@ describe('App routes', () => {
     expect(screen.getByRole('heading', { name: /schedule/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /delegate/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /don't do/i })).toBeInTheDocument();
-    expect(screen.getByText('Waymark')).toBeInTheDocument();
+    expect(screen.getByText('Eisenhower')).toBeInTheDocument();
     expect(screen.getByLabelText(/offline/i)).toBeInTheDocument();
   });
 

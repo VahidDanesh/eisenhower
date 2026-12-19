@@ -16,6 +16,8 @@ function makeTask(id: string, title: string, labelIds: string[] = []): Task {
     dueDate: null,
     today: null,
     steps: [],
+    remindAt: null,
+    remindedAt: null,
     delegatedTo: null,
     completedAt: new Date('2026-12-18T12:00:00Z'),
     createdAt: null,

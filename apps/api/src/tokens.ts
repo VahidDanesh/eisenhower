@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminServices } from './firebase';
 
-export const TOKEN_PREFIX_LABEL = 'wm_';
+export const TOKEN_PREFIX_LABEL = 'eh_';
 
 export function hashApiToken(rawToken: string): string {
   return createHash('sha256').update(rawToken).digest('hex');

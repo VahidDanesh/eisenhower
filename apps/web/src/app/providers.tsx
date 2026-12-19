@@ -13,7 +13,7 @@ import { queryClient } from '@/lib/query-client';
 function PlanAwareThemeProvider({ children }: { children: ReactNode }) {
   const darkAllowed = useEntitlement('darkMode');
   return (
-    <ThemeProvider defaultTheme="system" storageKey="waymark.theme" allowed={darkAllowed}>
+    <ThemeProvider defaultTheme="system" storageKey="eisenhower.theme" allowed={darkAllowed}>
       <ThemeSync />
       {children}
     </ThemeProvider>

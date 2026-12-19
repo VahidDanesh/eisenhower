@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-export function WaymarkLogo() {
+export function AppLogo() {
   const { t } = useTranslation();
 
   return (

@@ -4,7 +4,7 @@ import { getDoc } from 'firebase/firestore';
 import { ArrowLeft, Check, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useStopwatch, useTimer } from 'react-timer-hook';
 import { toast } from 'sonner';
 import useSound from 'use-sound';
@@ -31,6 +31,9 @@ export function FocusPage() {
   const { t } = useTranslation();
   const { taskId = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backTo = (location.state as { from?: string } | null)?.from ?? '/now';
+  const backLabelKey = backTo === '/' ? 'focus.backToMatrix' : 'focus.backToNow';
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { completeTask } = useTaskMutations();
@@ -145,16 +148,16 @@ export function FocusPage() {
     saveSession(true);
     if (taskId) completeTask.mutate({ taskId, completed: true });
     toast.success(t('focus.completedToast'));
-    navigate('/', { replace: true });
+    navigate(backTo, { replace: true });
   }
 
   return (
     <section className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 py-4">
       <div className="flex w-full items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm" onClick={() => saveSession(false)}>
-          <Link to="/">
+          <Link to={backTo}>
             <ArrowLeft aria-hidden="true" className="size-4" />
-            {t('focus.backToMatrix')}
+            {t(backLabelKey)}
           </Link>
         </Button>
 

@@ -45,5 +45,12 @@ export default tseslint.config(
       globals: globals.node,
     },
   },
+  {
+    files: ['apps/web/public/*.js'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      globals: globals.serviceworker,
+    },
+  },
   eslintConfigPrettier,
 );

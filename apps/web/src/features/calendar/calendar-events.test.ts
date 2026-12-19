@@ -11,6 +11,8 @@ const base: Omit<Task, 'id' | 'title' | 'dueDate' | 'quadrant'> = {
   description: '',
   today: null,
   steps: [],
+  remindAt: null,
+  remindedAt: null,
   delegatedTo: null,
   completedAt: null,
   createdAt: null,

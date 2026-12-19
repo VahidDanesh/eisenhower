@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Waymark",
+    "name": "Eisenhower",
     "tagline": "Mark what matters next.",
     "skipToContent": "Skip to main content",
     "loading": "Loading page…"
@@ -18,7 +18,7 @@
     "signUp": "Sign up",
     "openMenu": "Open navigation menu",
     "menuTitle": "Navigation",
-    "menuDescription": "Move between Waymark pages."
+    "menuDescription": "Move between Eisenhower pages."
   },
   "matrix": {
     "title": "Matrix",
@@ -115,6 +115,7 @@
     "reset": "Reset",
     "done": "Mark done",
     "backToMatrix": "Back to matrix",
+    "backToNow": "Back to Now",
     "timerFinishedToast": "Time is up",
     "completedToast": "Task completed",
     "saveError": "Could not save session"
@@ -122,7 +123,7 @@
   "auth": {
     "checkingSession": "Checking your session…",
     "signInTitle": "Sign in",
-    "signInDescription": "Sign in to access your Waymark workspace.",
+    "signInDescription": "Sign in to access your Eisenhower workspace.",
     "signUpTitle": "Create an account",
     "signUpDescription": "Start organizing what matters across four quadrants.",
     "upgradeGuestTitle": "Save your guest workspace",
@@ -260,7 +261,7 @@
     },
     "upgradeAction": "Upgrade",
     "unlockBadge": "{{tier}}",
-    "upgradeTitle": "Waymark {{tier}}",
+    "upgradeTitle": "Eisenhower {{tier}}",
     "heading": "Plan",
     "upgradeDescription": "{{feature}} is included in the {{tier}} plan.",
     "switchButton": "Switch to {{tier}}",
@@ -439,5 +440,20 @@
     "heading": "Steps",
     "addPlaceholder": "Add a small step (Enter)",
     "removeLabel": "Remove step: {{text}}"
+  },
+  "reminders": {
+    "heading": "Reminders",
+    "fieldLabel": "Remind me",
+    "inOneHour": "In 1 hour",
+    "thisEvening": "This evening 18:00",
+    "tomorrowMorning": "Tomorrow 09:00",
+    "gentleHint": "Gentle reminders can arrive up to ~15 min late.",
+    "iphoneHint": "On iPhone, install Eisenhower to your Home Screen first.",
+    "turnOn": "Turn on",
+    "enabled": "Reminders are on for this device.",
+    "denied": "Notifications are blocked in browser settings.",
+    "unsupported": "Push notifications are not supported in this browser.",
+    "unconfigured": "Set VITE_FIREBASE_VAPID_KEY to enable push reminders.",
+    "error": "Could not enable reminders."
   }
 }

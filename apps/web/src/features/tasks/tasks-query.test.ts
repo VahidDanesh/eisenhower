@@ -52,6 +52,8 @@ describe('tasks-query helpers', () => {
       dueDate: null,
       today: null,
       steps: [],
+      remindAt: null,
+      remindedAt: null,
       delegatedTo: null,
       completedAt: null,
       createdAt: null,

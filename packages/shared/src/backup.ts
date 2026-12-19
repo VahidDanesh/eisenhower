@@ -31,6 +31,8 @@ export const backupTaskSchema = z
     dueDate: plainDateSchema.nullable(),
     today: plainDateSchema.nullable().default(null),
     steps: z.array(taskStepSchema).max(TASK_STEPS_MAX).default([]),
+    remindAt: isoDateString.nullable().default(null),
+    remindedAt: isoDateString.nullable().default(null),
     delegatedTo: z.object({ email: delegatedToSchema.shape.email, at: isoDateString }).nullable(),
     completedAt: isoDateString.nullable(),
     createdAt: isoDateString.nullable(),

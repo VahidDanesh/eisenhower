@@ -9,18 +9,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Waymark — organize what matters next across four clear quadrants."
+      content="Eisenhower — organize what matters next across four clear quadrants."
     />
-    <title>Waymark</title>
+    <title>Eisenhower</title>
     <script>
       (function () {
         try {
-          var allowed = localStorage.getItem('waymark.themeAllowed') === '1';
+          var allowed = localStorage.getItem('eisenhower.themeAllowed') === '1';
           if (!allowed) {
             document.documentElement.classList.remove('dark');
             return;
           }
-          var t = localStorage.getItem('waymark.theme') || 'system';
+          var t = localStorage.getItem('eisenhower.theme') || 'system';
           var dark =
             t === 'dark' ||
             (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);

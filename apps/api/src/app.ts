@@ -4,6 +4,7 @@ import { Scalar } from '@scalar/hono-api-reference';
 import type { MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
 import { createUserMcpHandler } from './mcp';
+import { sendDueReminders, verifyCronSecret } from './reminders';
 import {
   completeTask,
   createTask,
@@ -215,8 +216,18 @@ app.openapi(
 
 app.all('/mcp', async (c) => createUserMcpHandler(c.get('uid'))(c.req.raw));
 
+app.post('/v1/cron/reminders', async (c) => {
+  const expected = process.env.CRON_SECRET;
+  if (!expected) return c.json({ error: 'CRON_SECRET is not configured' }, 503);
+  if (!verifyCronSecret(c.req.header('x-cron-secret'), expected)) {
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
+  const result = await sendDueReminders();
+  return c.json({ ok: true, ...result }, 200);
+});
+
 app.doc('/openapi.json', {
   openapi: '3.1.0',
-  info: { title: 'Waymark API', version: '1.0.0' },
+  info: { title: 'Eisenhower API', version: '1.0.0' },
 });
 app.get('/docs', Scalar({ url: '/openapi.json' }));

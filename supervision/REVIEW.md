@@ -5,6 +5,103 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch I: APPROVED (2026-12-19, PR #13)
+The reminders link fix (`93a81cd`) and the rename (`fc2896a`) are both checked. The rename touched 24 files and is a pure rename: `git grep -i waymark` (outside supervision) and `wm_` both come back empty, and `waymark-logo` is now `app-logo`. On the preview, `<title>`, the manifest `name`/`short_name` and the push title all read "Eisenhower". CI is green, with 95 tests and 16 rules tests passing.
+
+After merge, the supervisor redeploys the API and runs the reminders cron once by hand with the human's device. **Next: batch J** (spec below), on branch `batch/J`.
+
+---
+
+## Batch J spec: make the UI look like the original (start after batch I is merged)
+**The human's decision (2026-12-19):** this is a personal project that won't be sold, and they want the UI to look and feel like the original eisenhower.me. Take your time on this one. Compare your screens side by side with the references until they look close, at both 1440×900 and 375×812.
+
+**References:** the human's screenshots are in `supervision/reference/` (gitignored; **never commit them**, because the repo is public):
+- `original-matrix.png`
+- `original-completed-popover.png`
+- `original-settings.png`
+- `original-shortcuts.png`
+
+**Allowed and not allowed:**
+- **Allowed:** match the layout, spacing, colors, type style, button shapes and short UI labels from the screenshots.
+- **Not allowed:**
+  - Don't fetch, open or copy their CSS, JS, images, wallpapers or the Eisenhower portrait/flag art.
+  - Don't copy fonts that aren't free. Use similar free fonts via `@fontsource/*`: a slab serif for headings, a friendly sans for body text. Name them in the report.
+  - No ads panel.
+
+**J1: theme tokens.** Most of the look should come from CSS variables in `index.css`, not from per-component styles.
+- Warm cream page background.
+- White quadrant cards with a thin colored left edge.
+- Solid colored quadrant headers: green Do first, blue Schedule, orange Delegate, red Don't do. Each header has a white count pill and a short right-aligned subtitle ("Urgent & important", …).
+- A slab serif for headings.
+- Rounded pill buttons with a soft border.
+- A thin multicolor line under the top bar.
+- Dark mode stays, with the same structure and darker tones.
+
+**J2: top bar.**
+- On the left: the app name "EISENHOWER" in the slab serif.
+- In the middle: a pill segmented control with Now · Matrix · Board · Goals · Calendar. Keep **Now first** (the human's ADHD flow). Locked views keep their small lock icon.
+- On the right: pills for Search · Filter · `N Completed` · Settings.
+
+**J3: matrix.**
+- Each quadrant has an add row at the top ("+ Add an urgent and important task" style placeholders, in our own wording) and the "Show N completed tasks" pill at the bottom.
+- Tasks show as a drag handle, a checkbox, the title, and ⋮.
+- The left collapsed rail is labeled vertically "Quarterly goals & Inbox".
+- Keep our extras in the same style: the Today strip, step badges, and the phone + button.
+
+**J4: Completed popover.** Clicking the `N Completed` pill opens a small "Productivity brief" with completed today, this week and this month. Reuse the existing insights/history data. No new queries if the data is already loaded.
+
+**J5: Settings as a modal.** Replace the page with a modal: tabs on the left (Preferences / Features / Advanced / Account), content on the right, grouped as in the screenshot. Move the existing sections into it, and keep `/settings` as the URL that opens the modal. **No language picker and no background themes**: the human didn't ask for them.
+
+**J6: Shortcuts sheet.** Restyle the existing `shortcuts-dialog.tsx` to match: grouped sections and key caps. Keep our current keys. Don't add new shortcuts.
+
+**Rules:**
+- No new features beyond J4, which shows existing numbers.
+- Keep everything from the human's priorities section (calm, low friction, reduced motion).
+- Budget: ≤ 500 non-test lines, mostly CSS and JSX moves.
+- The report must include 4 screenshots in `supervision/screens/` (matrix and settings, at desktop and phone width), plus 1 of dark mode.
+
+---
+
+## Batch I follow-up: reminders link fix ✅, then the rename to "Eisenhower"
+**Verdict: CHANGES_REQUESTED (rename only)** (2026-12-19, PR #13). The supervisor checked `93a81cd`: it removes only `webpush.fcmOptions`, adds a test, and CI is green.
+
+**The human renamed the app from "Waymark" to "Eisenhower"**, because "Waymark" is an existing company. The supervisor already did the outside parts:
+- Firebase already says "Eisenhower".
+- The Vercel project is now `eisenhower-api`, at https://eisenhower-api.vercel.app. The old `waymark-api.vercel.app` still works for now.
+- `VITE_API_URL` is updated in `apps/web/.env.local` and in GitHub secrets.
+
+**Change request (same branch, same PR), with no other changes:**
+1. Replace every "Waymark"/"waymark" in the code with "Eisenhower"/"eisenhower" (about 20 files, from `git grep -il waymark`). That covers:
+   - the `<title>` and meta description, the manifest `name`/`short_name`, and `en.json`;
+   - the OpenAPI title and the MCP `serverInfo.name`;
+   - the push notification title, in both `reminders.ts` and the SW handler;
+   - the backup file name;
+   - the tests.
+2. Rename `waymark-logo.tsx` / `WaymarkLogo` to `app-logo.tsx` / `AppLogo`. Keep the current logo drawing; it is our own.
+3. localStorage keys: `waymark.*` and `waymark:sound-muted` become `eisenhower.*`. A one-time reset of local preferences is fine, so no migration code.
+4. API token prefix: `wm_` becomes `eh_`. No backward compatibility; no tokens have been issued yet.
+5. Afterwards, `git grep -i waymark -- . ':!supervision'` must return nothing. Put that output in the report.
+
+---
+
+## Batch I: H fixes + gentle reminders
+**Verdict: CHANGES_REQUESTED (one small fix)** (2026-12-19, PR #13). CI is green, and the batch is within budget (+365 net lines). The supervisor deployed the rules and the index, set `VITE_FIREBASE_VAPID_KEY` and `CRON_SECRET`, redeployed the API, rebuilt the preview, and tested it live as a guest set to President.
+
+Verified live:
+- **H fix 1:** there's no Save button. Two steps and a reminder survived × and a reload (the row shows `0/2`).
+- **H fix 3:** coming from `/now`, the focus page shows "Back to Now".
+- **H fixes 2 and 4:** `toast.info` and the casing change are in the code.
+- **Remind me:** the quick choices fill the time field, and the "~15 min late" note shows.
+- **Settings → Reminders:** permission stays at `default` on load and is asked only on click; the single service worker is used.
+- **Cron:** no secret or a wrong secret both return 401.
+
+**Change requested (do on this branch, same PR):**
+1. **Reminders would likely never arrive.** `reminders.ts` sends `webpush: { fcmOptions: { link: '/now?task=…' } }`. FCM requires an **absolute HTTPS** link there, so a relative path will probably be rejected per message (`invalid-argument`). `sent` would then stay 0 silently, while `remindedAt` is still set. Your SW handler already opens `data.url` on click, so **delete the `webpush.fcmOptions` line**. Update the test so it asserts the message has no relative `link`. Keep everything else.
+
+After that fix, set STATUS to READY_FOR_REVIEW again. Once merged, the supervisor will run the cron by hand with a real device to confirm a reminder arrives and opens the task.
+
+---
+
 ## Batch H: H0a, H0b, H1–H5 (ADHD-friendly basics)
 **Verdict: APPROVED** (2026-12-19, PR #12). CI is green, and the batch is within budget (+511 lines against ≤ 600). The supervisor deployed the rules and redeployed the API, then tested it live on the preview as a guest set to President.
 

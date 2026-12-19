@@ -1,20 +1,12 @@
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
-  TASK_STEPS_MAX,
   TASK_TITLE_MAX_LENGTH,
-  plainDateSchema,
-  taskStepSchema,
-  taskTitleSchema,
   type Task,
   type UpdateTaskInput,
 } from '@app/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Trash2, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
@@ -31,71 +23,79 @@ import { Gate } from '@/features/billing/gate';
 import { useGoals } from '@/features/goals/use-goals';
 import { dateToPlainDate, plainDateToDate } from '@/features/tasks/dates';
 import { renderSafeMarkdown } from '@/features/tasks/markdown';
-import { LabelMultiPicker, StatusSelect } from '@/features/tasks/taxonomy-pickers';
 import { StepsList } from '@/features/tasks/steps-list';
-import { useLabels, useStatuses } from '@/features/tasks/use-taxonomy';
+import { LabelMultiPicker, StatusSelect } from '@/features/tasks/taxonomy-pickers';
 import { useTaskNotes } from '@/features/tasks/use-task-notes';
+import { useLabels, useStatuses } from '@/features/tasks/use-taxonomy';
 import { cn } from '@/lib/utils';
-
-const detailsSchema = z.object({
-  title: taskTitleSchema,
-  description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
-  dueDate: plainDateSchema.nullable(),
-  goalId: z.string().nullable(),
-  statusId: z.string().nullable(),
-  labelIds: z.array(z.string()),
-  steps: z.array(taskStepSchema).max(TASK_STEPS_MAX),
-});
-
-type DetailsForm = z.infer<typeof detailsSchema>;
 
 interface TaskDetailsBodyProps {
   task: Task;
   onSave: (taskId: string, patch: UpdateTaskInput) => void;
-  onClose: () => void;
 }
 
-function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
+function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
   const [noteDraft, setNoteDraft] = useState('');
+  const [title, setTitle] = useState(task.title);
+  const [description, setDescription] = useState(task.description);
+  const [dueDate, setDueDate] = useState(task.dueDate);
+  const [goalId, setGoalId] = useState(task.goalId ?? '');
+  const [statusId, setStatusId] = useState(task.statusId);
+  const [labelIds, setLabelIds] = useState(task.labelIds);
+  const [steps, setSteps] = useState(task.steps);
+  const [remindAt, setRemindAt] = useState<Date | null>(task.remindAt);
   const { notes, addNote, deleteNote } = useTaskNotes(task.id);
   const { goals } = useGoals();
   const { labels } = useLabels();
   const { statuses } = useStatuses();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const form = useForm<DetailsForm>({
-    resolver: zodResolver(detailsSchema),
-    defaultValues: {
-      title: task.title,
-      description: task.description,
-      dueDate: task.dueDate,
-      goalId: task.goalId,
-      statusId: task.statusId,
-      labelIds: task.labelIds,
-      steps: task.steps,
-    },
-  });
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
-  const descriptionValue = useWatch({ control: form.control, name: 'description' }) ?? '';
-  const dueDateValue = useWatch({ control: form.control, name: 'dueDate' }) ?? null;
-  const goalIdValue = useWatch({ control: form.control, name: 'goalId' }) ?? '';
-  const statusIdValue = useWatch({ control: form.control, name: 'statusId' }) ?? null;
-  const labelIdsValue = useWatch({ control: form.control, name: 'labelIds' }) ?? [];
-  const stepsValue = useWatch({ control: form.control, name: 'steps' }) ?? [];
+  function saveTextDebounced(patch: UpdateTaskInput) {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => onSave(task.id, patch), 400);
+  }
 
-  function handleSubmit(values: DetailsForm) {
-    onSave(task.id, {
-      title: values.title,
-      description: values.description,
-      dueDate: values.dueDate,
-      goalId: values.goalId || null,
-      statusId: values.statusId || null,
-      labelIds: values.labelIds,
-      steps: values.steps,
-    });
-    toast.success(t('details.savedToast'));
-    onClose();
+  function flushTitle(next: string) {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const trimmed = next.trim();
+    if (trimmed && trimmed !== task.title) onSave(task.id, { title: trimmed });
+  }
+
+  function flushDescription(next: string) {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (next !== task.description) onSave(task.id, { description: next });
+  }
+
+  function setReminder(next: Date | null) {
+    setRemindAt(next);
+    onSave(task.id, { remindAt: next, remindedAt: null });
+  }
+
+  function quickReminder(kind: 'hour' | 'evening' | 'tomorrow'): Date {
+    const now = new Date();
+    if (kind === 'hour') return new Date(now.getTime() + 60 * 60 * 1000);
+    const target = new Date(now);
+    if (kind === 'evening') {
+      target.setHours(18, 0, 0, 0);
+      if (target.getTime() <= now.getTime()) target.setDate(target.getDate() + 1);
+      return target;
+    }
+    target.setDate(target.getDate() + 1);
+    target.setHours(9, 0, 0, 0);
+    return target;
+  }
+
+  function toLocalInputValue(date: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
   function handleAddNote(event: FormEvent) {
@@ -109,16 +109,19 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
   return (
     <div className="flex flex-1 flex-col gap-5 px-4 pb-6">
       <Gate feature="taskDetails">
-        <form
-          onSubmit={(event) => void form.handleSubmit(handleSubmit)(event)}
-          className="space-y-4"
-        >
+        <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="detail-title">{t('details.titleLabel')}</Label>
             <Input
               id="detail-title"
+              value={title}
               maxLength={TASK_TITLE_MAX_LENGTH}
-              {...form.register('title')}
+              onChange={(event) => {
+                const next = event.target.value;
+                setTitle(next);
+                if (next.trim()) saveTextDebounced({ title: next.trim() });
+              }}
+              onBlur={() => flushTitle(title)}
             />
           </div>
 
@@ -149,15 +152,21 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
               <Textarea
                 id="detail-desc"
                 rows={5}
+                value={description}
                 maxLength={TASK_DESCRIPTION_MAX_LENGTH}
                 placeholder={t('details.descriptionPlaceholder')}
-                {...form.register('description')}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setDescription(next);
+                  saveTextDebounced({ description: next });
+                }}
+                onBlur={() => flushDescription(description)}
               />
             ) : (
               <div
                 className="border-input bg-muted/30 min-h-28 rounded-md border p-3 text-sm [&_a]:underline [&_code]:bg-muted [&_code]:rounded [&_code]:px-1 [&_li]:ml-4 [&_li]:list-disc [&_p+p]:mt-2 [&_strong]:font-semibold"
                 dangerouslySetInnerHTML={{
-                  __html: renderSafeMarkdown(descriptionValue || ''),
+                  __html: renderSafeMarkdown(description || ''),
                 }}
               />
             )}
@@ -166,12 +175,15 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label>{t('details.dueDateLabel')}</Label>
-              {dueDateValue ? (
+              {dueDate ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="xs"
-                  onClick={() => form.setValue('dueDate', null, { shouldDirty: true })}
+                  onClick={() => {
+                    setDueDate(null);
+                    onSave(task.id, { dueDate: null });
+                  }}
                 >
                   <X aria-hidden="true" className="size-3" />
                   {t('details.clearDate')}
@@ -180,12 +192,12 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
             </div>
             <Calendar
               mode="single"
-              selected={dueDateValue ? plainDateToDate(dueDateValue) : undefined}
-              onSelect={(date) =>
-                form.setValue('dueDate', date ? dateToPlainDate(date) : null, {
-                  shouldDirty: true,
-                })
-              }
+              selected={dueDate ? plainDateToDate(dueDate) : undefined}
+              onSelect={(date) => {
+                const next = date ? dateToPlainDate(date) : null;
+                setDueDate(next);
+                onSave(task.id, { dueDate: next });
+              }}
               className="rounded-md border"
             />
           </div>
@@ -195,10 +207,12 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
               <Label htmlFor="detail-goal">{t('goals.goalFieldLabel')}</Label>
               <select
                 id="detail-goal"
-                value={goalIdValue}
-                onChange={(event) =>
-                  form.setValue('goalId', event.target.value || null, { shouldDirty: true })
-                }
+                value={goalId}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setGoalId(next);
+                  onSave(task.id, { goalId: next || null });
+                }}
                 className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
               >
                 <option value="">{t('goals.noGoal')}</option>
@@ -213,29 +227,76 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
 
           <StatusSelect
             id="detail-status"
-            value={statusIdValue}
+            value={statusId}
             statuses={statuses}
-            onChange={(next) => form.setValue('statusId', next, { shouldDirty: true })}
+            onChange={(next) => {
+              setStatusId(next);
+              onSave(task.id, { statusId: next || null });
+            }}
           />
           <LabelMultiPicker
-            selectedIds={labelIdsValue}
+            selectedIds={labelIds}
             labels={labels}
-            onChange={(next) => form.setValue('labelIds', next, { shouldDirty: true })}
+            onChange={(next) => {
+              setLabelIds(next);
+              onSave(task.id, { labelIds: next });
+            }}
           />
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="detail-remind">{t('reminders.fieldLabel')}</Label>
+              {remindAt ? (
+                <Button type="button" variant="ghost" size="xs" onClick={() => setReminder(null)}>
+                  <X aria-hidden="true" className="size-3" />
+                  {t('details.clearDate')}
+                </Button>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['hour', 'reminders.inOneHour'],
+                  ['evening', 'reminders.thisEvening'],
+                  ['tomorrow', 'reminders.tomorrowMorning'],
+                ] as const
+              ).map(([kind, labelKey]) => (
+                <Button
+                  key={kind}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => setReminder(quickReminder(kind))}
+                >
+                  {t(labelKey)}
+                </Button>
+              ))}
+            </div>
+            <Input
+              id="detail-remind"
+              type="datetime-local"
+              value={remindAt ? toLocalInputValue(remindAt) : ''}
+              onChange={(event) => {
+                const raw = event.target.value;
+                setReminder(raw ? new Date(raw) : null);
+              }}
+              className="h-8 text-xs"
+            />
+            <p className="text-muted-foreground text-[11px]">{t('reminders.gentleHint')}</p>
+          </div>
 
           <div className="space-y-1.5">
             <Label>{t('steps.heading')}</Label>
             <StepsList
-              steps={stepsValue}
+              steps={steps}
               editable
-              onChange={(next) => form.setValue('steps', next, { shouldDirty: true })}
+              onChange={(next) => {
+                setSteps(next);
+                onSave(task.id, { steps: next });
+              }}
             />
           </div>
-
-          <Button type="submit" className="w-full">
-            {t('details.saveButton')}
-          </Button>
-        </form>
+        </div>
 
         <div className="border-border space-y-3 border-t pt-4">
           <h3 className="text-sm font-medium">{t('details.notesHeading')}</h3>
@@ -297,14 +358,7 @@ export function TaskDetailsSheet({ task, onOpenChange, onSave }: TaskDetailsShee
           <SheetTitle>{t('details.title')}</SheetTitle>
           <SheetDescription>{t('details.description')}</SheetDescription>
         </SheetHeader>
-        {task ? (
-          <TaskDetailsBody
-            key={task.id}
-            task={task}
-            onSave={onSave}
-            onClose={() => onOpenChange(false)}
-          />
-        ) : null}
+        {task ? <TaskDetailsBody key={task.id} task={task} onSave={onSave} /> : null}
       </SheetContent>
     </Sheet>
   );

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useMatch } from 'react-router';
-import { WaymarkLogo } from '@/components/waymark-logo';
+import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
 import { AccountMenu } from '@/features/auth/account-menu';
 import { useAuth } from '@/features/auth/auth-context';
@@ -112,7 +112,7 @@ export function AppLayout() {
             to="/"
             className="focus-visible:ring-ring justify-self-start rounded-sm outline-none focus-visible:ring-2"
           >
-            <WaymarkLogo />
+            <AppLogo />
           </Link>
           <nav
             aria-label={t('nav.viewsLabel')}
