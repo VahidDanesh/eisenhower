@@ -29,6 +29,8 @@ import { Gate } from '@/features/billing/gate';
 import { useGoals } from '@/features/goals/use-goals';
 import { dateToPlainDate, plainDateToDate } from '@/features/tasks/dates';
 import { renderSafeMarkdown } from '@/features/tasks/markdown';
+import { LabelMultiPicker, StatusSelect } from '@/features/tasks/taxonomy-pickers';
+import { useLabels, useStatuses } from '@/features/tasks/use-taxonomy';
 import { useTaskNotes } from '@/features/tasks/use-task-notes';
 import { cn } from '@/lib/utils';
 
@@ -37,6 +39,8 @@ const detailsSchema = z.object({
   description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
   dueDate: plainDateSchema.nullable(),
   goalId: z.string().nullable(),
+  statusId: z.string().nullable(),
+  labelIds: z.array(z.string()),
 });
 
 type DetailsForm = z.infer<typeof detailsSchema>;
@@ -53,6 +57,8 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
   const [noteDraft, setNoteDraft] = useState('');
   const { notes, addNote, deleteNote } = useTaskNotes(task.id);
   const { goals } = useGoals();
+  const { labels } = useLabels();
+  const { statuses } = useStatuses();
 
   const form = useForm<DetailsForm>({
     resolver: zodResolver(detailsSchema),
@@ -61,12 +67,16 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
       description: task.description,
       dueDate: task.dueDate,
       goalId: task.goalId,
+      statusId: task.statusId,
+      labelIds: task.labelIds,
     },
   });
 
   const descriptionValue = useWatch({ control: form.control, name: 'description' }) ?? '';
   const dueDateValue = useWatch({ control: form.control, name: 'dueDate' }) ?? null;
   const goalIdValue = useWatch({ control: form.control, name: 'goalId' }) ?? '';
+  const statusIdValue = useWatch({ control: form.control, name: 'statusId' }) ?? null;
+  const labelIdsValue = useWatch({ control: form.control, name: 'labelIds' }) ?? [];
 
   function handleSubmit(values: DetailsForm) {
     onSave(task.id, {
@@ -74,6 +84,8 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
       description: values.description,
       dueDate: values.dueDate,
       goalId: values.goalId || null,
+      statusId: values.statusId || null,
+      labelIds: values.labelIds,
     });
     toast.success(t('details.savedToast'));
     onClose();
@@ -191,6 +203,18 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
               </select>
             </div>
           ) : null}
+
+          <StatusSelect
+            id="detail-status"
+            value={statusIdValue}
+            statuses={statuses}
+            onChange={(next) => form.setValue('statusId', next, { shouldDirty: true })}
+          />
+          <LabelMultiPicker
+            selectedIds={labelIdsValue}
+            labels={labels}
+            onChange={(next) => form.setValue('labelIds', next, { shouldDirty: true })}
+          />
 
           <Button type="submit" className="w-full">
             {t('details.saveButton')}

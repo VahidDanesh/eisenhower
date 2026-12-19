@@ -46,6 +46,9 @@ export function useTaskMutations() {
         { created: increment(1) },
         { merge: true },
       ).catch(() => {});
+      if (input.goalId) {
+        void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
+      }
       return ref.id;
     },
   });
@@ -79,6 +82,9 @@ export function useTaskMutations() {
       void updateDoc(taskDocRef(db, uid, taskId), buildTaskUpdateDoc(patch)).catch(
         onErr('matrix.renameError'),
       );
+      if ('goalId' in patch) {
+        void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
+      }
     },
   });
 
@@ -128,6 +134,7 @@ export function useTaskMutations() {
     mutationFn: async (taskId: string) => {
       const { uid, db } = ctx();
       void deleteDoc(taskDocRef(db, uid, taskId)).catch(onErr('matrix.deleteError'));
+      void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
     },
   });
 

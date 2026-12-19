@@ -189,7 +189,7 @@ export async function deleteUserAccountData(user: User, password?: string): Prom
     refs.push(taskDoc.ref);
   }
 
-  for (const name of ['goals', 'focusSessions', 'stats'] as const) {
+  for (const name of ['labels', 'statuses', 'goals', 'focusSessions', 'stats'] as const) {
     const snap = await getDocs(collection(db, 'users', user.uid, name));
     for (const docSnap of snap.docs) {
       refs.push(docSnap.ref);

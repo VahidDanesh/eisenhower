@@ -302,6 +302,32 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidHexColor(val) {
+      return val is string && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    match /users/{uid}/labels/{labelId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) &&
+        hasPlan(uid, 'president') &&
+        hasOnlyAllowedFields(['name', 'color']) &&
+        hasRequiredFields(['name', 'color']) &&
+        isValidString(request.resource.data.name, 1, 40) &&
+        isValidHexColor(request.resource.data.color);
+    }
+
+    match /users/{uid}/statuses/{statusId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) &&
+        hasPlan(uid, 'president') &&
+        hasOnlyAllowedFields(['name', 'color', 'rank', 'kind']) &&
+        hasRequiredFields(['name', 'color', 'rank', 'kind']) &&
+        isValidString(request.resource.data.name, 1, 40) &&
+        isValidHexColor(request.resource.data.color) &&
+        isValidString(request.resource.data.rank, 1, 128) &&
+        request.resource.data.kind in ['todo', 'doing', 'done'];
+    }
+
     match /users/{uid}/goals/{goalId} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) &&

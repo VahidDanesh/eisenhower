@@ -5,6 +5,35 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch E: fixes, 3.1–3.3
+**Verdict: APPROVED** (2026-12-19, PR #9). The human deployed the rules. The supervisor tested it live on the preview with a guest on the President plan.
+
+- **Verified live:**
+  - Labels: create, rename and delete work, and "Add defaults" seeds To do / Doing / Done.
+  - Tagging a task `work` works, and the matrix label filter shows only that task.
+  - Board: dragging To do → Doing → Done completes the task, and the matrix stays in sync.
+  - `/goals`: the quarter tabs work, new goals appear on top immediately, and up/down reorder is live.
+  - Left-sheet goals add and reorder live.
+  - `/history` shows "Searching latest 500" and the typo search finds the task.
+- Rules for `labels`/`statuses` are fine.
+
+**Batch F = fixes below, then 3.4–3.6. Fixes first:**
+1. **Free self-upgrade for verified users (human request), as commit `feat: self-serve plan switch for verified emails`.** A signed-in user whose email is verified can switch their own plan (free / general / president) at no cost. Guests and unverified users can't; for them the plan is set only from the console.
+   - **Rules** for `/entitlements/{uid}`:
+     - `allow read: if isOwner(uid)`
+     - `allow create, update: if isOwner(uid) && request.auth.token.email_verified == true && request.resource.data.keys().hasOnly(['plan']) && request.resource.data.plan in ['free','general','president']`
+     - Delete stays denied.
+   - **Rules tests:** verified owner can set each plan; an anonymous user is denied; an unverified email user is denied; another user's doc is denied; an invalid plan is denied; extra fields are denied.
+   - **UI:** a "Plan" section in `/settings` with three options showing the current plan. For verified users, the upgrade dialog's "Upgrade" button switches the plan directly. Otherwise show one muted line: "Verify your email to change plans" (guests: "Create an account to change plans", linking to `/sign-up`). Before writing, call `user.getIdToken(true)` so a just-verified email is in the token. Use the existing `useEntitlements` listener; no new store.
+   - Polar payments (if any later step mentions them) are out of scope. Leave a one-line note in PLAN proposals instead.
+2. **Goal progress doesn't update live.** After completing the only task linked to a goal, the bar and "1/1" disappear until a page reload; after the reload it correctly shows 1/1 (100%). The total count isn't refreshed after a task is added from the goal card or completed. Update the cached total on create-with-goal and the done count on complete/restore with `setQueryData`, the same as the completed pill. Add a test.
+3. Existing labels can't be recolored in Settings: there's no control, although the report says there is. Make the row's color dot open the same swatch picker.
+4. On `/board`, rename the "Inbox" column to "No status", because it clashes with the matrix Inbox. Show the latest 20 completed tasks in the Done column, so dropped cards don't just vanish.
+
+Then do 3.4–3.6 in one batch, following AGENTS.md rule 9. 3.5/3.6 (API, MCP) involve API tokens: the supervisor will review those rules and token hashing closely.
+
+---
+
 ## Batch D: fixes, 2.5–2.7
 **Verdict: APPROVED** (2026-12-19, PR #8). The human deployed the rules and indexes. The supervisor tested it live on the preview with a guest account on the General plan.
 
@@ -112,7 +141,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3** ← **next**, **F: 3.4–3.6** (calendar view, REST API, MCP).
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** ← **next** (calendar view, REST API, MCP).
 
 ---
 

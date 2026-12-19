@@ -49,7 +49,7 @@ export function useTasks(): UseTasksResult {
       (snapshot) => {
         const parsed: Task[] = [];
         for (const docSnap of snapshot.docs) {
-          const task = parseTaskDoc(docSnap.id, docSnap.data());
+          const task = parseTaskDoc(docSnap.id, docSnap.data({ serverTimestamps: 'estimate' }));
           if (task) parsed.push(task);
         }
         queryClient.setQueryData(tasksQueryKey(uid), sortTasksByRank(parsed));

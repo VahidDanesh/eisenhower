@@ -36,7 +36,7 @@ export function useTaskNotes(taskId: string | null) {
       (snap) => {
         setNotes(
           snap.docs.map((docSnap) => {
-            const data = docSnap.data();
+            const data = docSnap.data({ serverTimestamps: 'estimate' });
             return {
               id: docSnap.id,
               body: String(data.body ?? ''),

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import useSound from 'use-sound';
 import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
+import { useLabels } from '@/features/tasks/use-taxonomy';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { useSoundMuted } from '@/lib/sound';
 import { cn } from '@/lib/utils';
@@ -52,8 +53,10 @@ export function MatrixPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tasks, isLoading, error } = useTasks();
+  const { labels } = useLabels();
   const { createTask, restoreDeletedTask, updateTask, moveTask, completeTask, deleteTask } =
     useTaskMutations();
+  const [labelFilterId, setLabelFilterId] = useState<string | null>(null);
   const muted = useSoundMuted();
   const [playClear] = useSound('/sounds/clear.wav', { soundEnabled: !muted, volume: 0.25 });
 
@@ -68,7 +71,11 @@ export function MatrixPage() {
   const [editTrigger, setEditTrigger] = useState<{ taskId: string; seq: number } | null>(null);
   const addInputRefs = useRef<Partial<Record<QuadrantId, HTMLInputElement | null>>>({});
 
-  const grouped = useMemo(() => groupTasksByQuadrant(tasks), [tasks]);
+  const visibleTasks = useMemo(
+    () => (labelFilterId ? tasks.filter((task) => task.labelIds.includes(labelFilterId)) : tasks),
+    [tasks, labelFilterId],
+  );
+  const grouped = useMemo(() => groupTasksByQuadrant(visibleTasks), [visibleTasks]);
   const inboxCount = useMemo(() => tasks.filter((task) => task.quadrant === null).length, [tasks]);
   const orderedTasks = useMemo(() => QUADRANTS.flatMap((meta) => grouped[meta.id]), [grouped]);
   const orderedIds = useMemo(() => orderedTasks.map((task) => task.id), [orderedTasks]);
@@ -269,6 +276,50 @@ export function MatrixPage() {
         </p>
       ) : null}
 
+      {labels.length > 0 ? (
+        <div
+          role="group"
+          aria-label={t('taxonomy.filterLabel')}
+          className="flex shrink-0 flex-wrap items-center gap-1"
+        >
+          <button
+            type="button"
+            aria-pressed={labelFilterId === null}
+            onClick={() => setLabelFilterId(null)}
+            className={cn(
+              'rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+              labelFilterId === null
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {t('taxonomy.filterAll')}
+          </button>
+          {labels.map((label) => {
+            const active = labelFilterId === label.id;
+            return (
+              <button
+                key={label.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setLabelFilterId(active ? null : label.id)}
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-opacity',
+                  active ? 'text-white' : 'text-muted-foreground hover:text-foreground',
+                )}
+                style={
+                  active
+                    ? { backgroundColor: label.color, borderColor: label.color }
+                    : { borderColor: label.color }
+                }
+              >
+                {label.name}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       <KanbanProvider<MatrixKanbanItem, (typeof columns)[number]>
         columns={columns}
         data={kanbanData}
@@ -280,6 +331,7 @@ export function MatrixPage() {
             key={col.id}
             meta={col.meta}
             tasks={grouped[col.id]}
+            labels={labels}
             className={activeQuadrant === col.id ? 'flex' : 'hidden md:flex'}
             selectedTaskId={selectedTaskId}
             editTrigger={editTrigger}

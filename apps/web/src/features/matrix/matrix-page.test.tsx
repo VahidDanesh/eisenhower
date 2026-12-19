@@ -52,6 +52,18 @@ vi.mock('@/features/tasks/use-completed-tasks', () => ({
   }),
 }));
 
+vi.mock('@/features/tasks/use-taxonomy', () => ({
+  useLabels: () => ({ labels: [], addLabel: vi.fn(), updateLabel: vi.fn(), deleteLabel: vi.fn() }),
+  useStatuses: () => ({
+    statuses: [],
+    seedDefaultStatuses: vi.fn(),
+    addStatus: vi.fn(),
+    updateStatus: vi.fn(),
+    moveStatus: vi.fn(),
+    deleteStatus: vi.fn(),
+  }),
+}));
+
 vi.mock('@/features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
     createTask: { mutate: mockCreateMutate, mutateAsync: mockCreateMutate },
