@@ -13,6 +13,8 @@
     "board": "Board",
     "goals": "Goals",
     "calendar": "Calendar",
+    "search": "Search",
+    "filter": "Filter",
     "focusDemo": "Focus",
     "signIn": "Sign in",
     "signUp": "Sign up",
@@ -63,9 +65,9 @@
     "deletedToast": "Deleted",
     "restoredToast": "Restored",
     "completedSection": "Completed",
-    "showCompleted": "Show completed",
-    "showCompletedCount": "Show {{count}} completed",
-    "hideCompleted": "Hide completed",
+    "showCompleted": "Show completed tasks",
+    "showCompletedCount": "Show {{count}} completed tasks",
+    "hideCompleted": "Hide completed tasks",
     "completedEmpty": "None",
     "completedLoadError": "Could not load",
     "restoreLabel": "Restore task: {{title}}",
@@ -83,19 +85,23 @@
     "quadrants": {
       "doFirst": {
         "title": "Do first",
-        "placeholder": "Urgent task…"
+        "subtitle": "Urgent & important",
+        "placeholder": "Add an urgent and important task"
       },
       "schedule": {
         "title": "Schedule",
-        "placeholder": "Plan ahead…"
+        "subtitle": "Less urgent, but important",
+        "placeholder": "Add an important task to schedule"
       },
       "delegate": {
         "title": "Delegate",
-        "placeholder": "Hand off…"
+        "subtitle": "Urgent, but less important",
+        "placeholder": "Add a task to delegate"
       },
       "dontDo": {
         "title": "Don't do",
-        "placeholder": "Park or skip…"
+        "subtitle": "Neither urgent nor important",
+        "placeholder": "Add a temptation to ignore"
       }
     }
   },
@@ -306,7 +312,8 @@
   "inbox": {
     "title": "Inbox",
     "description": "Capture fast, triage into quadrants.",
-    "openTab": "Open inbox ({{count}})",
+    "openTab": "Quarterly goals & Inbox ({{count}})",
+    "railLabel": "Quarterly goals & Inbox",
     "quickAddPlaceholder": "Call Anna fri #work !2",
     "quickAddLabel": "Quick add task",
     "quickAddHint": "Use #label, dates (tomorrow, fri), and !1–!4.",
@@ -455,5 +462,28 @@
     "unsupported": "Push notifications are not supported in this browser.",
     "unconfigured": "Set VITE_FIREBASE_VAPID_KEY to enable push reminders.",
     "error": "Could not enable reminders."
+  },
+  "brief": {
+    "pillLabel": "Completed",
+    "title": "Productivity brief",
+    "today": "Completed today",
+    "sinceMidnight": "Since midnight",
+    "week": "Completed this week",
+    "sinceMonday": "Since Monday",
+    "month": "Completed this month",
+    "sinceFirst": "Since the 1st",
+    "viewFull": "View full briefing"
+  },
+  "settingsTabs": {
+    "preferences": "Preferences",
+    "features": "Features",
+    "advanced": "Advanced",
+    "account": "Account"
+  },
+  "shortcutGroups": {
+    "intro": "Shortcuts stay out of the way while you type.",
+    "navigation": "Navigation",
+    "move": "Move tasks",
+    "createEdit": "Create & edit"
   }
 }
