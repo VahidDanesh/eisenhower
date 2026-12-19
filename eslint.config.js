@@ -6,7 +6,15 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', '.firebase/**', 'coverage/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '.firebase/**',
+      'coverage/**',
+      'apps/api/api/index.mjs',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -31,7 +39,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/shared/src/**/*.ts', '*.ts'],
+    files: ['packages/shared/src/**/*.ts', '*.ts', 'apps/api/*.mjs'],
     languageOptions: {
       ecmaVersion: 2023,
       globals: globals.node,

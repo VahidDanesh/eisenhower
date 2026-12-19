@@ -94,7 +94,7 @@ export function useFirestoreCollection<T>(
   const m = meta.uid === keyStr ? meta : EMPTY_META;
   return {
     items: active ? (q.data ?? []) : [],
-    isLoading: active ? !m.hasSnapshot && !m.error : false,
+    isLoading: active ? !m.hasSnapshot && !m.error && q.data === undefined : false,
     error: m.error ?? q.error ?? null,
     isFromCache: m.fromCache,
     hasPendingWrites: m.hasPendingWrites,
