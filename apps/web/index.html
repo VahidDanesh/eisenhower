@@ -12,6 +12,11 @@
     <script>
       (function () {
         try {
+          var allowed = localStorage.getItem('waymark.themeAllowed') === '1';
+          if (!allowed) {
+            document.documentElement.classList.remove('dark');
+            return;
+          }
           var t = localStorage.getItem('waymark.theme') || 'system';
           var dark =
             t === 'dark' ||

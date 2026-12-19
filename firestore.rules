@@ -194,6 +194,7 @@ service cloud.firestore {
 
     function hasPremiumFieldsAllowedOnCreate(uid, data) {
       let usesGeneral =
+        data.quadrant == null ||
         data.description != '' ||
         data.dueDate != null ||
         data.labelIds.size() > 0 ||
@@ -206,6 +207,7 @@ service cloud.firestore {
     function hasPremiumFieldsAllowedOnUpdate(uid, data, prev) {
       let changed = data.diff(prev).affectedKeys();
       let setsGeneral =
+        (changed.hasAny(['quadrant']) && data.quadrant == null) ||
         (changed.hasAny(['description']) && data.description != '') ||
         (changed.hasAny(['dueDate']) && data.dueDate != null) ||
         (changed.hasAny(['labelIds']) && data.labelIds.size() > 0) ||
@@ -241,7 +243,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isOwner(uid);
+      allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && isValidUserDoc(request.resource.data);
     }
 

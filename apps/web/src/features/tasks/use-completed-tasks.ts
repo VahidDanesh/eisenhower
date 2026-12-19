@@ -11,6 +11,10 @@ import {
   tasksCollection,
 } from './tasks-query';
 
+export function completedCountQueryKey(uid: string, quadrant: QuadrantId) {
+  return ['tasks', uid, 'completedCount', quadrant] as const;
+}
+
 export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -21,37 +25,31 @@ export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
     key: '',
     error: null,
   });
-  const [countState, setCountState] = useState<{ key: string; count: number | null }>({
-    key: '',
-    count: null,
-  });
   const subKey = `${uid ?? ''}:${quadrant}`;
 
-  useEffect(() => {
-    if (!canQuery || !uid || active) {
-      return;
-    }
-    let cancelled = false;
-    const { db } = getFirebaseServices();
-    const countQuery = query(
-      tasksCollection(db, uid),
-      where('quadrant', '==', quadrant),
-      where('completedAt', '!=', null),
-      orderBy('completedAt', 'desc'),
-    );
-    void getCountFromServer(countQuery)
-      .then((snap) => {
-        if (!cancelled) {
-          setCountState({ key: subKey, count: snap.data().count });
-        }
-      })
-      .catch(() => {
-        // Ignore offline/index count errors; pill stays usable without count.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [canQuery, uid, quadrant, active, subKey]);
+  const countQuery = useQuery<number | null>({
+    queryKey: uid
+      ? completedCountQueryKey(uid, quadrant)
+      : ['tasks', '__signed_out__', 'completedCount', quadrant],
+    queryFn: async () => {
+      if (!uid) return null;
+      const { db } = getFirebaseServices();
+      const q = query(
+        tasksCollection(db, uid),
+        where('quadrant', '==', quadrant),
+        where('completedAt', '!=', null),
+        orderBy('completedAt', 'desc'),
+      );
+      try {
+        const snap = await getCountFromServer(q);
+        return snap.data().count;
+      } catch {
+        return null;
+      }
+    },
+    enabled: canQuery,
+    staleTime: Infinity,
+  });
 
   useEffect(() => {
     if (!active || !uid) {
@@ -68,7 +66,9 @@ export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
           if (task) parsed.push(task);
         }
         queryClient.setQueryData(completedTasksQueryKey(uid, quadrant), parsed);
-        setCountState({ key: subKey, count: parsed.length });
+        queryClient.setQueryData<number | null>(completedCountQueryKey(uid, quadrant), (prev) =>
+          typeof prev === 'number' && prev > parsed.length ? prev : parsed.length,
+        );
         setErrorState({ key: subKey, error: null });
       },
       (err) => {
@@ -87,7 +87,7 @@ export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
 
   return {
     tasks: active ? (tasksQuery.data ?? []) : [],
-    count: countState.key === subKey ? countState.count : null,
+    count: countQuery.data ?? null,
     error: errorState.key === subKey ? errorState.error : null,
   };
 }

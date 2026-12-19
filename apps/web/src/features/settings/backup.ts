@@ -196,6 +196,8 @@ export async function deleteUserAccountData(user: User, password?: string): Prom
     }
   }
 
+  refs.push(doc(db, 'users', user.uid));
+
   for (let i = 0; i < refs.length; i += BATCH_LIMIT) {
     const batch = writeBatch(db);
     for (const ref of refs.slice(i, i + BATCH_LIMIT)) batch.delete(ref);

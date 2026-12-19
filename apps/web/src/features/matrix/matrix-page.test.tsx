@@ -214,7 +214,11 @@ describe('MatrixPage', () => {
 
     // Completing the last task celebrates.
     fireEvent.click(screen.getByRole('checkbox', { name: /mark complete: clear desk/i }));
-    expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 't1', completed: true });
+    expect(mockCompleteMutate).toHaveBeenCalledWith({
+      taskId: 't1',
+      completed: true,
+      quadrant: 'doFirst',
+    });
     expect(mockConfetti).toHaveBeenCalledTimes(1);
     expect(mockPlayClear).toHaveBeenCalledTimes(1);
 
@@ -281,7 +285,11 @@ describe('MatrixPage', () => {
     expect(screen.getByText('Finished item')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /restore task: finished item/i }));
-    expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 'c1', completed: false });
+    expect(mockCompleteMutate).toHaveBeenCalledWith({
+      taskId: 'c1',
+      completed: false,
+      quadrant: 'doFirst',
+    });
     mockCompletedTasks = [];
   });
 

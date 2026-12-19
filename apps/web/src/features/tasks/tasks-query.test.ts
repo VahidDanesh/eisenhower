@@ -77,4 +77,19 @@ describe('tasks-query helpers', () => {
     expect(updated.completedAt).toBeNull();
     expect(updated.updatedAt).toBeDefined();
   });
+
+  it('builds a valid restore payload preserving the old rank', () => {
+    const restored = buildTaskCreateDoc({
+      title: 'Restored task',
+      quadrant: 'doFirst',
+      rank: 'Zr',
+      boardRank: 'Zr',
+      source: 'app',
+    });
+    expect(restored.rank).toBe('Zr');
+    expect(restored.completedAt).toBeNull();
+    expect(restored.source).toBe('app');
+    expect(restored.createdAt).toBeDefined();
+    expect(restored.updatedAt).toBeDefined();
+  });
 });

@@ -190,10 +190,11 @@ export function MatrixPage() {
   }
 
   function handleComplete(task: Task) {
-    completeTask.mutate({ taskId: task.id, completed: true });
+    completeTask.mutate({ taskId: task.id, completed: true, quadrant: task.quadrant });
     const undoAction = {
       label: t('matrix.undo'),
-      onClick: () => completeTask.mutate({ taskId: task.id, completed: false }),
+      onClick: () =>
+        completeTask.mutate({ taskId: task.id, completed: false, quadrant: task.quadrant }),
     };
     const isLast = task.quadrant !== null && grouped[task.quadrant].length === 1;
     const meta =
@@ -235,7 +236,7 @@ export function MatrixPage() {
   }
 
   function handleRestore(task: Task) {
-    completeTask.mutate({ taskId: task.id, completed: false });
+    completeTask.mutate({ taskId: task.id, completed: false, quadrant: task.quadrant });
     toast.success(t('matrix.restoredToast'));
   }
 
@@ -362,6 +363,7 @@ export function MatrixPage() {
         ) : null}
         {scheduleTask ? (
           <ScheduleDialog
+            key={scheduleTask.id}
             task={scheduleTask}
             onOpenChange={(open) => !open && setScheduleTask(null)}
           />

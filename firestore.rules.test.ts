@@ -205,6 +205,24 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
     await assertFails(
       setDoc(doc(aliceDb, 'users/alice/tasks/free-status'), validTask({ statusId: 'todo' })),
     );
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/tasks/free-inbox'), validTask({ quadrant: null })),
+    );
+
+    // Free user can restore a deleted task with an old rank and completedAt: null.
+    await assertSucceeds(
+      setDoc(
+        doc(aliceDb, 'users/alice/tasks/restored'),
+        validTask({ rank: 'Zr', completedAt: null }),
+      ),
+    );
+    // Free user cannot move an open task into the inbox (quadrant: null).
+    await assertFails(
+      updateDoc(doc(aliceDb, 'users/alice/tasks/restored'), {
+        quadrant: null,
+        updatedAt: serverTimestamp(),
+      }),
+    );
 
     // Seed a task with premium fields, then verify downgraded Free user can still rename/complete it.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -283,6 +301,8 @@ describe('firestore.rules — focusSessions and stats', () => {
     await assertFails(getDoc(doc(bobDb, 'users/alice')));
     await assertFails(setDoc(ref, { settings: { theme: 'neon' } }, { merge: true }));
     await assertFails(setDoc(ref, { isAdmin: true }, { merge: true }));
+    await assertFails(deleteDoc(doc(bobDb, 'users/alice')));
+    await assertSucceeds(deleteDoc(ref));
   });
 
   it('enforces plan gating and ownership on task notes subcollection', async () => {
