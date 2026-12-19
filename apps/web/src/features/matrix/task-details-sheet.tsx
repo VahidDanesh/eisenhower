@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { Gate } from '@/features/billing/gate';
+import { useGoals } from '@/features/goals/use-goals';
 import { dateToPlainDate, plainDateToDate } from '@/features/tasks/dates';
 import { renderSafeMarkdown } from '@/features/tasks/markdown';
 import { useTaskNotes } from '@/features/tasks/use-task-notes';
@@ -35,6 +36,7 @@ const detailsSchema = z.object({
   title: taskTitleSchema,
   description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
   dueDate: plainDateSchema.nullable(),
+  goalId: z.string().nullable(),
 });
 
 type DetailsForm = z.infer<typeof detailsSchema>;
@@ -50,6 +52,7 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
   const [noteDraft, setNoteDraft] = useState('');
   const { notes, addNote, deleteNote } = useTaskNotes(task.id);
+  const { goals } = useGoals();
 
   const form = useForm<DetailsForm>({
     resolver: zodResolver(detailsSchema),
@@ -57,17 +60,20 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
       title: task.title,
       description: task.description,
       dueDate: task.dueDate,
+      goalId: task.goalId,
     },
   });
 
   const descriptionValue = useWatch({ control: form.control, name: 'description' }) ?? '';
   const dueDateValue = useWatch({ control: form.control, name: 'dueDate' }) ?? null;
+  const goalIdValue = useWatch({ control: form.control, name: 'goalId' }) ?? '';
 
   function handleSubmit(values: DetailsForm) {
     onSave(task.id, {
       title: values.title,
       description: values.description,
       dueDate: values.dueDate,
+      goalId: values.goalId || null,
     });
     toast.success(t('details.savedToast'));
     onClose();
@@ -164,6 +170,27 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
               className="rounded-md border"
             />
           </div>
+
+          {goals.length > 0 ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="detail-goal">{t('goals.goalFieldLabel')}</Label>
+              <select
+                id="detail-goal"
+                value={goalIdValue}
+                onChange={(event) =>
+                  form.setValue('goalId', event.target.value || null, { shouldDirty: true })
+                }
+                className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
+              >
+                <option value="">{t('goals.noGoal')}</option>
+                {goals.map((goal) => (
+                  <option key={goal.id} value={goal.id}>
+                    {goal.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
 
           <Button type="submit" className="w-full">
             {t('details.saveButton')}

@@ -272,6 +272,50 @@ service cloud.firestore {
       }
     }
 
+    function goalFields() {
+      return [
+        'title',
+        'description',
+        'quarter',
+        'rank',
+        'statusId',
+        'labelIds',
+        'dueDate',
+        'completedAt',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidGoal(data) {
+      return hasOnlyAllowedFields(goalFields()) &&
+        hasRequiredFields(goalFields()) &&
+        isValidString(data.title, 1, 500) &&
+        isValidString(data.description, 0, 20000) &&
+        (data.quarter is string && data.quarter.matches('^\\d{4}-Q[1-4]$')) &&
+        isValidString(data.rank, 1, 128) &&
+        isValidNullableString(data.statusId, 1, 128) &&
+        isValidLabelIds(data.labelIds) &&
+        isValidPlainDate(data.dueDate) &&
+        (data.completedAt == null || data.completedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{uid}/goals/{goalId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        hasPlan(uid, 'general') &&
+        isValidGoal(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid) &&
+        hasPlan(uid, 'general') &&
+        isValidGoal(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid}/focusSessions/{sessionId} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) &&

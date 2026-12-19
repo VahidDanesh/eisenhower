@@ -323,4 +323,37 @@ describe('firestore.rules — focusSessions and stats', () => {
     await assertFails(setDoc(noteRef, { body: 'x'.repeat(5001), createdAt: serverTimestamp() }));
     await assertSucceeds(deleteDoc(noteRef));
   });
+
+  it('enforces plan gating and validation on goals collection', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const goalRef = doc(aliceDb, 'users/alice/goals/g1');
+    const validGoal = {
+      title: 'Ship v2',
+      description: '',
+      quarter: '2026-Q4',
+      rank: 'a0',
+      statusId: null,
+      labelIds: [],
+      dueDate: null,
+      completedAt: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    // Free user denied.
+    await assertFails(setDoc(goalRef, validGoal));
+
+    // General user allowed; invalid quarter and user B denied.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entitlements/alice'), { plan: 'general' });
+    });
+    await assertSucceeds(setDoc(goalRef, validGoal));
+    await assertSucceeds(getDoc(goalRef));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/goals/g1')));
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/goals/bad'), { ...validGoal, quarter: '2026-Q9' }),
+    );
+    await assertSucceeds(deleteDoc(goalRef));
+  });
 });
