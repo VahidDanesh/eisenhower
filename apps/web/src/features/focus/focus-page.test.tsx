@@ -72,6 +72,7 @@ function renderFocus(taskId = 't1', title = 'Write report') {
         <MemoryRouter initialEntries={[`/focus/${taskId}`]}>
           <Routes>
             <Route path="/focus/:taskId" element={<FocusPage />} />
+            <Route path="/now" element={<p>Now Home</p>} />
             <Route path="/" element={<p>Matrix Home</p>} />
           </Routes>
         </MemoryRouter>
@@ -105,7 +106,7 @@ describe('FocusPage', () => {
       finished: true,
     });
     expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 't1', completed: true });
-    expect(screen.getByText('Matrix Home')).toBeInTheDocument();
+    expect(screen.getByText('Now Home')).toBeInTheDocument();
   });
 
   it('switches to count-up mode starting at 00:00 and hides countdown presets', () => {

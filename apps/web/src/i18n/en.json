@@ -115,6 +115,7 @@
     "reset": "Reset",
     "done": "Mark done",
     "backToMatrix": "Back to matrix",
+    "backToNow": "Back to Now",
     "timerFinishedToast": "Time is up",
     "completedToast": "Task completed",
     "saveError": "Could not save session"

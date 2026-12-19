@@ -234,7 +234,7 @@ export function TaskRow({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
-            <Link to={`/focus/${task.id}`}>
+            <Link to={`/focus/${task.id}`} state={{ from: '/' }}>
               <Timer aria-hidden="true" className="size-4" />
               {t('matrix.focusAction')}
             </Link>

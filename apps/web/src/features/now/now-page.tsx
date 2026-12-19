@@ -82,7 +82,7 @@ export function NowPage() {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Button asChild size="lg">
-              <Link to={`/focus/${current.id}`}>
+              <Link to={`/focus/${current.id}`} state={{ from: '/now' }}>
                 <Timer aria-hidden="true" className="size-4" />
                 {t('now.startFocus')}
               </Link>
