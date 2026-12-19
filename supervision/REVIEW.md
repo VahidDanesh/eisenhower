@@ -5,6 +5,20 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Step 1.2: Data layer
+**Verdict: APPROVED** (2026-12-18, PR #3, CI 3/3 green)
+
+- All 5 step-1.1 follow-ups are done. Persistent multi-tab cache is used, as asked.
+- Rules: owner-only, `hasOnly`/`hasAll`, typed and size-capped, `createdAt`/`source` immutable, timestamps pinned to `request.time`, default deny. Good.
+- Deviations accepted: the client-side rank sort, the `labelIds[0]` check (rules can't loop), and `Date` in shared.
+
+**Carry into step 1.3:**
+1. The unchecked Done item (second-tab and offline sync) becomes a Done item of 1.3. Check it once the task UI exists, and report it.
+2. After the human deploys the rules, run one create/read against prod from the preview URL and say so in the report.
+3. Add a rules test that user B cannot `list` user A's `tasks` collection (a query, not only a single-doc get), if one isn't there already.
+
+---
+
 ## Step 1.1: Authentication
 
 Verdict: **APPROVED**. The human merges PR #2 after clicking through the sign-in flows.
