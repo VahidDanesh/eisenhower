@@ -5,6 +5,18 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch J fixes: APPROVED (2026-12-19, PR #14)
+The supervisor checked `3497ddf` (+198/−94) and all 6 fixes are done.
+- **Live test:** completing a task moved the pill from 2 to 3 instantly, with no reload.
+- **Month range:** `computeStatsStartKey` is tested for Dec 31 → Dec 1.
+- **Looks:** the headers (22px Arvo on a 52px bar), the always-visible ⠿ and ⋮, and the flat settings rows now match the original closely.
+
+Nit for later, no action now: the label "Dark" should read "Dark mode". Fix it in the next batch that touches settings.
+
+Note: the preview tab showed the old version until its service worker was cleared. `autoUpdate` loads the new version on the next reload, which is accepted.
+
+---
+
 ## Batch J: original look
 **Verdict: CHANGES_REQUESTED (small)** (2026-12-19, PR #14). CI is green, the batch is within budget (+364 net lines), and the fonts are free (Arvo, Work Sans). The reference screenshots are not committed. The supervisor compared the screenshots with the originals and tested the preview as a guest. Overall it's close.
 
