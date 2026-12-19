@@ -56,6 +56,8 @@ export {
   TASK_LABEL_IDS_MAX,
   TASK_RANK_MAX_LENGTH,
   TASK_SOURCES,
+  TASK_STEPS_MAX,
+  TASK_STEP_TEXT_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   compareRanks,
   createTaskInputSchema,
@@ -67,6 +69,7 @@ export {
   taskRankSchema,
   taskSchema,
   taskSourceSchema,
+  taskStepSchema,
   taskTitleSchema,
   updateTaskInputSchema,
   type CreateTaskInput,
@@ -75,5 +78,6 @@ export {
   type QuadrantId,
   type Task,
   type TaskSource,
+  type TaskStep,
   type UpdateTaskInput,
 } from './tasks';
