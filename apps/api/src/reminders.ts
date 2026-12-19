@@ -41,7 +41,6 @@ export async function sendDueReminders(): Promise<{ processed: number; sent: num
         tokens,
         notification: { title: 'Waymark', body: title },
         data: { taskId: taskDoc.id, url },
-        webpush: { fcmOptions: { link: url } },
       });
       sent += res.successCount;
       await Promise.all(
