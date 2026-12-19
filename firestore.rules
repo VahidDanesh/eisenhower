@@ -194,6 +194,7 @@ service cloud.firestore {
 
     function hasPremiumFieldsAllowedOnCreate(uid, data) {
       let usesGeneral =
+        data.quadrant == null ||
         data.description != '' ||
         data.dueDate != null ||
         data.labelIds.size() > 0 ||
@@ -206,6 +207,7 @@ service cloud.firestore {
     function hasPremiumFieldsAllowedOnUpdate(uid, data, prev) {
       let changed = data.diff(prev).affectedKeys();
       let setsGeneral =
+        (changed.hasAny(['quadrant']) && data.quadrant == null) ||
         (changed.hasAny(['description']) && data.description != '') ||
         (changed.hasAny(['dueDate']) && data.dueDate != null) ||
         (changed.hasAny(['labelIds']) && data.labelIds.size() > 0) ||
@@ -241,7 +243,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isOwner(uid);
+      allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && isValidUserDoc(request.resource.data);
     }
 
@@ -268,6 +270,50 @@ service cloud.firestore {
           isValidString(request.resource.data.body, 1, 5000) &&
           request.resource.data.createdAt == request.time;
       }
+    }
+
+    function goalFields() {
+      return [
+        'title',
+        'description',
+        'quarter',
+        'rank',
+        'statusId',
+        'labelIds',
+        'dueDate',
+        'completedAt',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidGoal(data) {
+      return hasOnlyAllowedFields(goalFields()) &&
+        hasRequiredFields(goalFields()) &&
+        isValidString(data.title, 1, 500) &&
+        isValidString(data.description, 0, 20000) &&
+        (data.quarter is string && data.quarter.matches('^\\d{4}-Q[1-4]$')) &&
+        isValidString(data.rank, 1, 128) &&
+        isValidNullableString(data.statusId, 1, 128) &&
+        isValidLabelIds(data.labelIds) &&
+        isValidPlainDate(data.dueDate) &&
+        (data.completedAt == null || data.completedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{uid}/goals/{goalId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        hasPlan(uid, 'general') &&
+        isValidGoal(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid) &&
+        hasPlan(uid, 'general') &&
+        isValidGoal(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        request.resource.data.updatedAt == request.time;
     }
 
     match /users/{uid}/focusSessions/{sessionId} {

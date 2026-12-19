@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { plainDateToDate } from '@/features/tasks/dates';
 
 interface ScheduleDialogProps {
   task: Task | null;
@@ -29,7 +30,9 @@ function addOneHour(date: Date, time: string): { endDate: string; endTime: strin
 
 export function ScheduleDialog({ task, onOpenChange }: ScheduleDialogProps) {
   const { t } = useTranslation();
-  const [date, setDate] = useState<Date>(() => new Date());
+  const [date, setDate] = useState<Date>(() =>
+    task?.dueDate ? plainDateToDate(task.dueDate) : new Date(),
+  );
   const [time, setTime] = useState('09:00');
 
   if (!task) {

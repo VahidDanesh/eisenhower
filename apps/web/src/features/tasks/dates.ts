@@ -1,7 +1,13 @@
+import { quarterKeyFromYearMonth } from '@app/shared';
 import { Temporal } from 'temporal-polyfill';
 
 export function todayPlainDate(): string {
   return Temporal.Now.plainDateISO().toString();
+}
+
+export function currentQuarterKey(): string {
+  const today = Temporal.Now.plainDateISO();
+  return quarterKeyFromYearMonth(today.year, today.month);
 }
 
 export function isOverdue(dueDate: string | null, today = todayPlainDate()): boolean {

@@ -18,6 +18,14 @@ export {
   type FocusSession,
 } from './focus';
 export {
+  GOAL_TITLE_MAX_LENGTH,
+  goalProgress,
+  goalSchema,
+  quarterKeyFromYearMonth,
+  quarterKeySchema,
+  type Goal,
+} from './goals';
+export {
   FEATURE_MIN_PLAN,
   PLAN_IDS,
   entitlementSchema,

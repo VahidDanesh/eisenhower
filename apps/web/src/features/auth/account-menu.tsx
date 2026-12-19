@@ -1,4 +1,4 @@
-import { LogOut, Mail, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { BarChart3, History, LogOut, Mail, Settings, ShieldCheck, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -122,6 +122,18 @@ export function AccountMenu({ onNavigate }: AccountMenuProps) {
               <DropdownMenuSeparator />
             </>
           ) : null}
+          <DropdownMenuItem asChild onSelect={() => onNavigate?.()}>
+            <Link to="/history">
+              <History className="size-4" />
+              {t('history.title')}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild onSelect={() => onNavigate?.()}>
+            <Link to="/insights">
+              <BarChart3 className="size-4" />
+              {t('insights.title')}
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem asChild onSelect={() => onNavigate?.()}>
             <Link to="/settings">
               <Settings className="size-4" />

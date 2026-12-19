@@ -17,12 +17,14 @@ interface ThemeProviderProps {
   children: ReactNode;
   defaultTheme?: Theme;
   storageKey?: string;
+  allowed?: boolean;
 }
 
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
   storageKey = 'waymark.theme',
+  allowed = true,
 }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<Theme>(() => {
     try {
@@ -34,13 +36,19 @@ export function ThemeProvider({
   });
 
   useEffect(() => {
-    applyTheme(theme);
-    if (theme !== 'system') return;
+    try {
+      window.localStorage.setItem('waymark.themeAllowed', allowed ? '1' : '0');
+    } catch {
+      // Ignore storage errors
+    }
+    const effectiveTheme = allowed ? theme : 'light';
+    applyTheme(effectiveTheme);
+    if (!allowed || theme !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => applyTheme('system');
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
-  }, [theme]);
+  }, [theme, allowed]);
 
   const setTheme = useCallback(
     (next: Theme) => {

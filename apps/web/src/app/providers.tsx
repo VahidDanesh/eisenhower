@@ -6,8 +6,19 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { useAuth } from '@/features/auth/auth-context';
 import { AuthProvider } from '@/features/auth/auth-provider';
+import { useEntitlement } from '@/features/billing/use-entitlements';
 import { getFirebaseServices } from '@/lib/firebase';
 import { queryClient } from '@/lib/query-client';
+
+function PlanAwareThemeProvider({ children }: { children: ReactNode }) {
+  const darkAllowed = useEntitlement('darkMode');
+  return (
+    <ThemeProvider defaultTheme="system" storageKey="waymark.theme" allowed={darkAllowed}>
+      <ThemeSync />
+      {children}
+    </ThemeProvider>
+  );
+}
 
 function ThemeSync() {
   const { user } = useAuth();
@@ -37,14 +48,13 @@ interface ProvidersProps {
 
 export function Providers({ children }: ProvidersProps) {
   return (
-    <ThemeProvider defaultTheme="system" storageKey="waymark.theme">
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <ThemeSync />
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <PlanAwareThemeProvider>
           {children}
           <Toaster />
-        </AuthProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
+        </PlanAwareThemeProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

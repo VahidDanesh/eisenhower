@@ -7,6 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { GoalsPanel } from '@/features/goals/goals-panel';
 import type { GroupedTasks } from '@/features/matrix/quadrants';
 import { InboxPanel } from './inbox-panel';
 
@@ -27,8 +28,12 @@ export function InboxSheet({ open, onOpenChange, tasks, grouped }: InboxSheetPro
           <SheetTitle>{t('inbox.title')}</SheetTitle>
           <SheetDescription>{t('inbox.description')}</SheetDescription>
         </SheetHeader>
-        <div className="flex flex-1 flex-col px-4 pb-6">
-          <InboxPanel tasks={tasks} grouped={grouped} />
+        <div className="flex flex-1 flex-col gap-5 px-4 pb-6">
+          <GoalsPanel tasks={tasks} />
+          <div className="border-border border-t pt-4">
+            <h3 className="mb-3 text-sm font-semibold">{t('inbox.title')}</h3>
+            <InboxPanel tasks={tasks} grouped={grouped} />
+          </div>
         </div>
       </SheetContent>
     </Sheet>
