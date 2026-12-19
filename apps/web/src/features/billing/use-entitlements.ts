@@ -1,8 +1,20 @@
 import { hasFeature, planIdSchema, type FeatureId, type PlanId } from '@app/shared';
-import { doc, onSnapshot } from 'firebase/firestore';
+import type { User } from 'firebase/auth';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/features/auth/auth-context';
 import { getFirebaseServices } from '@/lib/firebase';
+
+export function canSwitchPlan(user: User | null): boolean {
+  return Boolean(user && !user.isAnonymous && user.emailVerified);
+}
+
+export async function switchUserPlan(user: User, plan: PlanId): Promise<void> {
+  // Refresh token so a just-verified email claim is present in Firestore rules.
+  await user.getIdToken(true);
+  const { db } = getFirebaseServices();
+  await setDoc(doc(db, 'entitlements', user.uid), { plan });
+}
 
 export function useEntitlements(): { plan: PlanId; isLoading: boolean } {
   const { user, loading: authLoading } = useAuth();

@@ -1,7 +1,9 @@
-import { requiredPlanFor, type FeatureId } from '@app/shared';
+import { PLAN_IDS, requiredPlanFor, type FeatureId, type PlanId } from '@app/shared';
 import { Sparkles } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -11,7 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useEntitlement } from './use-entitlements';
+import { useAuth } from '@/features/auth/auth-context';
+import { canSwitchPlan, switchUserPlan, useEntitlement } from './use-entitlements';
 
 interface UpgradeDialogProps {
   open: boolean;
@@ -19,10 +22,42 @@ interface UpgradeDialogProps {
   feature: FeatureId;
 }
 
+export function PlanRestrictionNotice() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  if (user?.isAnonymous) {
+    return (
+      <p className="text-muted-foreground text-xs">
+        <Link to="/sign-up" className="text-foreground underline underline-offset-4">
+          {t('plans.guestSwitchHint')}
+        </Link>
+      </p>
+    );
+  }
+  return <p className="text-muted-foreground text-xs">{t('plans.verifySwitchHint')}</p>;
+}
+
 export function UpgradeDialog({ open, onOpenChange, feature }: UpgradeDialogProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
   const tier = requiredPlanFor(feature);
   const tierLabel = t(`plans.tier.${tier}`);
+  const allowed = canSwitchPlan(user);
+
+  async function handleUpgrade() {
+    if (!user || busy) return;
+    setBusy(true);
+    try {
+      await switchUserPlan(user, tier);
+      toast.success(t('plans.switchedToast', { tier: tierLabel }));
+      onOpenChange(false);
+    } catch {
+      toast.error(t('plans.switchError'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,14 +74,60 @@ export function UpgradeDialog({ open, onOpenChange, feature }: UpgradeDialogProp
             })}
           </DialogDescription>
         </DialogHeader>
-        <p className="text-muted-foreground text-xs">{t('plans.upgradePreviewNote')}</p>
+        {!allowed ? <PlanRestrictionNotice /> : null}
         <DialogFooter>
-          <Button type="button" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t('matrix.close')}
           </Button>
+          {allowed ? (
+            <Button type="button" disabled={busy} onClick={() => void handleUpgrade()}>
+              {t('plans.switchButton', { tier: tierLabel })}
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function PlanSelector({ currentPlan }: { currentPlan: PlanId }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [busyPlan, setBusyPlan] = useState<PlanId | null>(null);
+  const allowed = canSwitchPlan(user);
+
+  async function handleSelect(plan: PlanId) {
+    if (!user || !allowed || plan === currentPlan || busyPlan) return;
+    setBusyPlan(plan);
+    try {
+      await switchUserPlan(user, plan);
+      toast.success(t('plans.switchedToast', { tier: t(`plans.tier.${plan}`) }));
+    } catch {
+      toast.error(t('plans.switchError'));
+    } finally {
+      setBusyPlan(null);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div role="group" aria-label={t('plans.heading')} className="flex flex-wrap gap-2">
+        {PLAN_IDS.map((plan) => (
+          <Button
+            key={plan}
+            type="button"
+            size="sm"
+            variant={currentPlan === plan ? 'default' : 'outline'}
+            aria-pressed={currentPlan === plan}
+            disabled={!allowed || busyPlan !== null}
+            onClick={() => void handleSelect(plan)}
+          >
+            {t(`plans.tier.${plan}`)}
+          </Button>
+        ))}
+      </div>
+      {!allowed ? <PlanRestrictionNotice /> : null}
+    </div>
   );
 }
 

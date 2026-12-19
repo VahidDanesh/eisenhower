@@ -8,7 +8,7 @@ import { useTheme, type Theme } from '@/components/theme-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/auth-context';
-import { Gate, UpgradeTeaser } from '@/features/billing/gate';
+import { Gate, PlanSelector } from '@/features/billing/gate';
 import { useEntitlements } from '@/features/billing/use-entitlements';
 import { getFirebaseServices } from '@/lib/firebase';
 import { exportUserData, importUserData } from './backup';
@@ -82,7 +82,14 @@ export function SettingsPage() {
 
       <h1 className="text-xl font-semibold tracking-tight">{t('settings.title')}</h1>
 
-      {plan === 'free' ? <UpgradeTeaser feature="taskDetails" /> : null}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('plans.heading')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <PlanSelector currentPlan={plan} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
