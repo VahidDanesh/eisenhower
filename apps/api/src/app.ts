@@ -96,7 +96,10 @@ app.openapi(
       query: z.object({ quadrant: z.union([quadrantIdSchema, z.literal('inbox')]).optional() }),
     },
     responses: {
-      200: { description: 'Open tasks', content: { 'application/json': { schema: z.array(anyObj) } } },
+      200: {
+        description: 'Open tasks',
+        content: { 'application/json': { schema: z.array(anyObj) } },
+      },
     },
   }),
   async (c) => c.json(await listTasks(c.get('uid'), c.req.valid('query').quadrant), 200),
@@ -113,7 +116,11 @@ app.openapi(
   }),
   async (c) =>
     c.json(
-      await createTask(c.get('uid'), c.req.valid('json'), c.req.header('Idempotency-Key') || undefined),
+      await createTask(
+        c.get('uid'),
+        c.req.valid('json'),
+        c.req.header('Idempotency-Key') || undefined,
+      ),
       201,
     ),
 );
@@ -143,7 +150,10 @@ app.openapi(
     path: '/v1/tasks/{id}',
     request: { params: taskIdParam },
     responses: {
-      200: { description: 'Deleted', content: { 'application/json': { schema: z.object({ ok: z.boolean() }) } } },
+      200: {
+        description: 'Deleted',
+        content: { 'application/json': { schema: z.object({ ok: z.boolean() }) } },
+      },
       404: { description: 'Not found', content: { 'application/json': { schema: errorSchema } } },
     },
   }),

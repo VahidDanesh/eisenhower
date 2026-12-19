@@ -27,11 +27,26 @@ const TaskDetailsSheet = lazy(() =>
 );
 
 const CALENDARS = {
-  doFirst: { colorName: 'doFirst', lightColors: { main: '#b91c1c', container: '#fee2e2', onContainer: '#7f1d1d' } },
-  schedule: { colorName: 'schedule', lightColors: { main: '#0f766e', container: '#ccfbf1', onContainer: '#115e59' } },
-  delegate: { colorName: 'delegate', lightColors: { main: '#b45309', container: '#fef3c7', onContainer: '#78350f' } },
-  dontDo: { colorName: 'dontDo', lightColors: { main: '#475569', container: '#e2e8f0', onContainer: '#1e293b' } },
-  inbox: { colorName: 'inbox', lightColors: { main: '#64748b', container: '#f1f5f9', onContainer: '#334155' } },
+  doFirst: {
+    colorName: 'doFirst',
+    lightColors: { main: '#b91c1c', container: '#fee2e2', onContainer: '#7f1d1d' },
+  },
+  schedule: {
+    colorName: 'schedule',
+    lightColors: { main: '#0f766e', container: '#ccfbf1', onContainer: '#115e59' },
+  },
+  delegate: {
+    colorName: 'delegate',
+    lightColors: { main: '#b45309', container: '#fef3c7', onContainer: '#78350f' },
+  },
+  dontDo: {
+    colorName: 'dontDo',
+    lightColors: { main: '#475569', container: '#e2e8f0', onContainer: '#1e293b' },
+  },
+  inbox: {
+    colorName: 'inbox',
+    lightColors: { main: '#64748b', container: '#f1f5f9', onContainer: '#334155' },
+  },
 };
 
 function CalendarView() {
@@ -107,7 +122,9 @@ function CalendarView() {
               onChange={(e) => setQuickTitle(e.target.value)}
               placeholder={t('matrix.quadrants.schedule.placeholder')}
             />
-            <Button type="submit" disabled={!quickTitle.trim()}>{t('matrix.addButton')}</Button>
+            <Button type="submit" disabled={!quickTitle.trim()}>
+              {t('matrix.addButton')}
+            </Button>
           </form>
         </DialogContent>
       </Dialog>
@@ -117,7 +134,9 @@ function CalendarView() {
           <TaskDetailsSheet
             task={selectedTask}
             onOpenChange={(o) => !o && setSelectedTask(null)}
-            onSave={(taskId, patch) => updateTask.mutate({ taskId, patch, prevGoalId: selectedTask.goalId })}
+            onSave={(taskId, patch) =>
+              updateTask.mutate({ taskId, patch, prevGoalId: selectedTask.goalId })
+            }
           />
         ) : null}
       </Suspense>
@@ -128,7 +147,10 @@ function CalendarView() {
 export function CalendarPage() {
   const { t } = useTranslation();
   return (
-    <section aria-label={t('nav.calendar')} className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+    <section
+      aria-label={t('nav.calendar')}
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"
+    >
       <Gate feature="calendarView">
         <CalendarView />
       </Gate>
