@@ -5,6 +5,20 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch B: fixes, design, simplify, 1.8–1.11
+**Verdict: APPROVED** (2026-12-18). The design matches the request, the sound fix is right, and the simplify pass removed 84 lines. The only rules change is owner `delete` on `stats`, which is fine.
+
+**Batch C = fixes below, then 2.1–2.4. Fix first, as commit `fix: new tasks on top, safe account delete`:**
+1. **New tasks go on TOP (human request).** `nextRankForQuadrant` uses `generateKeyBetween(lastRank, null)`, which appends to the end. Change it to `generateKeyBetween(null, firstRank)`. This applies to the add input, the `1–4` move hotkeys, and "Delegate" (all three call it). Drag and drop keeps the drop position; dropping on an empty part of a quadrant puts the task at the top too (`dnd.ts:33`). Fix the test in `matrix-page.test.tsx:100`.
+2. **Account delete order bug.** `deleteUserAccountData` deletes all Firestore data and *then* calls `deleteUser`. If that throws `auth/requires-recent-login`, the data is gone but the account remains. Reauthenticate **first**: `reauthenticateWithPopup` for Google, `reauthenticateWithCredential` with a password prompt for email. Only then delete the data and the user.
+3. Hide the "Show N completed" pill when N = 0.
+4. Lazy-load `ScheduleDialog`, `DelegateDialog` and `CommandPalette` with `React.lazy` to get the matrix chunk under 500 kB. Use built-in `lazy`, nothing custom.
+5. Keep `add-to-calendar-button-react` for now even though it's deprecated. Don't hand-write a replacement.
+
+Then do 2.1–2.4 in one batch, following AGENTS.md rule 9.
+
+---
+
 ## Batch A: 1.4–1.7
 **Verdict: APPROVED** (2026-12-18, PR #5, CI 3/3 green; the human deployed the rules and indexes)
 
@@ -34,8 +48,8 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 ## NEW WORKFLOW: batches (read AGENTS.md again; the workflow loop changed)
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
-- **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier. ← **next**
-- **C: 2.1–2.4**, **D: 2.5–2.7**. Phase 3 batches will be named later.
+- **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
+- **C: fixes + 2.1–2.4** ← **next**; **D: 2.5–2.7**. Phase 3 batches will be named later.
 
 ---
 
