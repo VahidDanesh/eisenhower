@@ -1,5 +1,6 @@
 import {
   moveTaskInputSchema,
+  todayDateKey,
   type CreateTaskInput,
   type MoveTaskInput,
   type QuadrantId,
@@ -7,7 +8,15 @@ import {
   type UpdateTaskInput,
 } from '@app/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { deleteDoc, doc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
+import {
+  deleteDoc,
+  doc,
+  increment,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+} from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/auth-context';
@@ -32,6 +41,11 @@ export function useTaskMutations() {
       const { uid, db } = ctx();
       const ref = doc(tasksCollection(db, uid));
       void setDoc(ref, buildTaskCreateDoc(input)).catch(onErr('matrix.addError'));
+      void setDoc(
+        doc(db, 'users', uid, 'stats', todayDateKey()),
+        { created: increment(1) },
+        { merge: true },
+      ).catch(() => {});
       return ref.id;
     },
   });
@@ -99,6 +113,13 @@ export function useTaskMutations() {
         queryClient.setQueryData<number | null>(completedCountQueryKey(uid, quadrant), (prev) =>
           Math.max(0, (typeof prev === 'number' ? prev : 0) + (completed ? 1 : -1)),
         );
+        if (completed) {
+          void setDoc(
+            doc(db, 'users', uid, 'stats', todayDateKey()),
+            { completed: { [quadrant]: increment(1) } },
+            { merge: true },
+          ).catch(() => {});
+        }
       }
     },
   });
