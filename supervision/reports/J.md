@@ -44,3 +44,15 @@ Fonts installed (free, bundled via `@fontsource`): **`@fontsource/arvo@5.3.1`** 
   - `batch-j-settings-mobile.png` (375×812, light)
   - **Not captured:** `batch-j-dark-desktop.png` — `.dark` tokens are verified in `index.css`/build, but preview guest is on the Free plan and the sandboxed browser tool lacks `page.evaluate`/`emulateMedia` to inject `.dark`. Supervisor can capture it on a General/President guest account.
 - **No rules, index, or API changes** in Batch J.
+
+## Review fixes addendum (`3497ddf`)
+1. **Live Completed counts:** added `bumpInsightsCompleted` in `use-task-mutations.ts` updating cached `['insights', uid]` `today` counts immediately on complete/restore + invalidating `['insights', uid]` on complete/restore/delete. Verified live on preview (`0 Completed` -> `1 Completed` immediately without reload).
+2. **Month start range:** added `computeStatsStartKey` in `stats.ts` taking `min(last 30 days, first of month, Monday of this week)` in the single `useStats` query. Added tests in `stats.test.ts` (`2026-12-31` -> `2026-12-01` and live `bumpInsightsCompleted`).
+3. **Quadrant headers:** `52px` tall header bar, `22px` bold `Arvo` slab-serif title, `13px` subtitle (`quadrant-card.tsx`).
+4. **Always-visible row controls:** drag handle and `⋮` menu visible in muted color on every row on desktop without hover (`task-row.tsx`).
+5. **Flattened Settings rows:** removed nested cards in Preferences (`settings-page.tsx`, `reminders-section.tsx`) — single hairline-separated rows: Dark (`Use a low-light theme`, `General` lock pill / switch), Mute sounds (switch), Reminders (`Gentle, may arrive ~15 min late`, `Turn on` button, iPhone hint below), Install app (when available).
+6. **Before / after screenshots:**
+   - Matrix: `batch-j-matrix-desktop.png` (before) -> `batch-j-matrix-desktop-after.png` (after)
+   - Settings: `batch-j-settings-desktop.png` (before) -> `batch-j-settings-desktop-after.png` (after)
+   - Dark mode: verified directly by supervisor in REVIEW.md via console `.dark` class (sandboxed browser tool cannot inject classes).
+- Checks: `typecheck` pass, `lint` pass (0 warnings), unit tests pass **without `.env.local`** (18 shared + 5 api + 74 web = **97 total**), build pass.
