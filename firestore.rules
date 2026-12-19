@@ -41,7 +41,7 @@ rules_version = '2';
 //   - focusSec: number (>= 0)
 //   - completed: map with keys in ['doFirst','schedule','delegate','dontDo'] (numbers >= 0)
 //
-// Entitlements and API tokens remain closed to clients until step 2.1 / 3.5.
+// Entitlements: owner read-only (written by server/console). API tokens closed to clients.
 //
 // ===============================================================
 
@@ -177,18 +177,63 @@ service cloud.firestore {
         );
     }
 
+    function userPlan(uid) {
+      let path = /databases/$(database)/documents/entitlements/$(uid);
+      return exists(path) && get(path).data.plan in ['free', 'general', 'president']
+        ? get(path).data.plan
+        : 'free';
+    }
+
+    function planRank(plan) {
+      return plan == 'president' ? 2 : plan == 'general' ? 1 : 0;
+    }
+
+    function hasPlan(uid, minPlan) {
+      return planRank(userPlan(uid)) >= planRank(minPlan);
+    }
+
+    function hasPremiumFieldsAllowedOnCreate(uid, data) {
+      let usesGeneral =
+        data.description != '' ||
+        data.dueDate != null ||
+        data.labelIds.size() > 0 ||
+        data.goalId != null;
+      let usesPresident = data.statusId != null;
+      return (!usesGeneral || hasPlan(uid, 'general')) &&
+        (!usesPresident || hasPlan(uid, 'president'));
+    }
+
+    function hasPremiumFieldsAllowedOnUpdate(uid, data, prev) {
+      let changed = data.diff(prev).affectedKeys();
+      let setsGeneral =
+        (changed.hasAny(['description']) && data.description != '') ||
+        (changed.hasAny(['dueDate']) && data.dueDate != null) ||
+        (changed.hasAny(['labelIds']) && data.labelIds.size() > 0) ||
+        (changed.hasAny(['goalId']) && data.goalId != null);
+      let setsPresident = changed.hasAny(['statusId']) && data.statusId != null;
+      return (!setsGeneral || hasPlan(uid, 'general')) &&
+        (!setsPresident || hasPlan(uid, 'president'));
+    }
+
     // ---------------------------------------------------------------
     // Collections
     // ---------------------------------------------------------------
+    match /entitlements/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
     match /users/{uid}/tasks/{taskId} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) &&
         isValidTask(request.resource.data) &&
+        hasPremiumFieldsAllowedOnCreate(uid, request.resource.data) &&
         request.resource.data.createdAt == request.time &&
         request.resource.data.updatedAt == request.time &&
         request.resource.data.source == 'app';
       allow update: if isOwner(uid) &&
         isValidTask(request.resource.data) &&
+        hasPremiumFieldsAllowedOnUpdate(uid, request.resource.data, resource.data) &&
         areImmutableFieldsUnchanged(['createdAt', 'source']) &&
         request.resource.data.updatedAt == request.time;
     }
@@ -210,7 +255,7 @@ service cloud.firestore {
         isValidStats(request.resource.data);
     }
 
-    // Default deny everything else (including entitlements, apiTokens, users/{uid})
+    // Default deny everything else (including apiTokens)
     match /{document=**} {
       allow read, write: if false;
     }

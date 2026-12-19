@@ -18,6 +18,17 @@ export {
   type FocusSession,
 } from './focus';
 export {
+  FEATURE_MIN_PLAN,
+  PLAN_IDS,
+  entitlementSchema,
+  hasFeature,
+  planIdSchema,
+  requiredPlanFor,
+  type Entitlement,
+  type FeatureId,
+  type PlanId,
+} from './plans';
+export {
   QUADRANT_IDS,
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_ID_MAX_LENGTH,

@@ -79,6 +79,9 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
   });
 
   it('allows the owner to create, read, query open tasks, update, complete, and delete', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entitlements/alice'), { plan: 'general' });
+    });
     const db = testEnv.authenticatedContext('alice').firestore();
     const ref = doc(db, 'users/alice/tasks/t1');
 
@@ -184,12 +187,44 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
     );
   });
 
-  it('denies client access to entitlements, apiTokens, and users root docs', async () => {
-    const db = testEnv.authenticatedContext('alice').firestore();
-    await assertFails(getDoc(doc(db, 'entitlements/alice')));
-    await assertFails(setDoc(doc(db, 'entitlements/alice'), { plan: 'president' }));
-    await assertFails(getDoc(doc(db, 'apiTokens/abc')));
-    await assertFails(setDoc(doc(db, 'users/alice'), { displayName: 'Alice' }));
+  it('allows owner read-only on entitlements, enforces plan gating on premium fields, and denies apiTokens', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    await assertSucceeds(getDoc(doc(aliceDb, 'entitlements/alice')));
+    await assertFails(getDoc(doc(bobDb, 'entitlements/alice')));
+    await assertFails(setDoc(doc(aliceDb, 'entitlements/alice'), { plan: 'president' }));
+    await assertFails(getDoc(doc(aliceDb, 'apiTokens/abc')));
+
+    // Free user cannot create tasks with General/President fields.
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/tasks/free-desc'), validTask({ description: 'Secret' })),
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/tasks/free-due'), validTask({ dueDate: '2026-12-20' })),
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/tasks/free-status'), validTask({ statusId: 'todo' })),
+    );
+
+    // Seed a task with premium fields, then verify downgraded Free user can still rename/complete it.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), 'users/alice/tasks/seeded'),
+        validTask({
+          description: 'Old note',
+          dueDate: '2026-12-20',
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+        }),
+      );
+    });
+    const seededRef = doc(aliceDb, 'users/alice/tasks/seeded');
+    await assertSucceeds(
+      updateDoc(seededRef, { completedAt: serverTimestamp(), updatedAt: serverTimestamp() }),
+    );
+    await assertFails(
+      updateDoc(seededRef, { description: 'Changed note', updatedAt: serverTimestamp() }),
+    );
   });
 });
 

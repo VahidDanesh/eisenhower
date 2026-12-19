@@ -240,5 +240,31 @@
     "deleteReauth": "Sign out and sign back in, then try deleting again.",
     "deleteError": "Could not delete account",
     "backToMatrix": "Back to matrix"
+  },
+  "plans": {
+    "tier": {
+      "free": "Free",
+      "general": "General",
+      "president": "President"
+    },
+    "upgradeAction": "Upgrade",
+    "unlockBadge": "{{tier}}",
+    "upgradeTitle": "Waymark {{tier}}",
+    "upgradeDescription": "{{feature}} is included in the {{tier}} plan.",
+    "upgradePreviewNote": "During preview, set entitlements/{uid}.plan in the Firebase console to switch tiers.",
+    "teaserHint": "Requires {{tier}} plan.",
+    "features": {
+      "darkMode": "Dark mode",
+      "taskDetails": "Descriptions, notes & due dates",
+      "inbox": "Task inbox & quick add",
+      "unlimitedHistory": "Unlimited history",
+      "quarterlyGoals": "Quarterly goals",
+      "insights": "Productivity insights",
+      "board": "Board view",
+      "goalsView": "Goals view",
+      "calendarView": "Calendar view",
+      "statusesAndLabels": "Statuses & labels",
+      "apiAndMcp": "REST API & MCP"
+    }
   }
 }
