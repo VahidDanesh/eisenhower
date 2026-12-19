@@ -416,4 +416,22 @@ describe('firestore.rules — focusSessions and stats', () => {
     await assertFails(setDoc(ref, { plan: 'president', source: 'hack' }));
     await assertFails(deleteDoc(ref));
   });
+
+  it('allows owner read-only on apiTokenList and keeps apiTokens closed to clients', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/alice/apiTokenList/tok1'), {
+        name: 'Claude Code',
+        prefix: 'wm_abcdef1',
+      });
+    });
+    await assertSucceeds(getDoc(doc(aliceDb, 'users/alice/apiTokenList/tok1')));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/apiTokenList/tok1')));
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/apiTokenList/tok2'), { name: 'Fake', prefix: 'wm_x' }),
+    );
+    await assertFails(getDoc(doc(aliceDb, 'apiTokens/deadbeef')));
+    await assertFails(setDoc(doc(aliceDb, 'apiTokens/deadbeef'), { uid: 'alice' }));
+  });
 });

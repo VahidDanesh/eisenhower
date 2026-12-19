@@ -11,6 +11,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { Gate, PlanSelector } from '@/features/billing/gate';
 import { useEntitlements } from '@/features/billing/use-entitlements';
 import { getFirebaseServices } from '@/lib/firebase';
+import { ApiTokensSection } from './api-tokens-section';
 import { exportUserData, importUserData } from './backup';
 import { TaxonomySection } from './taxonomy-section';
 
@@ -117,6 +118,7 @@ export function SettingsPage() {
       </Card>
 
       <TaxonomySection />
+      <ApiTokensSection />
 
       <Card>
         <CardHeader>

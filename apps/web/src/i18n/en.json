@@ -397,5 +397,17 @@
   },
   "calendar": {
     "quickAddTitle": "New task"
+  },
+  "apiTokens": {
+    "heading": "API & MCP tokens",
+    "unconfigured": "Set VITE_API_URL after deploying apps/api to Vercel to manage tokens.",
+    "namePlaceholder": "Token name (e.g. Claude Code)",
+    "create": "Create",
+    "copyOnce": "Copy now — shown once:",
+    "copy": "Copy token",
+    "revoke": "Revoke {{name}}",
+    "createdToast": "Token created",
+    "revokedToast": "Token revoked",
+    "error": "Token request failed"
   }
 }
