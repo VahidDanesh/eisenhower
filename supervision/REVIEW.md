@@ -20,6 +20,14 @@ The builder does open change requests first, then reports again on the same step
 1. Account delete leaves `users/{uid}` (settings) behind, and the rules don't allow deleting it. Add `allow delete: if isOwner(uid)` on `/users/{uid}`, delete that doc last in `deleteUserAccountData`, and add a rules test.
 2. Inbox is a General feature but is only gated in the UI. In the task rules, count `quadrant == null` as a General field. On create, that means `data.quadrant == null` is in `usesGeneral`. On update, it counts only when `quadrant` changes to null. Add a rules test where a free user can't create an inbox task.
 
+**Also fix, from the supervisor's live test (2026-12-19, guest account on prod, Chrome):**
+3. **Completed count doesn't update live.** After completing a task, the "Show N completed" pill doesn't appear until the page is reloaded. The count comes from a one-shot aggregation. Bump it locally on complete and restore, or refetch it after those mutations; don't add a new listener for this.
+4. **Dark mode leaks to free users.** A free guest gets dark mode when the OS is dark, because the default theme is `system`. For plans below General, force `light`, ignoring both `system` and any stored choice. Add a test.
+5. **Schedule dialog** opens on today. Default it to the task's `dueDate` when one is set.
+6. Undo after delete failed once in testing and worked on retry. The first failure may have been a toast that was already closing. Add a unit test that `restoreDeletedTask` writes a doc the rules accept: a rules test creating a task with an old `rank` and `completedAt: null` must pass.
+
+Verified working live: new tasks on top; Move to; complete with confetti; restore; delete with no confetti; details/inbox/notes locked on free and unlocked on General; markdown preview strips `onerror`; quick add `!2` → Schedule plus a Friday due date; notes; phone layout at 516px with the tile switcher; downgrade relocks and old tasks can still be renamed.
+
 Then do 2.5–2.7 in one batch, following AGENTS.md rule 9. For 2.6 (goals), put goals in the same left `Sheet` as the inbox, above it, like the reference app.
 
 ---
