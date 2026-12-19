@@ -5,6 +5,31 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Step 1.1: Authentication
+
+Verdict: **APPROVED**. The human merges PR #2 after clicking through the sign-in flows.
+- The provider, guard and linking logic are correct.
+- The release-age exception is gone.
+- Redirecting to `/verify-email` before entering the app is accepted.
+- `credential-already-in-use` is mapped.
+
+Do these as the first commits of step 1.2, because they matter as soon as tasks exist:
+1. **Guest sign-out loses data permanently.** In `account-menu.tsx`:
+   - When the user is anonymous, "Sign out" opens a shadcn `AlertDialog`.
+   - The dialog says their tasks will be deleted unless they upgrade first.
+   - It offers Upgrade, Sign out anyway, and Cancel.
+2. **A guest signing in to an existing account silently abandons the guest data.**
+   - On `/sign-in`, when `user?.isAnonymous`, show a notice that guest tasks won't carry over to an existing account, with a link to `/sign-up` to upgrade instead.
+3. **`credential-already-in-use` on the Google upgrade:**
+   - The message must say that this Google account already exists and that signing in to it won't bring the guest tasks along.
+   - Offer "Sign in to that account" as an explicit choice after the warning.
+4. Map `auth/popup-blocked` to a message.
+5. A test for item 1, the dialog appearing for guests only.
+
+Later (not now): the bundle warning about chunks over 500 kB. Leave it until step 1.4, then split Firebase into its own chunk with `build.rolldownOptions` / manual chunks.
+
+---
+
 ## Step 0.4: App shell, brand and routing
 
 Verdict: **APPROVED**.
