@@ -41,6 +41,10 @@ export const appRoutes: RouteObject[] = [
         element: lazyElement(() => import('@/features/goals/goals-page'), true),
       },
       {
+        path: 'calendar',
+        element: lazyElement(() => import('@/features/calendar/calendar-page'), true),
+      },
+      {
         path: 'focus/:taskId',
         element: lazyElement(() => import('@/features/focus/focus-page'), true),
       },

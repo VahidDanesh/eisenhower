@@ -394,5 +394,8 @@
     "addTaskPlaceholder": "Add task to this goal…",
     "addTaskButton": "Add",
     "noLinkedTasks": "No open tasks linked yet."
+  },
+  "calendar": {
+    "quickAddTitle": "New task"
   }
 }
