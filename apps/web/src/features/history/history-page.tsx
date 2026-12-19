@@ -1,5 +1,5 @@
 import { QUADRANT_IDS, type QuadrantId, type Task } from '@app/shared';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getDocs,
   limit,
@@ -25,6 +25,7 @@ import { getFirebaseServices } from '@/lib/firebase';
 import { fuzzySearchTasks } from './search';
 
 const PAGE_SIZE = 25;
+const SEARCH_LIMIT = 500;
 
 interface HistoryPageResult {
   tasks: Task[];
@@ -44,6 +45,31 @@ export function HistoryPage() {
   const [toDate, setToDate] = useState('');
 
   const queryKey = ['history', user?.uid ?? '__signed_out__'] as const;
+  const searching = search.trim().length > 0;
+
+  const searchQuery = useQuery<Task[]>({
+    queryKey: ['historySearch', user?.uid ?? '__signed_out__'],
+    enabled: Boolean(user && searching),
+    staleTime: 30_000,
+    queryFn: async () => {
+      if (!user) return [];
+      const { db } = getFirebaseServices();
+      const snap = await getDocs(
+        query(
+          tasksCollection(db, user.uid),
+          where('completedAt', '!=', null),
+          orderBy('completedAt', 'desc'),
+          limit(SEARCH_LIMIT),
+        ),
+      );
+      const tasks: Task[] = [];
+      for (const docSnap of snap.docs) {
+        const parsed = parseTaskDoc(docSnap.id, docSnap.data({ serverTimestamps: 'estimate' }));
+        if (parsed) tasks.push(parsed);
+      }
+      return tasks;
+    },
+  });
 
   const history = useInfiniteQuery<
     HistoryPageResult,
@@ -79,8 +105,11 @@ export function HistoryPage() {
   });
 
   const allTasks = useMemo(
-    () => history.data?.pages.flatMap((page) => page.tasks) ?? [],
-    [history.data],
+    () =>
+      searching
+        ? (searchQuery.data ?? [])
+        : (history.data?.pages.flatMap((page) => page.tasks) ?? []),
+    [searching, searchQuery.data, history.data],
   );
 
   const filteredTasks = useMemo(() => {
@@ -109,6 +138,7 @@ export function HistoryPage() {
     completeTask.mutate({ taskId: task.id, completed: false, quadrant: task.quadrant });
     toast.success(t('matrix.restoredToast'));
     void queryClient.invalidateQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey: ['historySearch', user?.uid ?? '__signed_out__'] });
   }
 
   return (
@@ -140,6 +170,9 @@ export function HistoryPage() {
               className="pl-8"
             />
           </div>
+          {searching ? (
+            <p className="text-muted-foreground text-[11px]">{t('history.searchingCap')}</p>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <select
@@ -225,7 +258,7 @@ export function HistoryPage() {
             </ul>
           )}
 
-          {history.hasNextPage ? (
+          {!searching && history.hasNextPage ? (
             <Button
               type="button"
               variant="outline"

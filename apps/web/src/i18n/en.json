@@ -311,6 +311,7 @@
     "title": "History",
     "description": "Search and filter all completed tasks.",
     "searchPlaceholder": "Search completed tasks…",
+    "searchingCap": "Searching latest 500",
     "quadrantFilter": "Filter by quadrant",
     "allQuadrants": "All quadrants",
     "labelFilter": "#label",

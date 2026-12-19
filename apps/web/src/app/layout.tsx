@@ -60,14 +60,12 @@ export function AppLayout() {
                 <NavLink
                   to="/"
                   end
-                  className={({ isActive }) =>
-                    cn(
-                      'focus-visible:ring-ring rounded-md px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2',
-                      isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )
-                  }
+                  className={cn(
+                    'focus-visible:ring-ring rounded-md px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2',
+                    isMatrixRoute
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
                 >
                   {t('nav.matrix')}
                 </NavLink>
