@@ -4,12 +4,15 @@ import {
   taskSchema,
   updateTaskInputSchema,
   type CreateTaskInput,
+  type QuadrantId,
   type Task,
   type UpdateTaskInput,
 } from '@app/shared';
 import {
   collection,
   doc,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   Timestamp,
@@ -18,8 +21,14 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
+export const COMPLETED_HISTORY_LIMIT = 10;
+
 export function tasksQueryKey(uid: string) {
   return ['tasks', uid] as const;
+}
+
+export function completedTasksQueryKey(uid: string, quadrant: QuadrantId) {
+  return ['tasks', uid, 'completed', quadrant] as const;
 }
 
 export function tasksCollection(db: Firestore, uid: string) {
@@ -32,6 +41,16 @@ export function taskDocRef(db: Firestore, uid: string, taskId: string) {
 
 export function openTasksQuery(db: Firestore, uid: string) {
   return query(tasksCollection(db, uid), where('completedAt', '==', null));
+}
+
+export function completedTasksQuery(db: Firestore, uid: string, quadrant: QuadrantId) {
+  return query(
+    tasksCollection(db, uid),
+    where('quadrant', '==', quadrant),
+    where('completedAt', '!=', null),
+    orderBy('completedAt', 'desc'),
+    limit(COMPLETED_HISTORY_LIMIT),
+  );
 }
 
 function toDateOrNull(value: unknown): Date | null {

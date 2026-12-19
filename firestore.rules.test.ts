@@ -11,6 +11,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -93,6 +95,17 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
     await assertSucceeds(getDoc(ref));
     await assertSucceeds(
       getDocs(query(collection(db, 'users/alice/tasks'), where('completedAt', '==', null))),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(db, 'users/alice/tasks'),
+          where('quadrant', '==', 'doFirst'),
+          where('completedAt', '!=', null),
+          orderBy('completedAt', 'desc'),
+          limit(10),
+        ),
+      ),
     );
     await assertSucceeds(
       updateDoc(ref, {

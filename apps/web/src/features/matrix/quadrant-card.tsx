@@ -6,6 +6,7 @@ import { KanbanBoard, KanbanCard, KanbanCards, KanbanHeader } from '@/components
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { CompletedSection } from './completed-section';
 import type { QuadrantMeta } from './quadrants';
 import { TaskRow } from './task-row';
 
@@ -23,6 +24,7 @@ interface QuadrantCardProps {
   onRename: (taskId: string, title: string) => void | Promise<unknown>;
   onComplete: (task: Task) => void;
   onDelete: (task: Task) => void;
+  onRestore: (task: Task) => void;
 }
 
 export function QuadrantCard({
@@ -32,6 +34,7 @@ export function QuadrantCard({
   onRename,
   onComplete,
   onDelete,
+  onRestore,
 }: QuadrantCardProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
@@ -131,6 +134,8 @@ export function QuadrantCard({
             <Plus className="size-4" />
           </Button>
         </form>
+
+        <CompletedSection quadrant={meta.id} onRestore={onRestore} />
       </div>
     </KanbanBoard>
   );

@@ -137,6 +137,11 @@ export function MatrixPage() {
     });
   }
 
+  function handleRestore(task: Task) {
+    completeTask.mutate({ taskId: task.id, completed: false });
+    toast.success(t('matrix.restoredToast', { title: task.title }));
+  }
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over) return;
@@ -215,6 +220,7 @@ export function MatrixPage() {
               onRename={handleRename}
               onComplete={handleComplete}
               onDelete={handleDelete}
+              onRestore={handleRestore}
             />
           )}
         </KanbanProvider>

@@ -11,6 +11,7 @@ const mockCompleteMutate = vi.fn();
 const mockDeleteMutate = vi.fn();
 const mockRestoreDeletedMutate = vi.fn();
 let mockTasks: Task[] = [];
+let mockCompletedTasks: Task[] = [];
 let mockIsFromCache = false;
 let mockHasPendingWrites = false;
 
@@ -24,6 +25,13 @@ vi.mock('@/features/tasks/use-tasks', () => ({
     error: null,
     isFromCache: mockIsFromCache,
     hasPendingWrites: mockHasPendingWrites,
+  }),
+}));
+
+vi.mock('@/features/tasks/use-completed-tasks', () => ({
+  useCompletedTasks: () => ({
+    tasks: mockCompletedTasks,
+    error: null,
   }),
 }));
 
@@ -190,5 +198,28 @@ describe('MatrixPage', () => {
     fireEvent.pointerDown(menuTrigger, { button: 0, ctrlKey: false });
     fireEvent.click(await screen.findByRole('menuitem', { name: /delete/i }));
     expect(mockDeleteMutate).toHaveBeenCalledWith('t1');
+  });
+
+  it('expands completed history and restores a completed task', () => {
+    mockCompleteMutate.mockReset();
+    mockTasks = [];
+    mockCompletedTasks = [
+      makeTask({
+        id: 'c1',
+        title: 'Finished item',
+        rank: 'a0',
+        quadrant: 'doFirst',
+        completedAt: new Date('2026-12-18T12:00:00Z'),
+      }),
+    ];
+    render(<MatrixPage />);
+
+    const toggles = screen.getAllByRole('button', { name: /completed \(latest 10\)/i });
+    fireEvent.click(toggles[0]);
+    expect(screen.getByText('Finished item')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /restore task: finished item/i }));
+    expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 'c1', completed: false });
+    mockCompletedTasks = [];
   });
 });

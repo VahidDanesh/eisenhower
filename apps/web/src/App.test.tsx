@@ -18,6 +18,13 @@ vi.mock('./features/tasks/use-tasks', () => ({
   }),
 }));
 
+vi.mock('./features/tasks/use-completed-tasks', () => ({
+  useCompletedTasks: () => ({
+    tasks: [],
+    error: null,
+  }),
+}));
+
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 vi.mock('use-sound', () => ({ default: () => [vi.fn(), {}] }));
 
