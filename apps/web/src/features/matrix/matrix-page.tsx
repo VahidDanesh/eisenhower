@@ -310,7 +310,9 @@ export function MatrixPage() {
               <span
                 className={cn(
                   'rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums',
-                  isActive ? 'bg-muted text-foreground' : 'bg-white/20 text-white',
+                  isActive
+                    ? 'bg-muted text-foreground'
+                    : 'bg-white/20 text-white dark:bg-black/15 dark:text-zinc-950',
                 )}
               >
                 {t('matrix.taskCount', { count: grouped[meta.id].length })}

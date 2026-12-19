@@ -215,12 +215,34 @@ service cloud.firestore {
         (!setsPresident || hasPlan(uid, 'president'));
     }
 
+    function isValidUserSettings(settings) {
+      return settings is map &&
+        settings.keys().hasOnly(['theme', 'sounds', 'weekStartsOn', 'language', 'timerMinutes']) &&
+        (!('theme' in settings) || settings.theme in ['light', 'dark', 'system']) &&
+        (!('sounds' in settings) || settings.sounds is bool) &&
+        (!('weekStartsOn' in settings) || (settings.weekStartsOn is number && settings.weekStartsOn >= 0 && settings.weekStartsOn <= 6)) &&
+        (!('language' in settings) || isValidString(settings.language, 2, 16)) &&
+        (!('timerMinutes' in settings) || (settings.timerMinutes is number && settings.timerMinutes >= 1 && settings.timerMinutes <= 240));
+    }
+
+    function isValidUserDoc(data) {
+      return hasOnlyAllowedFields(['displayName', 'createdAt', 'settings']) &&
+        (!('displayName' in data) || isValidNullableString(data.displayName, 0, 120)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('settings' in data) || isValidUserSettings(data.settings));
+    }
+
     // ---------------------------------------------------------------
     // Collections
     // ---------------------------------------------------------------
     match /entitlements/{uid} {
       allow read: if isOwner(uid);
       allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidUserDoc(request.resource.data);
     }
 
     match /users/{uid}/tasks/{taskId} {

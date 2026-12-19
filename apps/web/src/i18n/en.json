@@ -221,6 +221,11 @@
   },
   "settings": {
     "title": "Settings",
+    "appearanceHeading": "Appearance",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "themeSaveError": "Could not save theme",
     "dataHeading": "Data & backup",
     "exportButton": "Export JSON",
     "exportedToast": "Backup exported",

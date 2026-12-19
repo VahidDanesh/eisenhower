@@ -273,4 +273,15 @@ describe('firestore.rules — focusSessions and stats', () => {
       setDoc(doc(aliceDb, 'users/alice/stats/2026-12-20'), { focusSec: 60, extra: 1 }),
     );
   });
+
+  it('allows owner to save valid theme settings on users/{uid} and blocks user B', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const ref = doc(aliceDb, 'users/alice');
+    await assertSucceeds(setDoc(ref, { settings: { theme: 'dark' } }, { merge: true }));
+    await assertSucceeds(getDoc(ref));
+    await assertFails(getDoc(doc(bobDb, 'users/alice')));
+    await assertFails(setDoc(ref, { settings: { theme: 'neon' } }, { merge: true }));
+    await assertFails(setDoc(ref, { isAdmin: true }, { merge: true }));
+  });
 });
