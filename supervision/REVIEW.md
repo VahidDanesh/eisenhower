@@ -26,7 +26,7 @@ The builder does open change requests first, then reports again on the same step
   - The plan switch with a verified email. It needs a real verified sign-in; the human will check it on prod.
   - REST API and MCP. They need the human's optional Vercel deploy.
 
-**Batch G = fixes below, then 4.2–4.6 (4.1 dropped):**
+**Batch G = fixes 0–3 below only (Phase 4 cancelled, see 4):**
 0. **The API crashes on Vercel (do this first, as commit `fix: deployable API bundle`).**
    - **Setup done by the human/supervisor:** Vercel project `waymark-api` (root `apps/api`, preset Other), with env vars `FIREBASE_SERVICE_ACCOUNT_JSON` and `ALLOWED_ORIGIN`. Deployed at https://waymark-api.vercel.app. `VITE_API_URL` is set in `apps/web/.env.local` and as a GitHub secret.
    - **Error:** every request returns 500 `ERR_MODULE_NOT_FOUND: Cannot find module '/var/task/apps/api/src/app' imported from .../api/index.js`.
@@ -44,7 +44,10 @@ The builder does open change requests first, then reports again on the same step
    - Find what the matrix waits on, for example entitlements, taxonomy or the shared listener waiting on the server instead of the cache, and render from the persistent cache.
    - Report the before/after time in the report.
 3. **Small lean items:** replace one-off `getDoc` + `useEffect`/`useState` fetches (for example the task title in `focus-page`) with TanStack `useQuery`, and remove the unused `date-fns` dependency that knip found.
-4. In Phase 4, keep each step minimal and follow rules 9 and 10. 4.5 analytics must stay off until the user accepts the consent banner; declining is the default.
+4. ~~Phase 4~~ **Cancelled by the human (2026-12-19): do NOT build 4.2–4.6.** No PWA, no extra languages, no App Check, no Sentry/analytics, no onboarding seed. The human didn't request them; the app must first work well for its one real user.
+   - **Discard** the uncommitted 4.2 work: `git restore apps/web/package.json apps/web/src/features/settings/settings-page.tsx apps/web/src/i18n/en.json apps/web/vite.config.ts pnpm-lock.yaml`. Check that `pnpm install` and all checks still pass.
+   - **Batch G ends after fixes 0–3.** Report as `supervision/reports/G-fixes.md`, with STATUS `G-fixes | READY_FOR_REVIEW | <hash>`. Then stop.
+   - From now on, build only what the human asks for, or what a review finds broken.
 
 ---
 
@@ -202,7 +205,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes + 4.2–4.6** ← **next**.
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes 0–3 only** ← **next**. Phase 4 is cancelled; later work comes only from the human's requests.
 
 ---
 

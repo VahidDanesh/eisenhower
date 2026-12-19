@@ -487,7 +487,7 @@ Each step lists its **Goal**, what to **Use**, what **You write**, and when it's
 
 > **Milestone v3.0 (President tier complete).**
 
-### Phase 4: Launch extras (optional, any order)
+### Phase 4: Launch extras (NOT scheduled; build one only if the human asks for it)
 
 | Step | Use | You write |
 |---|---|---|
