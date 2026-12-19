@@ -38,3 +38,5 @@ Thumbs.db
 .vercel
 .env*
 !.env.example
+
+apps/api/api/index.mjs
