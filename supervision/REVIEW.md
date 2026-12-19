@@ -5,10 +5,36 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch A: 1.4–1.7
+**Verdict: APPROVED** (2026-12-18, PR #5, CI 3/3 green; the human deployed the rules and indexes)
+
+- Good: writes no longer wait for the server, the offline badge works, `compareRanks` fixes a real bug, and the chunks are split.
+- New rules (`focusSessions`, `stats`) are owner-only, typed, and default deny. Fine.
+
+**Fix first in batch B (from the human's testing), as commit `fix: sounds and focus count-up`:**
+1. **Bug:** deleting a task or moving it to another quadrant plays the "clear" chime and confetti. The cause is in `matrix-page.tsx`: the effect watches quadrant `counts`, so any drop to 0 celebrates. Celebrate **only** when the user *completes* the last open task of a quadrant. Trigger it from the complete action, delete the counts effect, and delete `findClearedQuadrants` if it's no longer needed. Delete and move make no sound. A completed task may play a very soft tick; that's optional.
+2. **Feature:** the focus page gets a **count-up (stopwatch)** mode next to the countdown. Use `useStopwatch` from `react-timer-hook`, which is already installed; don't write your own timer. Use one toggle (Countdown | Count up), no other new options. Count-up records `actualSec` the same way, and `plannedSec` = `actualSec` when stopped.
+3. Tests: delete or move of the last task does **not** celebrate; complete of the last task does.
+
+**Simplify pass (new AGENTS.md hard rule 9):** after the design pass, review this batch's and batch A's code with the rule in mind, and delete what isn't needed. Report the line count before and after (`git diff --stat`).
+
+**Batch B = design pass + 1.8–1.11. Do the design pass FIRST, as its own commit `design: minimalist full-screen matrix`.**
+The human wants the app minimalist in look, sound and copy, with every feature kept.
+- **Layout:** the 2×2 matrix fills the whole viewport below a single slim top bar (`h-[calc(100dvh-<bar>)]`). There's no page title or description text above the matrix. Each quadrant is a tall panel with a solid colored header strip, then the "add task" row, then the task list, which scrolls **inside** the panel. The page itself never scrolls on desktop. The "completed" control is a small pill pinned to the bottom of each panel ("Show N completed").
+- **Top bar:** logo on the left; view switcher in the center (Matrix now; later views appear as disabled or locked items); account, mute and offline status as icons on the right. No other chrome.
+- **Rows:** one line each, with a drag handle that shows on hover, checkbox, title, and a ⋮ menu that shows on hover. No borders between rows except a hairline. Small type and generous whitespace.
+- **Mobile (<768px):** quadrants stack, each at least `70dvh`, with the same panel structure.
+- **Sound:** keep the clear and alarm sounds but make them short and soft (low volume). Mute stays one icon in the top bar.
+- **Copy:** shorten all UI text. Placeholder per quadrant, one short line. Empty state: nothing, or one muted word. Toasts: max 4 words + Undo.
+- **Brand (AGENTS.md rule 3 still applies):** the human's reference screenshot is from eisenhower.me. Take only the *layout idea*. Use Waymark's own colors (four distinct quadrant hues of your own), name, wording and font. Don't copy their header text, placeholders or palette.
+- **Done:** screenshots at 1440×900 and 375×812 saved in `supervision/screens/` and listed in the report. All existing tests still pass.
+
+---
+
 ## NEW WORKFLOW: batches (read AGENTS.md again; the workflow loop changed)
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
-- **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer). ← **next**
-- **B: 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
+- **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
+- **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier. ← **next**
 - **C: 2.1–2.4**, **D: 2.5–2.7**. Phase 3 batches will be named later.
 
 ---

@@ -1,5 +1,6 @@
 import type { Task } from '@app/shared';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { MatrixPage } from './matrix-page';
@@ -7,22 +8,42 @@ import { groupTasksByQuadrant, nextRankForQuadrant } from './quadrants';
 
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
+const mockCompleteMutate = vi.fn();
+const mockDeleteMutate = vi.fn();
+const mockRestoreDeletedMutate = vi.fn();
 let mockTasks: Task[] = [];
+let mockCompletedTasks: Task[] = [];
+let mockIsFromCache = false;
+let mockHasPendingWrites = false;
+
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+vi.mock('use-sound', () => ({ default: () => [vi.fn(), {}] }));
 
 vi.mock('@/features/tasks/use-tasks', () => ({
   useTasks: () => ({
     tasks: mockTasks,
     isLoading: false,
     error: null,
-    isFromCache: false,
-    hasPendingWrites: false,
+    isFromCache: mockIsFromCache,
+    hasPendingWrites: mockHasPendingWrites,
+  }),
+}));
+
+vi.mock('@/features/tasks/use-completed-tasks', () => ({
+  useCompletedTasks: () => ({
+    tasks: mockCompletedTasks,
+    error: null,
   }),
 }));
 
 vi.mock('@/features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
-    createTask: { mutateAsync: mockCreateMutate },
-    updateTask: { mutateAsync: mockUpdateMutate },
+    createTask: { mutate: mockCreateMutate, mutateAsync: mockCreateMutate },
+    updateTask: { mutate: mockUpdateMutate, mutateAsync: mockUpdateMutate },
+    moveTask: { mutate: vi.fn() },
+    completeTask: { mutate: mockCompleteMutate },
+    deleteTask: { mutate: mockDeleteMutate },
+    restoreDeletedTask: { mutate: mockRestoreDeletedMutate },
   }),
 }));
 
@@ -134,5 +155,80 @@ describe('MatrixPage', () => {
     fireEvent.submit(input.closest('form')!);
 
     expect(mockCreateMutate).not.toHaveBeenCalled();
+  });
+
+  it('finishes add and inline rename even when write promises never resolve', () => {
+    mockCreateMutate.mockReset().mockReturnValue(new Promise(() => {}));
+    mockUpdateMutate.mockReset().mockReturnValue(new Promise(() => {}));
+    mockTasks = [makeTask({ id: 't1', title: 'Offline task', rank: 'a0', quadrant: 'doFirst' })];
+    render(<MatrixPage />);
+
+    const addInput = screen.getByLabelText(/add a task to do first/i) as HTMLInputElement;
+    fireEvent.change(addInput, { target: { value: 'Queued offline' } });
+    fireEvent.submit(addInput.closest('form')!);
+    expect(addInput.value).toBe('');
+    expect(addInput).not.toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /edit task: offline task/i }));
+    const editInput = screen.getByLabelText(/task title/i);
+    fireEvent.change(editInput, { target: { value: 'Renamed offline' } });
+    fireEvent.submit(editInput.closest('form')!);
+    expect(screen.queryByLabelText(/task title/i)).not.toBeInTheDocument();
+  });
+
+  it('shows offline indicator from Firestore snapshot metadata', () => {
+    mockIsFromCache = true;
+    mockHasPendingWrites = true;
+    mockTasks = [];
+    render(<MatrixPage />);
+    expect(screen.getByText(/offline — changes will sync/i)).toBeInTheDocument();
+    mockIsFromCache = false;
+    mockHasPendingWrites = false;
+  });
+
+  it('completes a task when its checkbox is clicked and deletes from actions menu', async () => {
+    mockCompleteMutate.mockReset();
+    mockDeleteMutate.mockReset();
+    mockTasks = [makeTask({ id: 't1', title: 'Clear desk', rank: 'a0', quadrant: 'doFirst' })];
+    render(
+      <MemoryRouter>
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /mark complete: clear desk/i }));
+    expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 't1', completed: true });
+
+    const menuTrigger = screen.getByRole('button', { name: /task actions: clear desk/i });
+    fireEvent.pointerDown(menuTrigger, { button: 0, ctrlKey: false });
+    expect(await screen.findByRole('menuitem', { name: /focus/i })).toHaveAttribute(
+      'href',
+      '/focus/t1',
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: /delete/i }));
+    expect(mockDeleteMutate).toHaveBeenCalledWith('t1');
+  });
+
+  it('expands completed history and restores a completed task', () => {
+    mockCompleteMutate.mockReset();
+    mockTasks = [];
+    mockCompletedTasks = [
+      makeTask({
+        id: 'c1',
+        title: 'Finished item',
+        rank: 'a0',
+        quadrant: 'doFirst',
+        completedAt: new Date('2026-12-18T12:00:00Z'),
+      }),
+    ];
+    render(<MatrixPage />);
+
+    const toggles = screen.getAllByRole('button', { name: /completed \(latest 10\)/i });
+    fireEvent.click(toggles[0]);
+    expect(screen.getByText('Finished item')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /restore task: finished item/i }));
+    expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 'c1', completed: false });
+    mockCompletedTasks = [];
   });
 });

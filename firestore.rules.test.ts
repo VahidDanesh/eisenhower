@@ -11,6 +11,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -95,6 +98,17 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
       getDocs(query(collection(db, 'users/alice/tasks'), where('completedAt', '==', null))),
     );
     await assertSucceeds(
+      getDocs(
+        query(
+          collection(db, 'users/alice/tasks'),
+          where('quadrant', '==', 'doFirst'),
+          where('completedAt', '!=', null),
+          orderBy('completedAt', 'desc'),
+          limit(10),
+        ),
+      ),
+    );
+    await assertSucceeds(
       updateDoc(ref, {
         title: 'Renamed task',
         quadrant: 'schedule',
@@ -176,5 +190,50 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
     await assertFails(setDoc(doc(db, 'entitlements/alice'), { plan: 'president' }));
     await assertFails(getDoc(doc(db, 'apiTokens/abc')));
     await assertFails(setDoc(doc(db, 'users/alice'), { displayName: 'Alice' }));
+  });
+});
+
+describe('firestore.rules — focusSessions and stats', () => {
+  it('allows owner to create/update valid focus sessions and blocks user B', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const ref = doc(aliceDb, 'users/alice/focusSessions/s1');
+
+    await assertSucceeds(
+      setDoc(ref, {
+        taskId: 't1',
+        startedAt: serverTimestamp(),
+        plannedSec: 1500,
+        actualSec: 0,
+        finished: false,
+      }),
+    );
+    await assertSucceeds(updateDoc(ref, { actualSec: 1500, finished: true }));
+    await assertFails(updateDoc(ref, { taskId: 'other-task' }));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/focusSessions/s1')));
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/focusSessions/bad'), {
+        taskId: 't1',
+        startedAt: serverTimestamp(),
+        plannedSec: 0,
+        actualSec: -5,
+        finished: false,
+      }),
+    );
+  });
+
+  it('allows owner to increment stats on YYYY-MM-DD keys and rejects bad keys/values', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const statsRef = doc(aliceDb, 'users/alice/stats/2026-12-18');
+
+    await assertSucceeds(setDoc(statsRef, { focusSec: increment(1500) }, { merge: true }));
+    await assertSucceeds(setDoc(statsRef, { focusSec: increment(300) }, { merge: true }));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/stats/2026-12-18')));
+    await assertFails(setDoc(doc(aliceDb, 'users/alice/stats/not-a-date'), { focusSec: 60 }));
+    await assertFails(setDoc(doc(aliceDb, 'users/alice/stats/2026-12-19'), { focusSec: -10 }));
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/stats/2026-12-20'), { focusSec: 60, extra: 1 }),
+    );
   });
 });

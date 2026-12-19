@@ -18,10 +18,24 @@ vi.mock('./features/tasks/use-tasks', () => ({
   }),
 }));
 
+vi.mock('./features/tasks/use-completed-tasks', () => ({
+  useCompletedTasks: () => ({
+    tasks: [],
+    error: null,
+  }),
+}));
+
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+vi.mock('use-sound', () => ({ default: () => [vi.fn(), {}] }));
+
 vi.mock('./features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
-    createTask: { mutateAsync: vi.fn() },
-    updateTask: { mutateAsync: vi.fn() },
+    createTask: { mutate: vi.fn(), mutateAsync: vi.fn() },
+    updateTask: { mutate: vi.fn(), mutateAsync: vi.fn() },
+    moveTask: { mutate: vi.fn() },
+    completeTask: { mutate: vi.fn() },
+    deleteTask: { mutate: vi.fn() },
+    restoreDeletedTask: { mutate: vi.fn() },
   }),
 }));
 
@@ -86,11 +100,11 @@ describe('App routes', () => {
     expect(screen.getByText('Waymark')).toBeInTheDocument();
   });
 
-  it('renders the focus placeholder with the task id param for a guest user', async () => {
+  it('renders the focus timer page for a guest user', async () => {
     const guest = { uid: 'g-1', email: null, emailVerified: false, isAnonymous: true } as User;
     renderAt('/focus/abc-123', makeAuth({ user: guest }));
-    expect(await screen.findByRole('heading', { name: /focus session/i })).toBeInTheDocument();
-    expect(screen.getByText(/abc-123/)).toBeInTheDocument();
+    expect(await screen.findByText(/focus session/i)).toBeInTheDocument();
+    expect(screen.getByRole('timer')).toHaveTextContent('25:00');
   });
 
   it('renders sign-up and reset-password pages', async () => {
