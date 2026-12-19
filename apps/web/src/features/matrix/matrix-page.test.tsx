@@ -276,4 +276,22 @@ describe('MatrixPage', () => {
     expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 'c1', completed: false });
     mockCompletedTasks = [];
   });
+
+  it('shows a delegated badge when a task has delegatedTo set', () => {
+    mockTasks = [
+      makeTask({
+        id: 'd1',
+        title: 'Send invoice',
+        rank: 'a0',
+        quadrant: 'delegate',
+        delegatedTo: { email: 'alex@example.com', at: new Date('2026-12-18T12:00:00Z') },
+      }),
+    ];
+    render(
+      <MemoryRouter>
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/to alex@example.com/i)).toBeInTheDocument();
+  });
 });

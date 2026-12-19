@@ -20,9 +20,15 @@ export interface MatrixKanbanItem extends Record<string, unknown> {
 interface QuadrantCardProps {
   meta: QuadrantMeta;
   tasks: Task[];
+  selectedTaskId?: string | null;
+  editTrigger?: { taskId: string; seq: number } | null;
+  addInputRef?: (el: HTMLInputElement | null) => void;
+  onSelect?: (taskId: string) => void;
   onAdd: (quadrant: QuadrantId, title: string) => void;
   onRename: (taskId: string, title: string) => void;
   onComplete: (task: Task) => void;
+  onSchedule: (task: Task) => void;
+  onDelegate: (task: Task) => void;
   onDelete: (task: Task) => void;
   onRestore: (task: Task) => void;
 }
@@ -30,9 +36,15 @@ interface QuadrantCardProps {
 export function QuadrantCard({
   meta,
   tasks,
+  selectedTaskId,
+  editTrigger,
+  addInputRef,
+  onSelect,
   onAdd,
   onRename,
   onComplete,
+  onSchedule,
+  onDelegate,
   onDelete,
   onRestore,
 }: QuadrantCardProps) {
@@ -72,6 +84,7 @@ export function QuadrantCard({
         className="border-border flex shrink-0 items-center gap-1.5 border-b px-3 py-1.5"
       >
         <Input
+          ref={addInputRef}
           value={title}
           maxLength={TASK_TITLE_MAX_LENGTH}
           placeholder={t(meta.placeholderKey)}
@@ -107,9 +120,14 @@ export function QuadrantCard({
               renderContent={(handle) => (
                 <TaskRow
                   task={item.task}
+                  selected={selectedTaskId === item.id}
+                  editTrigger={editTrigger?.taskId === item.id ? editTrigger.seq : 0}
                   dragHandle={handle}
+                  onSelect={onSelect}
                   onRename={onRename}
                   onComplete={onComplete}
+                  onSchedule={onSchedule}
+                  onDelegate={onDelegate}
                   onDelete={onDelete}
                 />
               )}

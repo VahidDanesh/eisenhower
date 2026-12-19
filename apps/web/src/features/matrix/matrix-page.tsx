@@ -1,6 +1,6 @@
 import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
 import confetti from 'canvas-confetti';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import useSound from 'use-sound';
@@ -8,9 +8,11 @@ import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { useSoundMuted } from '@/lib/sound';
+import { DelegateDialog } from './delegate-dialog';
 import { computeTaskMove } from './dnd';
 import { QuadrantCard, type MatrixKanbanItem } from './quadrant-card';
 import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrants';
+import { ScheduleDialog } from './schedule-dialog';
 
 export function MatrixPage() {
   const { t } = useTranslation();
@@ -18,10 +20,9 @@ export function MatrixPage() {
   const { createTask, restoreDeletedTask, updateTask, moveTask, completeTask, deleteTask } =
     useTaskMutations();
   const muted = useSoundMuted();
-  const [playClear] = useSound('/sounds/clear.wav', {
-    soundEnabled: !muted,
-    volume: 0.25,
-  });
+  const [playClear] = useSound('/sounds/clear.wav', { soundEnabled: !muted, volume: 0.25 });
+  const [scheduleTask, setScheduleTask] = useState<Task | null>(null);
+  const [delegateTask, setDelegateTask] = useState<Task | null>(null);
 
   const grouped = useMemo(() => groupTasksByQuadrant(tasks), [tasks]);
 
@@ -75,6 +76,19 @@ export function MatrixPage() {
       return;
     }
     toast.success(t('matrix.completedToast'), { action: undoAction });
+  }
+
+  function handleDelegateConfirm(task: Task, email: string) {
+    updateTask.mutate({
+      taskId: task.id,
+      patch: {
+        delegatedTo: { email, at: new Date() },
+        ...(task.quadrant !== 'delegate'
+          ? { quadrant: 'delegate', rank: nextRankForQuadrant(grouped.delegate) }
+          : {}),
+      },
+    });
+    toast.success(t('matrix.delegatedToast'));
   }
 
   function handleDelete(task: Task) {
@@ -132,11 +146,20 @@ export function MatrixPage() {
             onAdd={handleAdd}
             onRename={handleRename}
             onComplete={handleComplete}
+            onSchedule={setScheduleTask}
+            onDelegate={setDelegateTask}
             onDelete={handleDelete}
             onRestore={handleRestore}
           />
         )}
       </KanbanProvider>
+
+      <ScheduleDialog task={scheduleTask} onOpenChange={(open) => !open && setScheduleTask(null)} />
+      <DelegateDialog
+        task={delegateTask}
+        onOpenChange={(open) => !open && setDelegateTask(null)}
+        onDelegate={handleDelegateConfirm}
+      />
     </section>
   );
 }

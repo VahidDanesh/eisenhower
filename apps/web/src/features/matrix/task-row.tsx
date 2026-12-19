@@ -1,9 +1,10 @@
 import { TASK_TITLE_MAX_LENGTH, type Task } from '@app/shared';
-import { GripVertical, MoreVertical, Timer, Trash2 } from 'lucide-react';
+import { CalendarPlus, GripVertical, Mail, MoreVertical, Timer, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { KanbanDragHandleProps } from '@/components/kibo-ui/kanban';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -17,19 +18,44 @@ import { cn } from '@/lib/utils';
 
 interface TaskRowProps {
   task: Task;
+  selected?: boolean;
+  editTrigger?: number;
   dragHandle?: KanbanDragHandleProps;
+  onSelect?: (taskId: string) => void;
   onRename: (taskId: string, title: string) => void;
   onComplete: (task: Task) => void;
+  onSchedule: (task: Task) => void;
+  onDelegate: (task: Task) => void;
   onDelete: (task: Task) => void;
 }
 
-export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: TaskRowProps) {
+export function TaskRow({
+  task,
+  selected = false,
+  editTrigger = 0,
+  dragHandle,
+  onSelect,
+  onRename,
+  onComplete,
+  onSchedule,
+  onDelegate,
+  onDelete,
+}: TaskRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
+  const [seenTrigger, setSeenTrigger] = useState(editTrigger);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelledRef = useRef(false);
+
+  if (editTrigger !== seenTrigger) {
+    setSeenTrigger(editTrigger);
+    if (editTrigger > 0) {
+      setDraft(task.title);
+      setEditing(true);
+    }
+  }
 
   useEffect(() => {
     if (editing) {
@@ -52,17 +78,13 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
   }
 
   function commitEdit() {
-    if (cancelledRef.current) {
-      return;
-    }
-
+    if (cancelledRef.current) return;
     const trimmed = draft.trim();
     if (!trimmed || trimmed === task.title) {
       setDraft(task.title);
       setEditing(false);
       return;
     }
-
     onRename(task.id, trimmed);
     setEditing(false);
   }
@@ -80,7 +102,16 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
   }
 
   return (
-    <div className="group hover:bg-muted/40 flex min-h-10 items-center gap-2 px-2 py-1.5 transition-colors">
+    <div
+      data-task-id={task.id}
+      data-selected={selected ? 'true' : undefined}
+      onFocus={() => onSelect?.(task.id)}
+      onClick={() => onSelect?.(task.id)}
+      className={cn(
+        'group hover:bg-muted/40 flex min-h-10 items-center gap-2 px-2 py-1.5 transition-colors',
+        selected && 'bg-accent/50 ring-ring/40 ring-1 ring-inset',
+      )}
+    >
       {dragHandle ? (
         <button
           type="button"
@@ -103,9 +134,9 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
         className="shrink-0"
       />
 
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         {editing ? (
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} className="w-full">
             <Input
               ref={inputRef}
               value={draft}
@@ -118,15 +149,22 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
             />
           </form>
         ) : (
-          <button
-            ref={buttonRef}
-            type="button"
-            onClick={startEditing}
-            aria-label={t('matrix.editLabel', { title: task.title })}
-            className="focus-visible:ring-ring block w-full truncate rounded-sm py-0.5 text-left text-sm outline-none focus-visible:ring-2"
-          >
-            {task.title}
-          </button>
+          <>
+            <button
+              ref={buttonRef}
+              type="button"
+              onClick={startEditing}
+              aria-label={t('matrix.editLabel', { title: task.title })}
+              className="focus-visible:ring-ring min-w-0 flex-1 truncate rounded-sm py-0.5 text-left text-sm outline-none focus-visible:ring-2"
+            >
+              {task.title}
+            </button>
+            {task.delegatedTo ? (
+              <Badge variant="secondary" className="max-w-32 shrink-0 truncate text-[10px]">
+                {t('matrix.delegatedBadge', { email: task.delegatedTo.email })}
+              </Badge>
+            ) : null}
+          </>
         )}
       </div>
 
@@ -148,6 +186,14 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
               <Timer aria-hidden="true" className="size-4" />
               {t('matrix.focusAction')}
             </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onSchedule(task)}>
+            <CalendarPlus aria-hidden="true" className="size-4" />
+            {t('matrix.scheduleAction')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onDelegate(task)}>
+            <Mail aria-hidden="true" className="size-4" />
+            {t('matrix.delegateAction')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => onDelete(task)}
