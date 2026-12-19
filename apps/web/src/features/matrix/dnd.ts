@@ -29,8 +29,8 @@ export function computeTaskMove(
   // Case 1: dropped directly onto a quadrant column container
   if (isQuadrantId(overId)) {
     const dest = grouped[overId].filter((task) => task.id !== activeId);
-    const prevRank = dest.length > 0 ? dest[dest.length - 1].rank : null;
-    const rank = generateKeyBetween(prevRank, null);
+    const nextRank = dest.length > 0 ? dest[0].rank : null;
+    const rank = generateKeyBetween(null, nextRank);
     if (activeTask.quadrant === overId && activeTask.rank === rank) {
       return null;
     }

@@ -96,10 +96,10 @@ describe('quadrant helpers', () => {
     expect(grouped.dontDo).toEqual([]);
   });
 
-  it('generates a strictly greater fractional rank after existing tasks', () => {
+  it('generates a strictly smaller fractional rank before existing tasks', () => {
     const first = nextRankForQuadrant([]);
     const second = nextRankForQuadrant([makeTask({ id: '1', title: 'One', rank: first })]);
-    expect(second.localeCompare(first)).toBeGreaterThan(0);
+    expect(second < first).toBe(true);
   });
 });
 
@@ -123,7 +123,7 @@ describe('MatrixPage', () => {
     expect(screen.getByRole('heading', { name: /don't do/i })).toBeInTheDocument();
   });
 
-  it('adds a task inline with a rank after the last task in that quadrant', async () => {
+  it('adds a task inline with a rank before the first task in that quadrant', async () => {
     mockCreateMutate.mockReset().mockResolvedValue('new-id');
     mockTasks = [makeTask({ id: 't1', title: 'Existing task', rank: 'a0', quadrant: 'schedule' })];
     renderMatrix();
@@ -142,7 +142,7 @@ describe('MatrixPage', () => {
     };
     expect(call.title).toBe('Plan sprint');
     expect(call.quadrant).toBe('schedule');
-    expect(call.rank.localeCompare('a0')).toBeGreaterThan(0);
+    expect(call.rank < 'a0').toBe(true);
   });
 
   it('renames a task inline on Enter and cancels on Escape', async () => {
@@ -283,6 +283,13 @@ describe('MatrixPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /restore task: finished item/i }));
     expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 'c1', completed: false });
     mockCompletedTasks = [];
+  });
+
+  it('hides completed toggle when count is zero', () => {
+    mockTasks = [];
+    mockCompletedTasks = [];
+    renderMatrix();
+    expect(screen.queryByRole('button', { name: /show 0 completed/i })).not.toBeInTheDocument();
   });
 
   it('shows a delegated badge when a task has delegatedTo set', () => {

@@ -60,6 +60,6 @@ export function groupTasksByQuadrant(tasks: Task[]): GroupedTasks {
 }
 
 export function nextRankForQuadrant(tasks: Task[]): string {
-  const lastRank = tasks.length > 0 ? tasks[tasks.length - 1].rank : null;
-  return generateKeyBetween(lastRank, null);
+  const firstRank = tasks.length > 0 ? tasks[0].rank : null;
+  return generateKeyBetween(null, firstRank);
 }

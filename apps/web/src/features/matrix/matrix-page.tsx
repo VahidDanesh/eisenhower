@@ -1,6 +1,6 @@
 import { QUADRANT_IDS, TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
 import confetti from 'canvas-confetti';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -10,14 +10,21 @@ import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { useSoundMuted } from '@/lib/sound';
-import { CommandPalette } from './command-palette';
-import { DelegateDialog } from './delegate-dialog';
 import { computeTaskMove } from './dnd';
 import { QuadrantCard, type MatrixKanbanItem } from './quadrant-card';
 import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrants';
-import { ScheduleDialog } from './schedule-dialog';
 import { moveSelectionIndex } from './shortcuts';
 import { ShortcutsDialog } from './shortcuts-dialog';
+
+const CommandPalette = lazy(() =>
+  import('./command-palette').then((mod) => ({ default: mod.CommandPalette })),
+);
+const DelegateDialog = lazy(() =>
+  import('./delegate-dialog').then((mod) => ({ default: mod.DelegateDialog })),
+);
+const ScheduleDialog = lazy(() =>
+  import('./schedule-dialog').then((mod) => ({ default: mod.ScheduleDialog })),
+);
 
 export function MatrixPage() {
   const { t } = useTranslation();
@@ -246,19 +253,30 @@ export function MatrixPage() {
         )}
       </KanbanProvider>
 
-      <ScheduleDialog task={scheduleTask} onOpenChange={(open) => !open && setScheduleTask(null)} />
-      <DelegateDialog
-        task={delegateTask}
-        onOpenChange={(open) => !open && setDelegateTask(null)}
-        onDelegate={handleDelegateConfirm}
-      />
+      <Suspense fallback={null}>
+        {scheduleTask ? (
+          <ScheduleDialog
+            task={scheduleTask}
+            onOpenChange={(open) => !open && setScheduleTask(null)}
+          />
+        ) : null}
+        {delegateTask ? (
+          <DelegateDialog
+            task={delegateTask}
+            onOpenChange={(open) => !open && setDelegateTask(null)}
+            onDelegate={handleDelegateConfirm}
+          />
+        ) : null}
+        {paletteOpen ? (
+          <CommandPalette
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            tasks={orderedTasks}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+          />
+        ) : null}
+      </Suspense>
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        tasks={orderedTasks}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-      />
     </section>
   );
 }

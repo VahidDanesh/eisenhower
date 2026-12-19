@@ -64,9 +64,9 @@ describe('computeTaskMove', () => {
     expect(move!.rank.length).toBeGreaterThan(0);
   });
 
-  it('appends to the end when dropped onto a non-empty column container', () => {
+  it('inserts at the top when dropped onto a non-empty column container', () => {
     const move = computeTaskMove(baseTasks, 'a', 'schedule');
     expect(move?.quadrant).toBe('schedule');
-    expect(compareRanks(move!.rank, 'a0')).toBeGreaterThan(0);
+    expect(compareRanks(move!.rank, 'a0')).toBeLessThan(0);
   });
 });

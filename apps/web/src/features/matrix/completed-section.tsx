@@ -16,6 +16,10 @@ export function CompletedSection({ quadrant, onRestore }: CompletedSectionProps)
   const [open, setOpen] = useState(false);
   const { tasks, count, error } = useCompletedTasks(quadrant, open);
 
+  if (!open && count === 0) {
+    return null;
+  }
+
   const label = open
     ? t('matrix.hideCompleted')
     : count !== null

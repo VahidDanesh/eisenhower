@@ -231,6 +231,7 @@
     "deleteAccountLink": "Delete account",
     "deleteTitle": "Delete account",
     "deleteDescription": "This permanently removes your tasks, focus sessions, stats, and login.",
+    "deletePasswordLabel": "Current password",
     "deleteConfirmLabel": "Type DELETE to confirm",
     "deleteButton": "Delete my account",
     "deletedToast": "Account deleted",
