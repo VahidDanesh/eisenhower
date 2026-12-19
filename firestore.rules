@@ -239,7 +239,11 @@ service cloud.firestore {
     // ---------------------------------------------------------------
     match /entitlements/{uid} {
       allow read: if isOwner(uid);
-      allow write: if false;
+      allow create, update: if isOwner(uid) &&
+        request.auth.token.email_verified == true &&
+        request.resource.data.keys().hasOnly(['plan']) &&
+        request.resource.data.plan in ['free', 'general', 'president'];
+      allow delete: if false;
     }
 
     match /users/{uid} {
@@ -304,6 +308,11 @@ service cloud.firestore {
 
     function isValidHexColor(val) {
       return val is string && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    match /users/{uid}/apiTokenList/{tokenId} {
+      allow read: if isOwner(uid);
+      allow write: if false;
     }
 
     match /users/{uid}/labels/{labelId} {

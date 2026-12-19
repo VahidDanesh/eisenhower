@@ -236,7 +236,7 @@ export function MatrixPage() {
   }
 
   function handleDelete(task: Task) {
-    deleteTask.mutate(task.id);
+    deleteTask.mutate({ taskId: task.id, goalId: task.goalId });
     toast(t('matrix.deletedToast'), {
       action: { label: t('matrix.undo'), onClick: () => restoreDeletedTask.mutate(task) },
     });
@@ -431,7 +431,9 @@ export function MatrixPage() {
           <TaskDetailsSheet
             task={detailsTask}
             onOpenChange={(open) => !open && setDetailsTask(null)}
-            onSave={(taskId, patch) => updateTask.mutate({ taskId, patch })}
+            onSave={(taskId, patch) =>
+              updateTask.mutate({ taskId, patch, prevGoalId: detailsTask.goalId })
+            }
           />
         ) : null}
         {paletteOpen ? (

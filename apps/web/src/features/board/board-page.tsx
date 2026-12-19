@@ -1,4 +1,5 @@
 import type { Task } from '@app/shared';
+import { limit, orderBy, query, where } from 'firebase/firestore';
 import { ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,13 +14,16 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useAuth } from '@/features/auth/auth-context';
 import { Gate } from '@/features/billing/gate';
 import { QUADRANTS } from '@/features/matrix/quadrants';
 import { formatPlainDate, isOverdue } from '@/features/tasks/dates';
+import { parseTaskDoc, tasksCollection } from '@/features/tasks/tasks-query';
 import { LabelBadges } from '@/features/tasks/taxonomy-pickers';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useLabels, useStatuses } from '@/features/tasks/use-taxonomy';
 import { useTasks } from '@/features/tasks/use-tasks';
+import { useFirestoreCollection } from '@/lib/firestore-query';
 import { cn } from '@/lib/utils';
 import { computeBoardMove, groupTasksByStatus, INBOX_COLUMN_ID } from './board-dnd';
 
@@ -34,13 +38,37 @@ const QUADRANT_COLOR = new Map(QUADRANTS.map((q) => [q.id, q.headerBgClass]));
 
 export function BoardPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const { tasks } = useTasks();
   const { labels } = useLabels();
   const { statuses, seedDefaultStatuses, moveStatus } = useStatuses();
   const { updateTask, completeTask } = useTaskMutations();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const { items: completed } = useFirestoreCollection<Task>(
+    ['tasks', user?.uid ?? '__signed_out__', 'boardCompleted'],
+    (db, uid) =>
+      query(
+        tasksCollection(db, uid),
+        where('completedAt', '!=', null),
+        orderBy('completedAt', 'desc'),
+        limit(20),
+      ),
+    parseTaskDoc,
+  );
 
-  const grouped = useMemo(() => groupTasksByStatus(tasks, statuses), [tasks, statuses]);
+  const doneStatusId = useMemo(
+    () => statuses.find((s) => s.kind === 'done')?.id ?? null,
+    [statuses],
+  );
+  const allTasks = useMemo(() => {
+    const seen = new Set(tasks.map((task) => task.id));
+    const extras = completed
+      .filter((task) => !seen.has(task.id))
+      .map((task) => (doneStatusId ? { ...task, statusId: doneStatusId } : task));
+    return [...tasks, ...extras];
+  }, [tasks, completed, doneStatusId]);
+
+  const grouped = useMemo(() => groupTasksByStatus(allTasks, statuses), [allTasks, statuses]);
   const columns = useMemo(
     () => [
       { id: INBOX_COLUMN_ID, name: t('board.inboxColumn'), color: '#64748b', isInbox: true },
@@ -59,14 +87,14 @@ export function BoardPage() {
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over) return;
-    const move = computeBoardMove(tasks, statuses, String(active.id), String(over.id));
+    const move = computeBoardMove(allTasks, statuses, String(active.id), String(over.id));
     if (!move) return;
     updateTask.mutate({
       taskId: move.taskId,
       patch: { statusId: move.statusId, boardRank: move.boardRank },
     });
     if (move.shouldComplete !== null) {
-      const task = tasks.find((item) => item.id === move.taskId);
+      const task = allTasks.find((item) => item.id === move.taskId);
       completeTask.mutate({
         taskId: move.taskId,
         completed: move.shouldComplete,

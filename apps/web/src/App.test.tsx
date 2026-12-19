@@ -29,6 +29,23 @@ vi.mock('./features/tasks/use-completed-tasks', () => ({
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 vi.mock('use-sound', () => ({ default: () => [vi.fn(), {}] }));
 
+vi.mock('./features/billing/use-entitlements', () => ({
+  useEntitlements: () => ({ plan: 'free', isLoading: false }),
+  useEntitlement: () => false,
+}));
+
+vi.mock('./features/tasks/use-taxonomy', () => ({
+  useLabels: () => ({ labels: [], addLabel: vi.fn(), updateLabel: vi.fn(), deleteLabel: vi.fn() }),
+  useStatuses: () => ({
+    statuses: [],
+    seedDefaultStatuses: vi.fn(),
+    addStatus: vi.fn(),
+    updateStatus: vi.fn(),
+    moveStatus: vi.fn(),
+    deleteStatus: vi.fn(),
+  }),
+}));
+
 vi.mock('./features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
     createTask: { mutate: vi.fn(), mutateAsync: vi.fn() },

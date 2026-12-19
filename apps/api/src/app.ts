@@ -1,0 +1,222 @@
+import { createTaskInputSchema, quadrantIdSchema, updateTaskInputSchema } from '@app/shared';
+import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { Scalar } from '@scalar/hono-api-reference';
+import type { MiddlewareHandler } from 'hono';
+import { cors } from 'hono/cors';
+import { createUserMcpHandler } from './mcp';
+import {
+  completeTask,
+  createTask,
+  deleteTask,
+  listGoals,
+  listLabels,
+  listTasks,
+  updateTask,
+} from './service';
+import {
+  createApiTokenRecord,
+  listApiTokens,
+  revokeApiToken,
+  verifyBearerApiToken,
+  verifyFirebaseIdToken,
+} from './tokens';
+
+type Env = { Variables: { uid: string } };
+const errorSchema = z.object({ error: z.string() });
+const taskIdParam = z.object({ id: z.string().min(1) });
+const anyObj = z.record(z.string(), z.unknown());
+
+export const app = new OpenAPIHono<Env>();
+
+app.use(
+  '*',
+  cors({
+    origin: process.env.ALLOWED_ORIGIN || '*',
+    allowHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'],
+    allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  }),
+);
+
+// Bearer API token auth + President plan guard shared by REST and MCP routes.
+const requireApiToken: MiddlewareHandler<Env> = async (c, next) => {
+  const auth = await verifyBearerApiToken(c.req.header('Authorization'));
+  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  c.set('uid', auth.uid);
+  await next();
+};
+
+app.use('/v1/tasks', requireApiToken);
+app.use('/v1/tasks/*', requireApiToken);
+app.use('/v1/goals', requireApiToken);
+app.use('/v1/labels', requireApiToken);
+app.use('/mcp', requireApiToken);
+
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/v1/health',
+    responses: {
+      200: {
+        description: 'OK',
+        content: { 'application/json': { schema: z.object({ ok: z.boolean() }) } },
+      },
+    },
+  }),
+  (c) => c.json({ ok: true }, 200),
+);
+
+// Token management (Firebase ID token auth, President plan required)
+app.post('/v1/tokens', async (c) => {
+  const auth = await verifyFirebaseIdToken(c.req.header('Authorization'));
+  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  const body = z.object({ name: z.string().trim().min(1).max(60) }).safeParse(await c.req.json());
+  if (!body.success) return c.json({ error: 'Invalid token name' }, 400);
+  return c.json(await createApiTokenRecord(auth.uid, body.data.name), 201);
+});
+
+app.get('/v1/tokens', async (c) => {
+  const auth = await verifyFirebaseIdToken(c.req.header('Authorization'));
+  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  return c.json(await listApiTokens(auth.uid));
+});
+
+app.delete('/v1/tokens/:id', async (c) => {
+  const auth = await verifyFirebaseIdToken(c.req.header('Authorization'));
+  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  const revoked = await revokeApiToken(auth.uid, c.req.param('id'));
+  return revoked ? c.json({ ok: true }) : c.json({ error: 'Token not found' }, 404);
+});
+
+// REST API routes (OpenAPI documented)
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/v1/tasks',
+    request: {
+      query: z.object({ quadrant: z.union([quadrantIdSchema, z.literal('inbox')]).optional() }),
+    },
+    responses: {
+      200: {
+        description: 'Open tasks',
+        content: { 'application/json': { schema: z.array(anyObj) } },
+      },
+    },
+  }),
+  async (c) => c.json(await listTasks(c.get('uid'), c.req.valid('query').quadrant), 200),
+);
+
+app.openapi(
+  createRoute({
+    method: 'post',
+    path: '/v1/tasks',
+    request: { body: { content: { 'application/json': { schema: createTaskInputSchema } } } },
+    responses: {
+      201: { description: 'Created task', content: { 'application/json': { schema: anyObj } } },
+    },
+  }),
+  async (c) =>
+    c.json(
+      await createTask(
+        c.get('uid'),
+        c.req.valid('json'),
+        c.req.header('Idempotency-Key') || undefined,
+      ),
+      201,
+    ),
+);
+
+app.openapi(
+  createRoute({
+    method: 'patch',
+    path: '/v1/tasks/{id}',
+    request: {
+      params: taskIdParam,
+      body: { content: { 'application/json': { schema: updateTaskInputSchema } } },
+    },
+    responses: {
+      200: { description: 'Updated task', content: { 'application/json': { schema: anyObj } } },
+      404: { description: 'Not found', content: { 'application/json': { schema: errorSchema } } },
+    },
+  }),
+  async (c) => {
+    const updated = await updateTask(c.get('uid'), c.req.valid('param').id, c.req.valid('json'));
+    return updated ? c.json(updated, 200) : c.json({ error: 'Task not found' }, 404);
+  },
+);
+
+app.openapi(
+  createRoute({
+    method: 'delete',
+    path: '/v1/tasks/{id}',
+    request: { params: taskIdParam },
+    responses: {
+      200: {
+        description: 'Deleted',
+        content: { 'application/json': { schema: z.object({ ok: z.boolean() }) } },
+      },
+      404: { description: 'Not found', content: { 'application/json': { schema: errorSchema } } },
+    },
+  }),
+  async (c) => {
+    const ok = await deleteTask(c.get('uid'), c.req.valid('param').id);
+    return ok ? c.json({ ok: true }, 200) : c.json({ error: 'Task not found' }, 404);
+  },
+);
+
+app.openapi(
+  createRoute({
+    method: 'post',
+    path: '/v1/tasks/{id}/complete',
+    request: {
+      params: taskIdParam,
+      body: {
+        content: {
+          'application/json': { schema: z.object({ completed: z.boolean().default(true) }) },
+        },
+      },
+    },
+    responses: {
+      200: { description: 'Updated task', content: { 'application/json': { schema: anyObj } } },
+      404: { description: 'Not found', content: { 'application/json': { schema: errorSchema } } },
+    },
+  }),
+  async (c) => {
+    const updated = await completeTask(
+      c.get('uid'),
+      c.req.valid('param').id,
+      c.req.valid('json').completed,
+    );
+    return updated ? c.json(updated, 200) : c.json({ error: 'Task not found' }, 404);
+  },
+);
+
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/v1/goals',
+    request: { query: z.object({ quarter: z.string().optional() }) },
+    responses: {
+      200: { description: 'Goals', content: { 'application/json': { schema: z.array(anyObj) } } },
+    },
+  }),
+  async (c) => c.json(await listGoals(c.get('uid'), c.req.valid('query').quarter), 200),
+);
+
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/v1/labels',
+    responses: {
+      200: { description: 'Labels', content: { 'application/json': { schema: z.array(anyObj) } } },
+    },
+  }),
+  async (c) => c.json(await listLabels(c.get('uid')), 200),
+);
+
+app.all('/mcp', async (c) => createUserMcpHandler(c.get('uid'))(c.req.raw));
+
+app.doc('/openapi.json', {
+  openapi: '3.1.0',
+  info: { title: 'Waymark API', version: '1.0.0' },
+});
+app.get('/docs', Scalar({ url: '/openapi.json' }));

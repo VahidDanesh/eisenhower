@@ -23,6 +23,18 @@ import { useAuth } from '@/features/auth/auth-context';
 import { getFirebaseServices } from '@/lib/firebase';
 import { buildTaskCreateDoc, buildTaskUpdateDoc, taskDocRef, tasksCollection } from './tasks-query';
 import { completedCountQueryKey } from './use-completed-tasks';
+import { goalTotalCountKey } from '@/features/goals/use-goals';
+
+export function bumpGoalTotal(
+  queryClient: ReturnType<typeof useQueryClient>,
+  uid: string,
+  goalId: string,
+  delta: number,
+) {
+  queryClient.setQueryData<number | null>(goalTotalCountKey(uid, goalId), (prev) =>
+    Math.max(0, (typeof prev === 'number' ? prev : 0) + delta),
+  );
+}
 
 export function useTaskMutations() {
   const { user } = useAuth();
@@ -47,7 +59,7 @@ export function useTaskMutations() {
         { merge: true },
       ).catch(() => {});
       if (input.goalId) {
-        void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
+        bumpGoalTotal(queryClient, uid, input.goalId, 1);
       }
       return ref.id;
     },
@@ -77,13 +89,25 @@ export function useTaskMutations() {
   });
 
   const updateTask = useMutation({
-    mutationFn: async ({ taskId, patch }: { taskId: string; patch: UpdateTaskInput }) => {
+    mutationFn: async ({
+      taskId,
+      patch,
+      prevGoalId,
+    }: {
+      taskId: string;
+      patch: UpdateTaskInput;
+      prevGoalId?: string | null;
+    }) => {
       const { uid, db } = ctx();
       void updateDoc(taskDocRef(db, uid, taskId), buildTaskUpdateDoc(patch)).catch(
         onErr('matrix.renameError'),
       );
-      if ('goalId' in patch) {
-        void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
+      if ('goalId' in patch && patch.goalId !== prevGoalId) {
+        if (prevGoalId) bumpGoalTotal(queryClient, uid, prevGoalId, -1);
+        if (patch.goalId) bumpGoalTotal(queryClient, uid, patch.goalId, 1);
+        if (prevGoalId === undefined) {
+          void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
+        }
       }
     },
   });
@@ -131,10 +155,16 @@ export function useTaskMutations() {
   });
 
   const deleteTask = useMutation({
-    mutationFn: async (taskId: string) => {
+    mutationFn: async (arg: string | { taskId: string; goalId?: string | null }) => {
       const { uid, db } = ctx();
+      const taskId = typeof arg === 'string' ? arg : arg.taskId;
+      const goalId = typeof arg === 'string' ? undefined : arg.goalId;
       void deleteDoc(taskDocRef(db, uid, taskId)).catch(onErr('matrix.deleteError'));
-      void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
+      if (goalId) {
+        bumpGoalTotal(queryClient, uid, goalId, -1);
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
+      }
     },
   });
 

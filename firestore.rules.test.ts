@@ -188,8 +188,8 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
   });
 
   it('allows owner read-only on entitlements, enforces plan gating on premium fields, and denies apiTokens', async () => {
-    const aliceDb = testEnv.authenticatedContext('alice').firestore();
-    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const aliceDb = testEnv.authenticatedContext('alice', { email_verified: false }).firestore();
+    const bobDb = testEnv.authenticatedContext('bob', { email_verified: true }).firestore();
     await assertSucceeds(getDoc(doc(aliceDb, 'entitlements/alice')));
     await assertFails(getDoc(doc(bobDb, 'entitlements/alice')));
     await assertFails(setDoc(doc(aliceDb, 'entitlements/alice'), { plan: 'president' }));
@@ -390,5 +390,48 @@ describe('firestore.rules — focusSessions and stats', () => {
         kind: 'nope',
       }),
     );
+  });
+
+  it('allows verified email owner to self-switch plans and blocks guests, unverified, others, invalid plans, extras, and delete', async () => {
+    const verifiedDb = testEnv.authenticatedContext('carol', { email_verified: true }).firestore();
+    const anonDb = testEnv
+      .authenticatedContext('carol', {
+        email_verified: false,
+        firebase: { sign_in_provider: 'anonymous' },
+      })
+      .firestore();
+    const unverifiedDb = testEnv
+      .authenticatedContext('carol', { email_verified: false })
+      .firestore();
+    const otherDb = testEnv.authenticatedContext('dave', { email_verified: true }).firestore();
+    const ref = doc(verifiedDb, 'entitlements/carol');
+
+    await assertSucceeds(setDoc(ref, { plan: 'free' }));
+    await assertSucceeds(setDoc(ref, { plan: 'general' }));
+    await assertSucceeds(setDoc(ref, { plan: 'president' }));
+    await assertFails(setDoc(doc(anonDb, 'entitlements/carol'), { plan: 'president' }));
+    await assertFails(setDoc(doc(unverifiedDb, 'entitlements/carol'), { plan: 'general' }));
+    await assertFails(setDoc(doc(otherDb, 'entitlements/carol'), { plan: 'free' }));
+    await assertFails(setDoc(ref, { plan: 'ultra' }));
+    await assertFails(setDoc(ref, { plan: 'president', source: 'hack' }));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it('allows owner read-only on apiTokenList and keeps apiTokens closed to clients', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/alice/apiTokenList/tok1'), {
+        name: 'Claude Code',
+        prefix: 'wm_abcdef1',
+      });
+    });
+    await assertSucceeds(getDoc(doc(aliceDb, 'users/alice/apiTokenList/tok1')));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/apiTokenList/tok1')));
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/apiTokenList/tok2'), { name: 'Fake', prefix: 'wm_x' }),
+    );
+    await assertFails(getDoc(doc(aliceDb, 'apiTokens/deadbeef')));
+    await assertFails(setDoc(doc(aliceDb, 'apiTokens/deadbeef'), { uid: 'alice' }));
   });
 });

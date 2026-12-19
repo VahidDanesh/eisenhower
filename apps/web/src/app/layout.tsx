@@ -21,29 +21,77 @@ import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 
 const VIEW_ITEMS = [
-  { key: 'nav.board', to: '/board', icon: Columns3, feature: 'board' as const },
-  { key: 'nav.goals', to: '/goals', icon: Target, feature: 'goalsView' as const },
-  { key: 'nav.calendar', to: null, icon: Calendar, feature: 'calendarView' as const },
+  { key: 'nav.matrix', to: '/', icon: LayoutGrid, end: true },
+  { key: 'nav.board', to: '/board', icon: Columns3, feature: 'board' },
+  { key: 'nav.goals', to: '/goals', icon: Target, feature: 'goalsView' },
+  { key: 'nav.calendar', to: '/calendar', icon: Calendar, feature: 'calendarView' },
 ] as const;
 
 export function AppLayout() {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const { isFromCache, hasPendingWrites } = useTasks();
-  const hasBoard = useEntitlement('board');
-  const hasGoals = useEntitlement('goalsView');
+  const unlocked: Record<string, boolean> = {
+    board: useEntitlement('board'),
+    goalsView: useEntitlement('goalsView'),
+    calendarView: useEntitlement('calendarView'),
+  };
   const muted = useSoundMuted();
-  const isMatrixRoute = Boolean(useMatch('/'));
-  const isBoardRoute = Boolean(useMatch('/board'));
-  const isGoalsRoute = Boolean(useMatch('/goals'));
-  const showMobileSwitcher = isMatrixRoute || isBoardRoute || isGoalsRoute;
+  const isMatrix = Boolean(useMatch('/'));
+  const isBoard = Boolean(useMatch('/board'));
+  const isGoals = Boolean(useMatch('/goals'));
+  const isCalendar = Boolean(useMatch('/calendar'));
   const signedIn = !loading && Boolean(user);
 
-  const unlocked: Record<string, boolean> = {
-    board: hasBoard,
-    goalsView: hasGoals,
-    calendarView: false,
-  };
+  const renderLinks = (iconOnly: boolean) =>
+    VIEW_ITEMS.map((item) => {
+      const Icon = item.icon;
+      const isAllowed = !('feature' in item) || unlocked[item.feature];
+      const base = iconOnly
+        ? 'inline-flex size-7 items-center justify-center rounded-md'
+        : 'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium';
+      if (!isAllowed) {
+        return (
+          <span
+            key={item.key}
+            aria-disabled="true"
+            aria-label={iconOnly ? t(item.key) : undefined}
+            title={iconOnly ? t(item.key) : undefined}
+            className={cn(base, 'text-muted-foreground/55 relative cursor-not-allowed')}
+          >
+            {iconOnly ? <Icon aria-hidden="true" className="size-3.5" /> : t(item.key)}
+            <Lock
+              aria-hidden="true"
+              className={
+                iconOnly ? 'bg-card absolute right-0.5 bottom-0.5 size-2 rounded-full' : 'size-2.5'
+              }
+            />
+          </span>
+        );
+      }
+      return (
+        <NavLink
+          key={item.key}
+          to={item.to}
+          end={'end' in item}
+          aria-label={iconOnly ? t(item.key) : undefined}
+          title={iconOnly ? t(item.key) : undefined}
+          className={({ isActive }) =>
+            cn(
+              base,
+              'focus-visible:ring-ring transition-colors outline-none focus-visible:ring-2',
+              (item.to === '/' ? isMatrix : isActive)
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )
+          }
+        >
+          {iconOnly ? <Icon aria-hidden="true" className="size-3.5" /> : t(item.key)}
+        </NavLink>
+      );
+    });
+
+  const fullHeightRoute = isMatrix || isBoard || isCalendar;
 
   return (
     <div className="bg-background text-foreground flex min-h-svh flex-col">
@@ -62,84 +110,34 @@ export function AppLayout() {
           >
             <WaymarkLogo />
           </Link>
-
           <nav
             aria-label={t('nav.viewsLabel')}
             className="hidden items-center gap-0.5 rounded-lg border p-0.5 md:flex"
           >
-            {signedIn ? (
-              <>
-                <NavLink
-                  to="/"
-                  end
-                  className={cn(
-                    'focus-visible:ring-ring rounded-md px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2',
-                    isMatrixRoute
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {t('nav.matrix')}
-                </NavLink>
-                {VIEW_ITEMS.map(({ key, to, feature }) =>
-                  to && unlocked[feature] ? (
-                    <NavLink
-                      key={key}
-                      to={to}
-                      className={({ isActive }) =>
-                        cn(
-                          'focus-visible:ring-ring rounded-md px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2',
-                          isActive
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:text-foreground',
-                        )
-                      }
-                    >
-                      {t(key)}
-                    </NavLink>
-                  ) : (
-                    <span
-                      key={key}
-                      aria-disabled="true"
-                      className="text-muted-foreground/60 inline-flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium"
-                    >
-                      {t(key)}
-                      <Lock aria-hidden="true" className="size-2.5" />
-                    </span>
-                  ),
-                )}
-              </>
-            ) : null}
+            {signedIn ? renderLinks(false) : null}
           </nav>
-
           <div className="flex items-center justify-self-end gap-1">
-            {signedIn && isFromCache ? (
+            {signedIn && (isFromCache || hasPendingWrites) ? (
               <span
                 role="status"
-                aria-label={t('matrix.syncOffline')}
-                title={t('matrix.syncOffline')}
+                aria-label={t(isFromCache ? 'matrix.syncOffline' : 'matrix.syncPending')}
+                title={t(isFromCache ? 'matrix.syncOffline' : 'matrix.syncPending')}
                 className="text-muted-foreground inline-flex size-8 items-center justify-center rounded-md"
               >
-                <CloudOff aria-hidden="true" className="size-4" />
-              </span>
-            ) : signedIn && hasPendingWrites ? (
-              <span
-                role="status"
-                aria-label={t('matrix.syncPending')}
-                title={t('matrix.syncPending')}
-                className="text-muted-foreground inline-flex size-8 items-center justify-center rounded-md"
-              >
-                <RefreshCw aria-hidden="true" className="size-3.5 animate-spin" />
+                {isFromCache ? (
+                  <CloudOff aria-hidden="true" className="size-4" />
+                ) : (
+                  <RefreshCw aria-hidden="true" className="size-3.5 animate-spin" />
+                )}
               </span>
             ) : null}
-
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
               onClick={toggleSoundMuted}
-              aria-label={muted ? t('matrix.unmuteSounds') : t('matrix.muteSounds')}
-              title={muted ? t('matrix.unmuteSounds') : t('matrix.muteSounds')}
+              aria-label={t(muted ? 'matrix.unmuteSounds' : 'matrix.muteSounds')}
+              title={t(muted ? 'matrix.unmuteSounds' : 'matrix.muteSounds')}
               aria-pressed={muted}
             >
               {muted ? (
@@ -148,7 +146,6 @@ export function AppLayout() {
                 <Volume2 aria-hidden="true" className="size-4" />
               )}
             </Button>
-
             {signedIn ? (
               <AccountMenu />
             ) : (
@@ -165,61 +162,12 @@ export function AppLayout() {
         </div>
       </header>
 
-      {signedIn && showMobileSwitcher ? (
+      {signedIn && (fullHeightRoute || isGoals) ? (
         <nav
           aria-label={t('nav.viewsLabel')}
           className="border-border bg-card flex h-9 shrink-0 items-center justify-center border-b md:hidden"
         >
-          <div className="flex items-center gap-1 rounded-lg border p-0.5">
-            <NavLink
-              to="/"
-              end
-              aria-label={t('nav.matrix')}
-              title={t('nav.matrix')}
-              className={cn(
-                'focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2',
-                isMatrixRoute
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <LayoutGrid aria-hidden="true" className="size-3.5" />
-            </NavLink>
-            {VIEW_ITEMS.map(({ key, to, icon: Icon, feature }) =>
-              to && unlocked[feature] ? (
-                <NavLink
-                  key={key}
-                  to={to}
-                  aria-label={t(key)}
-                  title={t(key)}
-                  className={({ isActive }) =>
-                    cn(
-                      'focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2',
-                      isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )
-                  }
-                >
-                  <Icon aria-hidden="true" className="size-3.5" />
-                </NavLink>
-              ) : (
-                <span
-                  key={key}
-                  aria-disabled="true"
-                  aria-label={t(key)}
-                  title={t(key)}
-                  className="text-muted-foreground/50 relative inline-flex size-7 cursor-not-allowed items-center justify-center rounded-md"
-                >
-                  <Icon aria-hidden="true" className="size-3.5" />
-                  <Lock
-                    aria-hidden="true"
-                    className="bg-card absolute right-0.5 bottom-0.5 size-2 rounded-full"
-                  />
-                </span>
-              ),
-            )}
-          </div>
+          <div className="flex items-center gap-1 rounded-lg border p-0.5">{renderLinks(true)}</div>
         </nav>
       ) : null}
 
@@ -228,7 +176,7 @@ export function AppLayout() {
         tabIndex={-1}
         className={cn(
           'flex w-full flex-1 flex-col outline-none',
-          isMatrixRoute || isBoardRoute
+          fullHeightRoute
             ? signedIn
               ? 'h-[calc(100dvh-5.25rem)] overflow-hidden p-2 md:h-[calc(100dvh-3rem)] md:p-3'
               : 'p-2 md:h-[calc(100dvh-3rem)] md:overflow-hidden md:p-3'

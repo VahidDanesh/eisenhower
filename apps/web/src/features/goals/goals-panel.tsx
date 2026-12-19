@@ -8,17 +8,55 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Gate } from '@/features/billing/gate';
 import { cn } from '@/lib/utils';
-import { useGoals, useGoalTotalCount } from './use-goals';
+import { useGoals, useGoalProgressState } from './use-goals';
 
-interface GoalRowProps {
+export function GoalActionButtons({
+  goal,
+  isFirst,
+  isLast,
+  onMove,
+  onDelete,
+}: {
   goal: Goal;
-  openCount: number;
   isFirst: boolean;
   isLast: boolean;
-  onToggle: (goal: Goal) => void;
-  onRename: (goalId: string, title: string) => void;
-  onMove: (goalId: string, direction: -1 | 1) => void;
-  onDelete: (goalId: string) => void;
+  onMove: (id: string, dir: -1 | 1) => void;
+  onDelete: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        disabled={isFirst}
+        aria-label={t('goals.moveUp')}
+        onClick={() => onMove(goal.id, -1)}
+      >
+        <ArrowUp aria-hidden="true" className="size-3" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        disabled={isLast}
+        aria-label={t('goals.moveDown')}
+        onClick={() => onMove(goal.id, 1)}
+      >
+        <ArrowDown aria-hidden="true" className="size-3" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        aria-label={t('goals.deleteLabel', { title: goal.title })}
+        onClick={() => onDelete(goal.id)}
+      >
+        <Trash2 aria-hidden="true" className="size-3" />
+      </Button>
+    </>
+  );
 }
 
 function GoalRow({
@@ -30,19 +68,24 @@ function GoalRow({
   onRename,
   onMove,
   onDelete,
-}: GoalRowProps) {
+}: {
+  goal: Goal;
+  openCount: number;
+  isFirst: boolean;
+  isLast: boolean;
+  onToggle: (g: Goal) => void;
+  onRename: (id: string, t: string) => void;
+  onMove: (id: string, dir: -1 | 1) => void;
+  onDelete: (id: string) => void;
+}) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(goal.title);
-  const totalFromServer = useGoalTotalCount(goal.id);
-  const total = Math.max(openCount, totalFromServer ?? 0);
-  const done = Math.max(0, total - openCount);
-  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
-
-  function commitRename() {
+  const p = useGoalProgressState(goal.id, openCount);
+  const commit = () => {
     if (editDraft.trim()) onRename(goal.id, editDraft);
     setEditing(false);
-  }
+  };
 
   return (
     <li className="space-y-1.5 px-2.5 py-2">
@@ -55,16 +98,16 @@ function GoalRow({
         {editing ? (
           <form
             className="flex-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              commitRename();
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit();
             }}
           >
             <Input
               autoFocus
               value={editDraft}
-              onChange={(event) => setEditDraft(event.target.value)}
-              onBlur={commitRename}
+              onChange={(e) => setEditDraft(e.target.value)}
+              onBlur={commit}
               maxLength={GOAL_TITLE_MAX_LENGTH}
               className="h-7 text-xs"
             />
@@ -84,65 +127,39 @@ function GoalRow({
             {goal.title}
           </button>
         )}
-        {total > 0 ? (
+        {p.total > 0 ? (
           <Badge variant="outline" className="shrink-0 text-[10px] tabular-nums">
-            {t('goals.progress', { done, total })}
+            {t('goals.progress', { done: p.done, total: p.total })}
           </Badge>
         ) : null}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          disabled={isFirst}
-          aria-label={t('goals.moveUp')}
-          onClick={() => onMove(goal.id, -1)}
-        >
-          <ArrowUp aria-hidden="true" className="size-3" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          disabled={isLast}
-          aria-label={t('goals.moveDown')}
-          onClick={() => onMove(goal.id, 1)}
-        >
-          <ArrowDown aria-hidden="true" className="size-3" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={t('goals.deleteLabel', { title: goal.title })}
-          onClick={() => onDelete(goal.id)}
-        >
-          <Trash2 aria-hidden="true" className="size-3" />
-        </Button>
+        <GoalActionButtons
+          goal={goal}
+          isFirst={isFirst}
+          isLast={isLast}
+          onMove={onMove}
+          onDelete={onDelete}
+        />
       </div>
-      {total > 0 ? (
+      {p.total > 0 ? (
         <div className="bg-muted h-1 overflow-hidden rounded-full">
-          <div className="bg-primary h-full transition-all" style={{ width: `${percent}%` }} />
+          <div className="bg-primary h-full transition-all" style={{ width: `${p.percent}%` }} />
         </div>
       ) : null}
     </li>
   );
 }
 
-interface GoalsPanelProps {
-  tasks: Task[];
-}
-
-export function GoalsPanel({ tasks }: GoalsPanelProps) {
+export function GoalsPanel({ tasks }: { tasks: Task[] }) {
   const { t } = useTranslation();
   const { quarter, goals, addGoal, renameGoal, toggleGoal, moveGoal, deleteGoal } = useGoals();
   const [draft, setDraft] = useState('');
-
-  function handleAdd(event: FormEvent) {
-    event.preventDefault();
-    if (!draft.trim()) return;
-    addGoal(draft);
-    setDraft('');
-  }
+  const onAdd = (e: FormEvent) => {
+    e.preventDefault();
+    if (draft.trim()) {
+      addGoal(draft);
+      setDraft('');
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -152,12 +169,11 @@ export function GoalsPanel({ tasks }: GoalsPanelProps) {
           {t('goals.quarterLabel', { quarter })}
         </Badge>
       </div>
-
       <Gate feature="quarterlyGoals">
-        <form onSubmit={handleAdd} className="flex gap-2">
+        <form onSubmit={onAdd} className="flex gap-2">
           <Input
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(e) => setDraft(e.target.value)}
             placeholder={t('goals.addPlaceholder')}
             aria-label={t('goals.addPlaceholder')}
             maxLength={GOAL_TITLE_MAX_LENGTH}
@@ -172,7 +188,6 @@ export function GoalsPanel({ tasks }: GoalsPanelProps) {
             <Plus aria-hidden="true" className="size-3.5" />
           </Button>
         </form>
-
         {goals.length === 0 ? (
           <p className="text-muted-foreground py-2 text-xs">{t('goals.empty', { quarter })}</p>
         ) : (
@@ -181,7 +196,7 @@ export function GoalsPanel({ tasks }: GoalsPanelProps) {
               <GoalRow
                 key={goal.id}
                 goal={goal}
-                openCount={tasks.filter((task) => task.goalId === goal.id).length}
+                openCount={tasks.filter((tk) => tk.goalId === goal.id).length}
                 isFirst={idx === 0}
                 isLast={idx === goals.length - 1}
                 onToggle={toggleGoal}

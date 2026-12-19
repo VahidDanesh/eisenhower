@@ -53,11 +53,7 @@ export function completedTasksQuery(db: Firestore, uid: string, quadrant: Quadra
   );
 }
 
-function toDateOrNull(value: unknown): Date | null {
-  if (value instanceof Timestamp) return value.toDate();
-  if (value instanceof Date) return value;
-  return null;
-}
+import { toDateOrNull } from '@/lib/firestore-query';
 
 export function parseTaskDoc(id: string, data: DocumentData): Task | null {
   const delegatedRaw = data.delegatedTo;
