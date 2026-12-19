@@ -306,5 +306,47 @@
     "addedToQuadrant": "Added",
     "triagedToast": "Moved",
     "sendTo": "Move to {{quadrant}}"
+  },
+  "history": {
+    "title": "History",
+    "description": "Search and filter all completed tasks.",
+    "searchPlaceholder": "Search completed tasks…",
+    "quadrantFilter": "Filter by quadrant",
+    "allQuadrants": "All quadrants",
+    "labelFilter": "#label",
+    "fromDate": "From date",
+    "toDate": "To date",
+    "empty": "No completed tasks match.",
+    "loadMore": "Load more"
+  },
+  "goals": {
+    "title": "Goals",
+    "quarterLabel": "{{quarter}}",
+    "addPlaceholder": "Add a quarterly goal…",
+    "addButton": "Add goal",
+    "empty": "No goals for {{quarter}}.",
+    "progress": "{{done}}/{{total}}",
+    "completeLabel": "Complete goal: {{title}}",
+    "deleteLabel": "Delete goal: {{title}}",
+    "moveUp": "Move goal up",
+    "moveDown": "Move goal down",
+    "goalFieldLabel": "Goal",
+    "noGoal": "No goal"
+  },
+  "insights": {
+    "title": "Insights",
+    "description": "Trends from your last 30 days.",
+    "streak": "Streak",
+    "streakDays": "{{count}}d",
+    "focusMinutes": "Focus",
+    "focusValue": "{{minutes}} min",
+    "doFirstShare": "Do first share",
+    "shareValue": "{{percent}}%",
+    "completionsTrend": "Completed per day",
+    "byQuadrant": "By quadrant",
+    "createdVsCompleted": "Created vs completed",
+    "created": "Created",
+    "completed": "Completed",
+    "empty": "Complete or focus a task to populate insights."
   }
 }
