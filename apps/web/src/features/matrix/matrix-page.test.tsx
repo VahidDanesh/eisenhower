@@ -8,21 +8,23 @@ import { groupTasksByQuadrant, nextRankForQuadrant } from './quadrants';
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
 let mockTasks: Task[] = [];
+let mockIsFromCache = false;
+let mockHasPendingWrites = false;
 
 vi.mock('@/features/tasks/use-tasks', () => ({
   useTasks: () => ({
     tasks: mockTasks,
     isLoading: false,
     error: null,
-    isFromCache: false,
-    hasPendingWrites: false,
+    isFromCache: mockIsFromCache,
+    hasPendingWrites: mockHasPendingWrites,
   }),
 }));
 
 vi.mock('@/features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
-    createTask: { mutateAsync: mockCreateMutate },
-    updateTask: { mutateAsync: mockUpdateMutate },
+    createTask: { mutate: mockCreateMutate, mutateAsync: mockCreateMutate },
+    updateTask: { mutate: mockUpdateMutate, mutateAsync: mockUpdateMutate },
   }),
 }));
 
@@ -134,5 +136,34 @@ describe('MatrixPage', () => {
     fireEvent.submit(input.closest('form')!);
 
     expect(mockCreateMutate).not.toHaveBeenCalled();
+  });
+
+  it('finishes add and inline rename even when write promises never resolve', () => {
+    mockCreateMutate.mockReset().mockReturnValue(new Promise(() => {}));
+    mockUpdateMutate.mockReset().mockReturnValue(new Promise(() => {}));
+    mockTasks = [makeTask({ id: 't1', title: 'Offline task', rank: 'a0', quadrant: 'doFirst' })];
+    render(<MatrixPage />);
+
+    const addInput = screen.getByLabelText(/add a task to do first/i) as HTMLInputElement;
+    fireEvent.change(addInput, { target: { value: 'Queued offline' } });
+    fireEvent.submit(addInput.closest('form')!);
+    expect(addInput.value).toBe('');
+    expect(addInput).not.toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /edit task: offline task/i }));
+    const editInput = screen.getByLabelText(/task title/i);
+    fireEvent.change(editInput, { target: { value: 'Renamed offline' } });
+    fireEvent.submit(editInput.closest('form')!);
+    expect(screen.queryByLabelText(/task title/i)).not.toBeInTheDocument();
+  });
+
+  it('shows offline indicator from Firestore snapshot metadata', () => {
+    mockIsFromCache = true;
+    mockHasPendingWrites = true;
+    mockTasks = [];
+    render(<MatrixPage />);
+    expect(screen.getByRole('status')).toHaveTextContent(/offline/i);
+    mockIsFromCache = false;
+    mockHasPendingWrites = false;
   });
 });

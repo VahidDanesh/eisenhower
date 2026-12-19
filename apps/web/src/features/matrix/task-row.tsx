@@ -6,14 +6,13 @@ import { Input } from '@/components/ui/input';
 
 interface TaskRowProps {
   task: Task;
-  onRename: (taskId: string, title: string) => Promise<void>;
+  onRename: (taskId: string, title: string) => void | Promise<unknown>;
 }
 
 export function TaskRow({ task, onRename }: TaskRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
-  const [saving, setSaving] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelledRef = useRef(false);
@@ -38,8 +37,8 @@ export function TaskRow({ task, onRename }: TaskRowProps) {
     queueMicrotask(() => buttonRef.current?.focus());
   }
 
-  async function commitEdit() {
-    if (cancelledRef.current || saving) {
+  function commitEdit() {
+    if (cancelledRef.current) {
       return;
     }
 
@@ -50,21 +49,14 @@ export function TaskRow({ task, onRename }: TaskRowProps) {
       return;
     }
 
-    setSaving(true);
-    try {
-      await onRename(task.id, trimmed);
-      setEditing(false);
-    } catch {
-      setDraft(task.title);
-      setEditing(false);
-    } finally {
-      setSaving(false);
-    }
+    // Do not wait for server ack so offline edits close immediately.
+    void Promise.resolve(onRename(task.id, trimmed)).catch(() => {});
+    setEditing(false);
   }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    void commitEdit();
+    commitEdit();
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -82,10 +74,9 @@ export function TaskRow({ task, onRename }: TaskRowProps) {
             ref={inputRef}
             value={draft}
             maxLength={TASK_TITLE_MAX_LENGTH}
-            disabled={saving}
             aria-label={t('matrix.editInputLabel')}
             onChange={(event) => setDraft(event.target.value)}
-            onBlur={() => void commitEdit()}
+            onBlur={commitEdit}
             onKeyDown={handleKeyDown}
             className="h-8 text-sm"
           />

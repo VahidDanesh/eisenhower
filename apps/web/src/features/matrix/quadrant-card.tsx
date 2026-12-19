@@ -12,30 +12,25 @@ import { TaskRow } from './task-row';
 interface QuadrantCardProps {
   meta: QuadrantMeta;
   tasks: Task[];
-  onAdd: (quadrant: QuadrantId, title: string) => Promise<void>;
-  onRename: (taskId: string, title: string) => Promise<void>;
+  onAdd: (quadrant: QuadrantId, title: string) => void | Promise<unknown>;
+  onRename: (taskId: string, title: string) => void | Promise<unknown>;
 }
 
 export function QuadrantCard({ meta, tasks, onAdd, onRename }: QuadrantCardProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const titleText = t(meta.titleKey);
 
-  async function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const trimmed = title.trim();
-    if (!trimmed || submitting) {
+    if (!trimmed) {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      await onAdd(meta.id, trimmed);
-      setTitle('');
-    } finally {
-      setSubmitting(false);
-    }
+    // Do not wait for server ack so offline adds clear immediately.
+    void Promise.resolve(onAdd(meta.id, trimmed)).catch(() => {});
+    setTitle('');
   }
 
   return (
@@ -83,7 +78,6 @@ export function QuadrantCard({ meta, tasks, onAdd, onRename }: QuadrantCardProps
           <Input
             value={title}
             maxLength={TASK_TITLE_MAX_LENGTH}
-            disabled={submitting}
             placeholder={t('matrix.addPlaceholder')}
             aria-label={t('matrix.addLabel', { quadrant: titleText })}
             onChange={(event) => setTitle(event.target.value)}
@@ -93,7 +87,7 @@ export function QuadrantCard({ meta, tasks, onAdd, onRename }: QuadrantCardProps
             type="submit"
             size="icon"
             variant="secondary"
-            disabled={submitting || !title.trim()}
+            disabled={!title.trim()}
             aria-label={t('matrix.addButton')}
           >
             <Plus className="size-4" />

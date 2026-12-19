@@ -18,6 +18,8 @@
   "matrix": {
     "title": "Priority matrix",
     "description": "Organize open tasks across four clear quadrants.",
+    "syncOffline": "Offline — changes will sync when reconnected",
+    "syncPending": "Syncing changes…",
     "loading": "Loading your tasks…",
     "loadError": "Could not load your tasks. Check your connection and permissions.",
     "empty": "No tasks here yet. Add one below.",

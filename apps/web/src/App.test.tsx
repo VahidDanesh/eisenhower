@@ -20,8 +20,8 @@ vi.mock('./features/tasks/use-tasks', () => ({
 
 vi.mock('./features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
-    createTask: { mutateAsync: vi.fn() },
-    updateTask: { mutateAsync: vi.fn() },
+    createTask: { mutate: vi.fn(), mutateAsync: vi.fn() },
+    updateTask: { mutate: vi.fn(), mutateAsync: vi.fn() },
   }),
 }));
 
