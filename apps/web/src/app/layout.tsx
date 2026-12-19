@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   Lock,
   RefreshCw,
+  Sparkles,
   Target,
   Volume2,
   VolumeX,
@@ -22,6 +23,7 @@ import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 
 const VIEW_ITEMS = [
+  { key: 'nav.now', to: '/now', icon: Sparkles },
   { key: 'nav.matrix', to: '/', icon: LayoutGrid, end: true },
   { key: 'nav.board', to: '/board', icon: Columns3, feature: 'board' },
   { key: 'nav.goals', to: '/goals', icon: Target, feature: 'goalsView' },
@@ -38,6 +40,7 @@ export function AppLayout() {
     calendarView: useEntitlement('calendarView'),
   };
   const muted = useSoundMuted();
+  const isNow = Boolean(useMatch('/now'));
   const isMatrix = Boolean(useMatch('/'));
   const isBoard = Boolean(useMatch('/board'));
   const isGoals = Boolean(useMatch('/goals'));
@@ -163,7 +166,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      {signedIn && (fullHeightRoute || isGoals) ? (
+      {signedIn && (fullHeightRoute || isGoals || isNow) ? (
         <nav
           aria-label={t('nav.viewsLabel')}
           className="border-border bg-card flex h-9 shrink-0 items-center justify-center border-b md:hidden"

@@ -18,6 +18,7 @@ export default defineConfig({
         description: 'Organize what matters next across four clear quadrants.',
         theme_color: '#186A73',
         background_color: '#f8fafc',
+        start_url: '/now',
         display: 'standalone',
         shortcuts: [{ name: 'Capture', url: '/?capture=1' }],
         icons: [
