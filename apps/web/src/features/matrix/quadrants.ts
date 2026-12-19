@@ -7,6 +7,8 @@ export interface QuadrantMeta {
   titleKey: string;
   placeholderKey: string;
   headerBgClass: string;
+  textClass: string;
+  borderLeftClass: string;
 }
 
 export const QUADRANTS: readonly QuadrantMeta[] = [
@@ -14,25 +16,33 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     id: 'doFirst',
     titleKey: 'matrix.quadrants.doFirst.title',
     placeholderKey: 'matrix.quadrants.doFirst.placeholder',
-    headerBgClass: 'bg-quadrant-do-first text-white',
+    headerBgClass: 'bg-quadrant-do-first text-white dark:text-zinc-950',
+    textClass: 'text-quadrant-do-first',
+    borderLeftClass: 'border-l-4 border-l-quadrant-do-first md:border-l md:border-l-border',
   },
   {
     id: 'schedule',
     titleKey: 'matrix.quadrants.schedule.title',
     placeholderKey: 'matrix.quadrants.schedule.placeholder',
-    headerBgClass: 'bg-quadrant-schedule text-white',
+    headerBgClass: 'bg-quadrant-schedule text-white dark:text-zinc-950',
+    textClass: 'text-quadrant-schedule',
+    borderLeftClass: 'border-l-4 border-l-quadrant-schedule md:border-l md:border-l-border',
   },
   {
     id: 'delegate',
     titleKey: 'matrix.quadrants.delegate.title',
     placeholderKey: 'matrix.quadrants.delegate.placeholder',
-    headerBgClass: 'bg-quadrant-delegate text-white',
+    headerBgClass: 'bg-quadrant-delegate text-white dark:text-zinc-950',
+    textClass: 'text-quadrant-delegate',
+    borderLeftClass: 'border-l-4 border-l-quadrant-delegate md:border-l md:border-l-border',
   },
   {
     id: 'dontDo',
     titleKey: 'matrix.quadrants.dontDo.title',
     placeholderKey: 'matrix.quadrants.dontDo.placeholder',
-    headerBgClass: 'bg-quadrant-dont-do text-white',
+    headerBgClass: 'bg-quadrant-dont-do text-white dark:text-zinc-950',
+    textClass: 'text-quadrant-dont-do',
+    borderLeftClass: 'border-l-4 border-l-quadrant-dont-do md:border-l md:border-l-border',
   },
 ];
 
@@ -60,6 +70,6 @@ export function groupTasksByQuadrant(tasks: Task[]): GroupedTasks {
 }
 
 export function nextRankForQuadrant(tasks: Task[]): string {
-  const lastRank = tasks.length > 0 ? tasks[tasks.length - 1].rank : null;
-  return generateKeyBetween(lastRank, null);
+  const firstRank = tasks.length > 0 ? tasks[0].rank : null;
+  return generateKeyBetween(null, firstRank);
 }

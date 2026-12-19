@@ -1,6 +1,7 @@
 import { QUADRANT_IDS, TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
 import confetti from 'canvas-confetti';
-import { useMemo, useRef, useState } from 'react';
+import { Inbox } from 'lucide-react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -10,14 +11,42 @@ import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { useSoundMuted } from '@/lib/sound';
-import { CommandPalette } from './command-palette';
-import { DelegateDialog } from './delegate-dialog';
+import { cn } from '@/lib/utils';
 import { computeTaskMove } from './dnd';
 import { QuadrantCard, type MatrixKanbanItem } from './quadrant-card';
 import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrants';
-import { ScheduleDialog } from './schedule-dialog';
 import { moveSelectionIndex } from './shortcuts';
 import { ShortcutsDialog } from './shortcuts-dialog';
+
+const CommandPalette = lazy(() =>
+  import('./command-palette').then((mod) => ({ default: mod.CommandPalette })),
+);
+const DelegateDialog = lazy(() =>
+  import('./delegate-dialog').then((mod) => ({ default: mod.DelegateDialog })),
+);
+const ScheduleDialog = lazy(() =>
+  import('./schedule-dialog').then((mod) => ({ default: mod.ScheduleDialog })),
+);
+const TaskDetailsSheet = lazy(() =>
+  import('./task-details-sheet').then((mod) => ({ default: mod.TaskDetailsSheet })),
+);
+const InboxSheet = lazy(() =>
+  import('@/features/inbox/inbox-sheet').then((mod) => ({ default: mod.InboxSheet })),
+);
+
+const ACTIVE_QUADRANT_KEY = 'waymark.activeQuadrant';
+
+function loadActiveQuadrant(): QuadrantId {
+  try {
+    const saved = window.localStorage.getItem(ACTIVE_QUADRANT_KEY);
+    if (saved && (QUADRANT_IDS as readonly string[]).includes(saved)) {
+      return saved as QuadrantId;
+    }
+  } catch {
+    // Ignore storage errors (private mode / SSR)
+  }
+  return 'doFirst';
+}
 
 export function MatrixPage() {
   const { t } = useTranslation();
@@ -30,13 +59,17 @@ export function MatrixPage() {
 
   const [scheduleTask, setScheduleTask] = useState<Task | null>(null);
   const [delegateTask, setDelegateTask] = useState<Task | null>(null);
+  const [detailsTask, setDetailsTask] = useState<Task | null>(null);
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [activeQuadrant, setActiveQuadrant] = useState<QuadrantId>(loadActiveQuadrant);
   const [editTrigger, setEditTrigger] = useState<{ taskId: string; seq: number } | null>(null);
   const addInputRefs = useRef<Partial<Record<QuadrantId, HTMLInputElement | null>>>({});
 
   const grouped = useMemo(() => groupTasksByQuadrant(tasks), [tasks]);
+  const inboxCount = useMemo(() => tasks.filter((task) => task.quadrant === null).length, [tasks]);
   const orderedTasks = useMemo(() => QUADRANTS.flatMap((meta) => grouped[meta.id]), [grouped]);
   const orderedIds = useMemo(() => orderedTasks.map((task) => task.id), [orderedTasks]);
   const selectedTask = useMemo(
@@ -60,10 +93,13 @@ export function MatrixPage() {
     [orderedTasks],
   );
 
-  const overlayOpen = Boolean(scheduleTask || delegateTask || shortcutsOpen || paletteOpen);
+  const overlayOpen = Boolean(
+    scheduleTask || delegateTask || detailsTask || inboxOpen || shortcutsOpen || paletteOpen,
+  );
   const hotkeyOpts = { enabled: !overlayOpen, preventDefault: true };
 
   useHotkeys('mod+k', () => setPaletteOpen((prev) => !prev), { preventDefault: true });
+  useHotkeys('i', () => setInboxOpen(true), hotkeyOpts);
   useHotkeys('shift+/', () => setShortcutsOpen(true), { preventDefault: true });
   useHotkeys(
     'n',
@@ -93,11 +129,7 @@ export function MatrixPage() {
       const idx = Number(event.key) - 1;
       const target = QUADRANT_IDS[idx];
       if (!target || selectedTask.quadrant === target) return;
-      moveTask.mutate({
-        taskId: selectedTask.id,
-        quadrant: target,
-        rank: nextRankForQuadrant(grouped[target]),
-      });
+      handleMoveTo(selectedTask, target);
     },
     hotkeyOpts,
     [selectedTask, grouped],
@@ -126,6 +158,24 @@ export function MatrixPage() {
   useHotkeys('delete, backspace', () => selectedTask && handleDelete(selectedTask), hotkeyOpts, [
     selectedTask,
   ]);
+
+  function selectActiveQuadrant(quadrant: QuadrantId) {
+    setActiveQuadrant(quadrant);
+    try {
+      window.localStorage.setItem(ACTIVE_QUADRANT_KEY, quadrant);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleMoveTo(task: Task, target: QuadrantId) {
+    if (task.quadrant === target) return;
+    moveTask.mutate({
+      taskId: task.id,
+      quadrant: target,
+      rank: nextRankForQuadrant(grouped[target]),
+    });
+  }
 
   function handleAdd(quadrant: QuadrantId, title: string) {
     if (title.length > TASK_TITLE_MAX_LENGTH) {
@@ -207,7 +257,7 @@ export function MatrixPage() {
   return (
     <section
       aria-label={t('matrix.title')}
-      className="flex flex-1 flex-col gap-2 md:min-h-0 md:overflow-hidden"
+      className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden"
     >
       {error ? (
         <p
@@ -222,13 +272,14 @@ export function MatrixPage() {
         columns={columns}
         data={kanbanData}
         onDragEnd={handleDragEnd}
-        className="grid-flow-row grid-cols-1 gap-2 md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-2 md:gap-3"
+        className="min-h-0 flex-1 grid-flow-row grid-cols-1 grid-rows-1 gap-2 md:grid-cols-2 md:grid-rows-2 md:gap-3"
       >
         {(col) => (
           <QuadrantCard
             key={col.id}
             meta={col.meta}
             tasks={grouped[col.id]}
+            className={activeQuadrant === col.id ? 'flex' : 'hidden md:flex'}
             selectedTaskId={selectedTaskId}
             editTrigger={editTrigger}
             addInputRef={(el) => {
@@ -240,25 +291,105 @@ export function MatrixPage() {
             onComplete={handleComplete}
             onSchedule={setScheduleTask}
             onDelegate={setDelegateTask}
+            onDetails={setDetailsTask}
+            onMoveTo={handleMoveTo}
             onDelete={handleDelete}
             onRestore={handleRestore}
           />
         )}
       </KanbanProvider>
 
-      <ScheduleDialog task={scheduleTask} onOpenChange={(open) => !open && setScheduleTask(null)} />
-      <DelegateDialog
-        task={delegateTask}
-        onOpenChange={(open) => !open && setDelegateTask(null)}
-        onDelegate={handleDelegateConfirm}
-      />
+      <div
+        role="group"
+        aria-label={t('matrix.switcherLabel')}
+        className="bg-card border-border grid h-[130px] shrink-0 grid-cols-2 gap-1.5 rounded-xl border p-1.5 shadow-sm md:hidden"
+      >
+        {QUADRANTS.map((meta) => {
+          const isActive = activeQuadrant === meta.id;
+          return (
+            <button
+              key={meta.id}
+              type="button"
+              aria-pressed={isActive}
+              data-quadrant={meta.id}
+              onClick={() => selectActiveQuadrant(meta.id)}
+              className={cn(
+                'focus-visible:ring-ring flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase transition-colors outline-none focus-visible:ring-2',
+                isActive
+                  ? cn('border-border bg-white border dark:bg-card', meta.textClass)
+                  : meta.headerBgClass,
+              )}
+            >
+              <span className="truncate">{t(meta.titleKey)}</span>
+              <span
+                className={cn(
+                  'rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums',
+                  isActive
+                    ? 'bg-muted text-foreground'
+                    : 'bg-white/20 text-white dark:bg-black/15 dark:text-zinc-950',
+                )}
+              >
+                {t('matrix.taskCount', { count: grouped[meta.id].length })}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setInboxOpen(true)}
+        aria-label={t('inbox.openTab', { count: inboxCount })}
+        title={t('inbox.title')}
+        className="bg-card border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring fixed top-1/2 left-0 z-30 flex -translate-y-1/2 flex-col items-center gap-1 rounded-r-md border border-l-0 px-1 py-2.5 shadow-sm transition-colors outline-none focus-visible:ring-2"
+      >
+        <Inbox aria-hidden="true" className="size-3.5" />
+        {inboxCount > 0 ? (
+          <span className="bg-primary text-primary-foreground rounded-full px-1 text-[10px] font-medium tabular-nums">
+            {inboxCount}
+          </span>
+        ) : null}
+      </button>
+
+      <Suspense fallback={null}>
+        {inboxOpen ? (
+          <InboxSheet
+            open={inboxOpen}
+            onOpenChange={setInboxOpen}
+            tasks={tasks}
+            grouped={grouped}
+          />
+        ) : null}
+        {scheduleTask ? (
+          <ScheduleDialog
+            task={scheduleTask}
+            onOpenChange={(open) => !open && setScheduleTask(null)}
+          />
+        ) : null}
+        {delegateTask ? (
+          <DelegateDialog
+            task={delegateTask}
+            onOpenChange={(open) => !open && setDelegateTask(null)}
+            onDelegate={handleDelegateConfirm}
+          />
+        ) : null}
+        {detailsTask ? (
+          <TaskDetailsSheet
+            task={detailsTask}
+            onOpenChange={(open) => !open && setDetailsTask(null)}
+            onSave={(taskId, patch) => updateTask.mutate({ taskId, patch })}
+          />
+        ) : null}
+        {paletteOpen ? (
+          <CommandPalette
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            tasks={orderedTasks}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+          />
+        ) : null}
+      </Suspense>
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        tasks={orderedTasks}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-      />
     </section>
   );
 }

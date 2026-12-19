@@ -1,31 +1,35 @@
-import { CloudOff, Lock, Menu, RefreshCw, Volume2, VolumeX } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Calendar,
+  CloudOff,
+  Columns3,
+  LayoutGrid,
+  Lock,
+  RefreshCw,
+  Target,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useMatch } from 'react-router';
 import { WaymarkLogo } from '@/components/waymark-logo';
 import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
 import { AccountMenu } from '@/features/auth/account-menu';
 import { useAuth } from '@/features/auth/auth-context';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 
-const LOCKED_VIEWS = ['nav.board', 'nav.goals', 'nav.calendar'] as const;
+const LOCKED_VIEWS = [
+  { key: 'nav.board', icon: Columns3 },
+  { key: 'nav.goals', icon: Target },
+  { key: 'nav.calendar', icon: Calendar },
+] as const;
 
 export function AppLayout() {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const { isFromCache, hasPendingWrites } = useTasks();
   const muted = useSoundMuted();
-  const [menuOpen, setMenuOpen] = useState(false);
   const isMatrixRoute = Boolean(useMatch('/'));
   const signedIn = !loading && Boolean(user);
 
@@ -67,7 +71,7 @@ export function AppLayout() {
                 >
                   {t('nav.matrix')}
                 </NavLink>
-                {LOCKED_VIEWS.map((key) => (
+                {LOCKED_VIEWS.map(({ key }) => (
                   <span
                     key={key}
                     aria-disabled="true"
@@ -119,11 +123,9 @@ export function AppLayout() {
             </Button>
 
             {signedIn ? (
-              <div className="hidden md:flex">
-                <AccountMenu />
-              </div>
+              <AccountMenu />
             ) : (
-              <div className="hidden items-center gap-1 md:flex">
+              <div className="flex items-center gap-1">
                 <Button asChild variant="ghost" size="sm">
                   <Link to="/sign-in">{t('nav.signIn')}</Link>
                 </Button>
@@ -132,73 +134,50 @@ export function AppLayout() {
                 </Button>
               </div>
             )}
-
-            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="md:hidden"
-                  aria-label={t('nav.openMenu')}
-                >
-                  <Menu className="size-4" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-72">
-                <SheetHeader>
-                  <SheetTitle>{t('nav.menuTitle')}</SheetTitle>
-                  <SheetDescription>{t('nav.menuDescription')}</SheetDescription>
-                </SheetHeader>
-                <nav aria-label={t('nav.primaryLabel')} className="mt-4 flex flex-col gap-2 px-4">
-                  {signedIn ? (
-                    <>
-                      <NavLink
-                        to="/"
-                        end
-                        onClick={() => setMenuOpen(false)}
-                        className="bg-accent text-accent-foreground rounded-md px-3 py-2 text-sm font-medium"
-                      >
-                        {t('nav.matrix')}
-                      </NavLink>
-                      {LOCKED_VIEWS.map((key) => (
-                        <span
-                          key={key}
-                          aria-disabled="true"
-                          className="text-muted-foreground/60 inline-flex items-center justify-between rounded-md px-3 py-2 text-sm"
-                        >
-                          {t(key)}
-                          <Lock aria-hidden="true" className="size-3.5" />
-                        </span>
-                      ))}
-                      <div className="pt-2">
-                        <AccountMenu onNavigate={() => setMenuOpen(false)} />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        to="/sign-in"
-                        onClick={() => setMenuOpen(false)}
-                        className="hover:bg-muted rounded-md px-3 py-2 text-sm font-medium"
-                      >
-                        {t('nav.signIn')}
-                      </Link>
-                      <Link
-                        to="/sign-up"
-                        onClick={() => setMenuOpen(false)}
-                        className="hover:bg-muted rounded-md px-3 py-2 text-sm font-medium"
-                      >
-                        {t('nav.signUp')}
-                      </Link>
-                    </>
-                  )}
-                </nav>
-              </SheetContent>
-            </Sheet>
           </div>
         </div>
       </header>
+
+      {signedIn && isMatrixRoute ? (
+        <nav
+          aria-label={t('nav.viewsLabel')}
+          className="border-border bg-card flex h-9 shrink-0 items-center justify-center border-b md:hidden"
+        >
+          <div className="flex items-center gap-1 rounded-lg border p-0.5">
+            <NavLink
+              to="/"
+              end
+              aria-label={t('nav.matrix')}
+              title={t('nav.matrix')}
+              className={({ isActive }) =>
+                cn(
+                  'focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2',
+                  isActive
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
+                )
+              }
+            >
+              <LayoutGrid aria-hidden="true" className="size-3.5" />
+            </NavLink>
+            {LOCKED_VIEWS.map(({ key, icon: Icon }) => (
+              <span
+                key={key}
+                aria-disabled="true"
+                aria-label={t(key)}
+                title={t(key)}
+                className="text-muted-foreground/50 relative inline-flex size-7 cursor-not-allowed items-center justify-center rounded-md"
+              >
+                <Icon aria-hidden="true" className="size-3.5" />
+                <Lock
+                  aria-hidden="true"
+                  className="bg-card absolute right-0.5 bottom-0.5 size-2 rounded-full"
+                />
+              </span>
+            ))}
+          </div>
+        </nav>
+      ) : null}
 
       <main
         id="main-content"
@@ -206,7 +185,9 @@ export function AppLayout() {
         className={cn(
           'flex w-full flex-1 flex-col outline-none',
           isMatrixRoute
-            ? 'p-2 md:h-[calc(100dvh-3rem)] md:overflow-hidden md:p-3'
+            ? signedIn
+              ? 'h-[calc(100dvh-5.25rem)] overflow-hidden p-2 md:h-[calc(100dvh-3rem)] md:p-3'
+              : 'p-2 md:h-[calc(100dvh-3rem)] md:overflow-hidden md:p-3'
             : 'mx-auto max-w-6xl px-4 py-8 sm:px-6',
         )}
       >

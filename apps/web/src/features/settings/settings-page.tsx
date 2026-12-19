@@ -1,18 +1,40 @@
-import { ArrowLeft, Download, Trash2, Upload } from 'lucide-react';
+import { doc, setDoc } from 'firebase/firestore';
+import { ArrowLeft, Download, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
+import { useTheme, type Theme } from '@/components/theme-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/auth-context';
+import { Gate, UpgradeTeaser } from '@/features/billing/gate';
+import { useEntitlements } from '@/features/billing/use-entitlements';
+import { getFirebaseServices } from '@/lib/firebase';
 import { exportUserData, importUserData } from './backup';
+
+const THEME_OPTIONS: Array<{ value: Theme; labelKey: string; icon: typeof Sun }> = [
+  { value: 'light', labelKey: 'settings.themeLight', icon: Sun },
+  { value: 'dark', labelKey: 'settings.themeDark', icon: Moon },
+  { value: 'system', labelKey: 'settings.themeSystem', icon: Monitor },
+];
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const { plan } = useEntitlements();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+
+  function handleThemeChange(next: Theme) {
+    setTheme(next);
+    if (!user) return;
+    const { db } = getFirebaseServices();
+    setDoc(doc(db, 'users', user.uid), { settings: { theme: next } }, { merge: true }).catch(() => {
+      toast.error(t('settings.themeSaveError'));
+    });
+  }
 
   async function handleExport() {
     if (!user) return;
@@ -58,6 +80,33 @@ export function SettingsPage() {
       </div>
 
       <h1 className="text-xl font-semibold tracking-tight">{t('settings.title')}</h1>
+
+      {plan === 'free' ? <UpgradeTeaser feature="taskDetails" /> : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('settings.appearanceHeading')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Gate feature="darkMode">
+            <div role="group" aria-label={t('settings.appearanceHeading')} className="flex gap-2">
+              {THEME_OPTIONS.map(({ value, labelKey, icon: Icon }) => (
+                <Button
+                  key={value}
+                  type="button"
+                  size="sm"
+                  variant={theme === value ? 'default' : 'outline'}
+                  aria-pressed={theme === value}
+                  onClick={() => handleThemeChange(value)}
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                  {t(labelKey)}
+                </Button>
+              ))}
+            </div>
+          </Gate>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

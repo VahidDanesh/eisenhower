@@ -5,7 +5,14 @@ import {
   type BackupStatsEntry,
   type BackupTask,
 } from '@app/shared';
-import { deleteUser, type User } from 'firebase/auth';
+import {
+  deleteUser,
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  type User,
+} from 'firebase/auth';
 import {
   collection,
   doc,
@@ -150,11 +157,39 @@ export async function importUserData(uid: string, rawJson: string): Promise<numb
   return payload.tasks.length;
 }
 
-export async function deleteUserAccountData(user: User): Promise<void> {
+export async function reauthenticateCurrentUser(user: User, password?: string): Promise<void> {
+  if (user.isAnonymous) return;
+  const providerIds = new Set(user.providerData.map((item) => item.providerId));
+  if (providerIds.has('google.com')) {
+    await reauthenticateWithPopup(user, new GoogleAuthProvider());
+    return;
+  }
+  if (providerIds.has('password') && user.email) {
+    if (!password) {
+      const err = new Error('Password required') as Error & { code?: string };
+      err.code = 'auth/missing-password';
+      throw err;
+    }
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  }
+}
+
+export async function deleteUserAccountData(user: User, password?: string): Promise<void> {
+  await reauthenticateCurrentUser(user, password);
+
   const { db } = getFirebaseServices();
   const refs = [];
 
-  for (const name of ['tasks', 'focusSessions', 'stats'] as const) {
+  const tasksSnap = await getDocs(collection(db, 'users', user.uid, 'tasks'));
+  for (const taskDoc of tasksSnap.docs) {
+    const notesSnap = await getDocs(
+      collection(db, 'users', user.uid, 'tasks', taskDoc.id, 'notes'),
+    );
+    for (const noteDoc of notesSnap.docs) refs.push(noteDoc.ref);
+    refs.push(taskDoc.ref);
+  }
+
+  for (const name of ['focusSessions', 'stats'] as const) {
     const snap = await getDocs(collection(db, 'users', user.uid, name));
     for (const docSnap of snap.docs) {
       refs.push(docSnap.ref);

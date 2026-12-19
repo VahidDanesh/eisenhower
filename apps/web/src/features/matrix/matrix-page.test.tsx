@@ -96,10 +96,10 @@ describe('quadrant helpers', () => {
     expect(grouped.dontDo).toEqual([]);
   });
 
-  it('generates a strictly greater fractional rank after existing tasks', () => {
+  it('generates a strictly smaller fractional rank before existing tasks', () => {
     const first = nextRankForQuadrant([]);
     const second = nextRankForQuadrant([makeTask({ id: '1', title: 'One', rank: first })]);
-    expect(second.localeCompare(first)).toBeGreaterThan(0);
+    expect(second < first).toBe(true);
   });
 });
 
@@ -123,7 +123,7 @@ describe('MatrixPage', () => {
     expect(screen.getByRole('heading', { name: /don't do/i })).toBeInTheDocument();
   });
 
-  it('adds a task inline with a rank after the last task in that quadrant', async () => {
+  it('adds a task inline with a rank before the first task in that quadrant', async () => {
     mockCreateMutate.mockReset().mockResolvedValue('new-id');
     mockTasks = [makeTask({ id: 't1', title: 'Existing task', rank: 'a0', quadrant: 'schedule' })];
     renderMatrix();
@@ -142,7 +142,7 @@ describe('MatrixPage', () => {
     };
     expect(call.title).toBe('Plan sprint');
     expect(call.quadrant).toBe('schedule');
-    expect(call.rank.localeCompare('a0')).toBeGreaterThan(0);
+    expect(call.rank < 'a0').toBe(true);
   });
 
   it('renames a task inline on Enter and cancels on Escape', async () => {
@@ -285,6 +285,36 @@ describe('MatrixPage', () => {
     mockCompletedTasks = [];
   });
 
+  it('hides completed toggle when count is zero', () => {
+    mockTasks = [];
+    mockCompletedTasks = [];
+    renderMatrix();
+    expect(screen.queryByRole('button', { name: /show 0 completed/i })).not.toBeInTheDocument();
+  });
+
+  it('switches the active mobile quadrant when tapping a switcher tile', () => {
+    window.localStorage.clear();
+    mockTasks = [];
+    renderMatrix();
+
+    const switcher = screen.getByRole('group', { name: /switch quadrant/i });
+    const doFirstBtn = switcher.querySelector('[data-quadrant="doFirst"]')!;
+    const scheduleBtn = switcher.querySelector('[data-quadrant="schedule"]')!;
+
+    expect(doFirstBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(scheduleBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(scheduleBtn);
+    expect(doFirstBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(scheduleBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem('waymark.activeQuadrant')).toBe('schedule');
+
+    const scheduleHeading = screen.getByRole('heading', { name: /schedule/i });
+    const doFirstHeading = screen.getByRole('heading', { name: /do first/i });
+    expect(scheduleHeading.closest('.rounded-lg')?.className).not.toMatch(/(?:^|\s)hidden(?:\s|$)/);
+    expect(doFirstHeading.closest('.rounded-lg')?.className).toMatch(/(?:^|\s)hidden(?:\s|$)/);
+  });
+
   it('shows a delegated badge when a task has delegatedTo set', () => {
     mockTasks = [
       makeTask({
@@ -301,5 +331,20 @@ describe('MatrixPage', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText(/to alex@example.com/i)).toBeInTheDocument();
+  });
+
+  it('highlights overdue due dates on task rows', () => {
+    mockTasks = [
+      makeTask({
+        id: 'o1',
+        title: 'Past due item',
+        rank: 'a0',
+        quadrant: 'doFirst',
+        dueDate: '2020-01-05',
+      }),
+    ];
+    renderMatrix();
+    const badge = screen.getByText(/jan 5/i);
+    expect(badge).toHaveAttribute('data-variant', 'destructive');
   });
 });

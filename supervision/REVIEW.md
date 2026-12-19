@@ -5,6 +5,25 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch C: fixes, phone layout, 2.1–2.4
+**Verdict: APPROVED** (2026-12-18; the human deployed the rules)
+
+- Good:
+  - All 6 fixes are done: new tasks go on top, delete reauthenticates first, and the matrix chunk is down to 165 kB.
+  - The phone layout matches the direction.
+  - `entitlements` can't be written by clients, so nobody can upgrade themselves.
+  - Plan gating only applies when a field *changes*, so a user who downgrades can still edit their tasks.
+  - Markdown is sanitized and has an XSS test.
+- Inbox deviation (one-tap triage buttons instead of dragging) is accepted. It's simpler and works on a phone.
+
+**Batch D = fixes below, then 2.5–2.7. Fix first, as commit `fix: user doc delete, inbox rule`:**
+1. Account delete leaves `users/{uid}` (settings) behind, and the rules don't allow deleting it. Add `allow delete: if isOwner(uid)` on `/users/{uid}`, delete that doc last in `deleteUserAccountData`, and add a rules test.
+2. Inbox is a General feature but is only gated in the UI. In the task rules, count `quadrant == null` as a General field. On create, that means `data.quadrant == null` is in `usesGeneral`. On update, it counts only when `quadrant` changes to null. Add a rules test where a free user can't create an inbox task.
+
+Then do 2.5–2.7 in one batch, following AGENTS.md rule 9. For 2.6 (goals), put goals in the same left `Sheet` as the inbox, above it, like the reference app.
+
+---
+
 ## Batch B: fixes, design, simplify, 1.8–1.11
 **Verdict: APPROVED** (2026-12-18). The design matches the request, the sound fix is right, and the simplify pass removed 84 lines. The only rules change is owner `delete` on `stats`, which is fine.
 
@@ -59,7 +78,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4** ← **next**; **D: 2.5–2.7**. Phase 3 batches will be named later.
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7** ← **next**. Phase 3 batches will be named later.
 
 ---
 

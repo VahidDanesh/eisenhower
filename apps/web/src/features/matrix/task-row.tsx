@@ -1,5 +1,14 @@
-import { TASK_TITLE_MAX_LENGTH, type Task } from '@app/shared';
-import { CalendarPlus, GripVertical, Mail, MoreVertical, Timer, Trash2 } from 'lucide-react';
+import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
+import {
+  ArrowRightLeft,
+  CalendarPlus,
+  FileText,
+  GripVertical,
+  Mail,
+  MoreVertical,
+  Timer,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -11,10 +20,16 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { formatPlainDate, isOverdue } from '@/features/tasks/dates';
 import { cn } from '@/lib/utils';
+import { QUADRANTS } from './quadrants';
 
 interface TaskRowProps {
   task: Task;
@@ -26,6 +41,8 @@ interface TaskRowProps {
   onComplete: (task: Task) => void;
   onSchedule: (task: Task) => void;
   onDelegate: (task: Task) => void;
+  onDetails?: (task: Task) => void;
+  onMoveTo?: (task: Task, quadrant: QuadrantId) => void;
   onDelete: (task: Task) => void;
 }
 
@@ -39,6 +56,8 @@ export function TaskRow({
   onComplete,
   onSchedule,
   onDelegate,
+  onDetails,
+  onMoveTo,
   onDelete,
 }: TaskRowProps) {
   const { t } = useTranslation();
@@ -159,6 +178,14 @@ export function TaskRow({
             >
               {task.title}
             </button>
+            {task.dueDate ? (
+              <Badge
+                variant={isOverdue(task.dueDate) ? 'destructive' : 'outline'}
+                className="shrink-0 text-[10px]"
+              >
+                {formatPlainDate(task.dueDate)}
+              </Badge>
+            ) : null}
             {task.delegatedTo ? (
               <Badge variant="secondary" className="max-w-32 shrink-0 truncate text-[10px]">
                 {t('matrix.delegatedBadge', { email: task.delegatedTo.email })}
@@ -195,6 +222,32 @@ export function TaskRow({
             <Mail aria-hidden="true" className="size-4" />
             {t('matrix.delegateAction')}
           </DropdownMenuItem>
+          {onDetails ? (
+            <DropdownMenuItem onSelect={() => onDetails(task)}>
+              <FileText aria-hidden="true" className="size-4" />
+              {t('matrix.detailsAction')}
+            </DropdownMenuItem>
+          ) : null}
+          {onMoveTo ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <ArrowRightLeft aria-hidden="true" className="size-4" />
+                {t('matrix.moveToAction')}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {QUADRANTS.filter((q) => q.id !== task.quadrant).map((q) => (
+                  <DropdownMenuItem key={q.id} onSelect={() => onMoveTo(task, q.id)}>
+                    <span
+                      className={cn('size-2 rounded-full', q.headerBgClass)}
+                      aria-hidden="true"
+                    />
+                    {t(q.titleKey)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ) : null}
+          <DropdownMenuSeparator />
           <DropdownMenuItem
             onSelect={() => onDelete(task)}
             className="text-destructive focus:text-destructive"

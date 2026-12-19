@@ -15,14 +15,21 @@ export function DeleteAccountPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [confirmText, setConfirmText] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const providerIds = new Set(user?.providerData.map((item) => item.providerId) ?? []);
+  const needsPassword =
+    Boolean(user && !user.isAnonymous) &&
+    !providerIds.has('google.com') &&
+    providerIds.has('password');
 
   async function handleDelete(event: FormEvent) {
     event.preventDefault();
-    if (!user || confirmText !== 'DELETE' || busy) return;
+    if (!user || confirmText !== 'DELETE' || (needsPassword && !password) || busy) return;
     setBusy(true);
     try {
-      await deleteUserAccountData(user);
+      await deleteUserAccountData(user, password);
       toast.success(t('settings.deletedToast'));
       navigate('/sign-in', { replace: true });
     } catch (error) {
@@ -31,7 +38,13 @@ export function DeleteAccountPage() {
           ? String((error as { code: unknown }).code)
           : '';
       toast.error(
-        t(code === 'auth/requires-recent-login' ? 'settings.deleteReauth' : 'settings.deleteError'),
+        t(
+          code === 'auth/requires-recent-login'
+            ? 'settings.deleteReauth'
+            : code === 'auth/wrong-password' || code === 'auth/invalid-credential'
+              ? 'auth.errors.invalidCredential'
+              : 'settings.deleteError',
+        ),
       );
     } finally {
       setBusy(false);
@@ -56,6 +69,18 @@ export function DeleteAccountPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={(event) => void handleDelete(event)} className="space-y-4">
+            {needsPassword ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="delete-password">{t('settings.deletePasswordLabel')}</Label>
+                <Input
+                  id="delete-password"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
+                />
+              </div>
+            ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="delete-confirm">{t('settings.deleteConfirmLabel')}</Label>
               <Input
@@ -69,7 +94,7 @@ export function DeleteAccountPage() {
               type="submit"
               variant="destructive"
               className="w-full"
-              disabled={confirmText !== 'DELETE' || busy}
+              disabled={confirmText !== 'DELETE' || (needsPassword && !password) || busy}
             >
               {t('settings.deleteButton')}
             </Button>

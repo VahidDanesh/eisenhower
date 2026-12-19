@@ -79,6 +79,9 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
   });
 
   it('allows the owner to create, read, query open tasks, update, complete, and delete', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entitlements/alice'), { plan: 'general' });
+    });
     const db = testEnv.authenticatedContext('alice').firestore();
     const ref = doc(db, 'users/alice/tasks/t1');
 
@@ -184,12 +187,44 @@ describe('firestore.rules — users/{uid}/tasks/{taskId}', () => {
     );
   });
 
-  it('denies client access to entitlements, apiTokens, and users root docs', async () => {
-    const db = testEnv.authenticatedContext('alice').firestore();
-    await assertFails(getDoc(doc(db, 'entitlements/alice')));
-    await assertFails(setDoc(doc(db, 'entitlements/alice'), { plan: 'president' }));
-    await assertFails(getDoc(doc(db, 'apiTokens/abc')));
-    await assertFails(setDoc(doc(db, 'users/alice'), { displayName: 'Alice' }));
+  it('allows owner read-only on entitlements, enforces plan gating on premium fields, and denies apiTokens', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    await assertSucceeds(getDoc(doc(aliceDb, 'entitlements/alice')));
+    await assertFails(getDoc(doc(bobDb, 'entitlements/alice')));
+    await assertFails(setDoc(doc(aliceDb, 'entitlements/alice'), { plan: 'president' }));
+    await assertFails(getDoc(doc(aliceDb, 'apiTokens/abc')));
+
+    // Free user cannot create tasks with General/President fields.
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/tasks/free-desc'), validTask({ description: 'Secret' })),
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/tasks/free-due'), validTask({ dueDate: '2026-12-20' })),
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/tasks/free-status'), validTask({ statusId: 'todo' })),
+    );
+
+    // Seed a task with premium fields, then verify downgraded Free user can still rename/complete it.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), 'users/alice/tasks/seeded'),
+        validTask({
+          description: 'Old note',
+          dueDate: '2026-12-20',
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+        }),
+      );
+    });
+    const seededRef = doc(aliceDb, 'users/alice/tasks/seeded');
+    await assertSucceeds(
+      updateDoc(seededRef, { completedAt: serverTimestamp(), updatedAt: serverTimestamp() }),
+    );
+    await assertFails(
+      updateDoc(seededRef, { description: 'Changed note', updatedAt: serverTimestamp() }),
+    );
   });
 });
 
@@ -237,5 +272,35 @@ describe('firestore.rules — focusSessions and stats', () => {
     await assertFails(
       setDoc(doc(aliceDb, 'users/alice/stats/2026-12-20'), { focusSec: 60, extra: 1 }),
     );
+  });
+
+  it('allows owner to save valid theme settings on users/{uid} and blocks user B', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const ref = doc(aliceDb, 'users/alice');
+    await assertSucceeds(setDoc(ref, { settings: { theme: 'dark' } }, { merge: true }));
+    await assertSucceeds(getDoc(ref));
+    await assertFails(getDoc(doc(bobDb, 'users/alice')));
+    await assertFails(setDoc(ref, { settings: { theme: 'neon' } }, { merge: true }));
+    await assertFails(setDoc(ref, { isAdmin: true }, { merge: true }));
+  });
+
+  it('enforces plan gating and ownership on task notes subcollection', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const noteRef = doc(aliceDb, 'users/alice/tasks/t1/notes/n1');
+
+    // Free user denied creating note.
+    await assertFails(setDoc(noteRef, { body: 'Note', createdAt: serverTimestamp() }));
+
+    // General user allowed create/read/delete; user B denied.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entitlements/alice'), { plan: 'general' });
+    });
+    await assertSucceeds(setDoc(noteRef, { body: 'Note', createdAt: serverTimestamp() }));
+    await assertSucceeds(getDoc(noteRef));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/tasks/t1/notes/n1')));
+    await assertFails(setDoc(noteRef, { body: 'x'.repeat(5001), createdAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(noteRef));
   });
 });
