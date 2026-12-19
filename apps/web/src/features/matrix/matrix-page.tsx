@@ -59,21 +59,20 @@ export function MatrixPage() {
       onClick: () => completeTask.mutate({ taskId: task.id, completed: false }),
     };
     const isLast = task.quadrant !== null && grouped[task.quadrant].length === 1;
-    if (isLast && task.quadrant) {
+    const meta =
+      isLast && task.quadrant ? QUADRANTS.find((item) => item.id === task.quadrant) : undefined;
+    if (meta) {
       confetti({
         particleCount: 55,
         spread: 55,
         origin: { y: 0.65 },
         disableForReducedMotion: true,
       });
-      if (!muted) playClear();
-      const meta = QUADRANTS.find((item) => item.id === task.quadrant);
-      if (meta) {
-        toast.success(t('matrix.clearedToast', { quadrant: t(meta.titleKey) }), {
-          action: undoAction,
-        });
-        return;
-      }
+      playClear();
+      toast.success(t('matrix.clearedToast', { quadrant: t(meta.titleKey) }), {
+        action: undoAction,
+      });
+      return;
     }
     toast.success(t('matrix.completedToast'), { action: undoAction });
   }

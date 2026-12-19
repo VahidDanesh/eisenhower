@@ -20,8 +20,8 @@ export interface MatrixKanbanItem extends Record<string, unknown> {
 interface QuadrantCardProps {
   meta: QuadrantMeta;
   tasks: Task[];
-  onAdd: (quadrant: QuadrantId, title: string) => void | Promise<unknown>;
-  onRename: (taskId: string, title: string) => void | Promise<unknown>;
+  onAdd: (quadrant: QuadrantId, title: string) => void;
+  onRename: (taskId: string, title: string) => void;
   onComplete: (task: Task) => void;
   onDelete: (task: Task) => void;
   onRestore: (task: Task) => void;
@@ -43,11 +43,8 @@ export function QuadrantCard({
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const trimmed = title.trim();
-    if (!trimmed) {
-      return;
-    }
-
-    void Promise.resolve(onAdd(meta.id, trimmed)).catch(() => {});
+    if (!trimmed) return;
+    onAdd(meta.id, trimmed);
     setTitle('');
   }
 
@@ -93,40 +90,37 @@ export function QuadrantCard({
         </Button>
       </form>
 
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <KanbanCards<MatrixKanbanItem>
+          id={meta.id}
+          aria-label={titleText}
+          className={cn(
+            'divide-border/70 flex flex-1 flex-col gap-0 divide-y p-0',
+            tasks.length === 0 && 'min-h-16',
+          )}
+        >
+          {(item) => (
+            <KanbanCard<MatrixKanbanItem>
+              key={item.id}
+              {...item}
+              className="rounded-none border-0 bg-transparent p-0 shadow-none"
+              renderContent={(handle) => (
+                <TaskRow
+                  task={item.task}
+                  dragHandle={handle}
+                  onRename={onRename}
+                  onComplete={onComplete}
+                  onDelete={onDelete}
+                />
+              )}
+            />
+          )}
+        </KanbanCards>
         {tasks.length === 0 ? (
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <KanbanCards<MatrixKanbanItem> id={meta.id} className="min-h-16 flex-1 p-0">
-              {() => null}
-            </KanbanCards>
-            <p className="text-muted-foreground/70 pointer-events-none absolute inset-0 flex items-center justify-center text-xs">
-              {t('matrix.empty')}
-            </p>
-          </div>
-        ) : (
-          <KanbanCards<MatrixKanbanItem>
-            id={meta.id}
-            aria-label={titleText}
-            className="divide-border/70 flex flex-1 flex-col gap-0 divide-y p-0"
-          >
-            {(item) => (
-              <KanbanCard<MatrixKanbanItem>
-                key={item.id}
-                {...item}
-                className="rounded-none border-0 bg-transparent p-0 shadow-none"
-                renderContent={(handle) => (
-                  <TaskRow
-                    task={item.task}
-                    dragHandle={handle}
-                    onRename={onRename}
-                    onComplete={onComplete}
-                    onDelete={onDelete}
-                  />
-                )}
-              />
-            )}
-          </KanbanCards>
-        )}
+          <p className="text-muted-foreground/70 pointer-events-none absolute inset-0 flex items-center justify-center text-xs">
+            {t('matrix.empty')}
+          </p>
+        ) : null}
       </div>
 
       <CompletedSection quadrant={meta.id} onRestore={onRestore} />

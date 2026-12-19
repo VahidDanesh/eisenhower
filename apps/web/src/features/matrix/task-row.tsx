@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 interface TaskRowProps {
   task: Task;
   dragHandle?: KanbanDragHandleProps;
-  onRename: (taskId: string, title: string) => void | Promise<unknown>;
+  onRename: (taskId: string, title: string) => void;
   onComplete: (task: Task) => void;
   onDelete: (task: Task) => void;
 }
@@ -63,8 +63,7 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
       return;
     }
 
-    // Do not wait for server ack so offline edits close immediately.
-    void Promise.resolve(onRename(task.id, trimmed)).catch(() => {});
+    onRename(task.id, trimmed);
     setEditing(false);
   }
 

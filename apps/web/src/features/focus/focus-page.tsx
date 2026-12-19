@@ -38,7 +38,7 @@ export function FocusPage() {
 
   const [mode, setMode] = useState<FocusMode>('countdown');
   const [fetchedTitle, setFetchedTitle] = useState<{ taskId: string; title: string } | null>(null);
-  const [minutes, setMinutes] = useState<number>(25);
+  const [minutes, setMinutes] = useState(25);
   const [hasStarted, setHasStarted] = useState(false);
   const [expired, setExpired] = useState(false);
   const startedAtRef = useRef<Date | null>(null);
@@ -49,26 +49,18 @@ export function FocusPage() {
         ?.title ?? '')
     : '';
   const taskTitle = cachedTitle || (fetchedTitle?.taskId === taskId ? fetchedTitle.title : '');
-
-  const [playAlarm] = useSound('/sounds/alarm.wav', {
-    soundEnabled: !muted,
-    volume: 0.35,
-  });
-
   const plannedSec = minutes * 60;
 
+  const [playAlarm] = useSound('/sounds/alarm.wav', { soundEnabled: !muted, volume: 0.35 });
   const countdown = useTimer({
     expiryTimestamp: expiryAfter(plannedSec),
     autoStart: false,
     onExpire: () => {
       setExpired(true);
-      if (!muted) {
-        playAlarm();
-      }
+      playAlarm();
       toast.success(t('focus.timerFinishedToast'));
     },
   });
-
   const stopwatch = useStopwatch({ autoStart: false });
 
   const isRunning = mode === 'countdown' ? countdown.isRunning : stopwatch.isRunning;
@@ -82,112 +74,63 @@ export function FocusPage() {
   useWakeLock(isRunning);
 
   useEffect(() => {
-    if (!user?.uid || !taskId || cachedTitle || !readFirebaseConfig().apiKey) {
-      return;
-    }
-
+    if (!user?.uid || !taskId || cachedTitle || !readFirebaseConfig().apiKey) return;
     let active = true;
-    const { db } = getFirebaseServices();
-    void getDoc(taskDocRef(db, user.uid, taskId))
+    void getDoc(taskDocRef(getFirebaseServices().db, user.uid, taskId))
       .then((snap) => {
         if (!active || !snap.exists()) return;
         const parsed = parseTaskDoc(snap.id, snap.data());
         if (parsed) setFetchedTitle({ taskId, title: parsed.title });
       })
-      .catch(() => {
-        // Fallback heading shown when task lookup fails or is offline.
-      });
-
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, [user?.uid, taskId, cachedTitle]);
 
-  function switchMode(nextMode: FocusMode) {
-    if (nextMode === mode) return;
-    countdown.pause();
-    stopwatch.reset(undefined, false);
-    setMode(nextMode);
-    setHasStarted(false);
-    setExpired(false);
-    startedAtRef.current = null;
-    recordedRef.current = false;
-    countdown.restart(expiryAfter(plannedSec), false);
-  }
-
-  function selectDuration(nextMinutes: number) {
-    setMinutes(nextMinutes);
+  function resetClock(nextMinutes = minutes, nextMode = mode) {
     setHasStarted(false);
     setExpired(false);
     startedAtRef.current = null;
     recordedRef.current = false;
     countdown.restart(expiryAfter(nextMinutes * 60), false);
+    if (nextMode === 'countup' || mode === 'countup') stopwatch.reset(undefined, false);
+  }
+
+  function switchMode(nextMode: FocusMode) {
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    resetClock(minutes, nextMode);
   }
 
   function handlePrimaryToggle() {
-    if (mode === 'countup') {
-      if (!hasStarted) {
-        startedAtRef.current = new Date();
-        setHasStarted(true);
-        recordedRef.current = false;
-        stopwatch.start();
-        return;
-      }
-      if (stopwatch.isRunning) {
-        stopwatch.pause();
-      } else {
-        stopwatch.start();
-      }
+    if (isRunning) {
+      if (mode === 'countup') stopwatch.pause();
+      else countdown.pause();
       return;
     }
-
-    if (!hasStarted) {
+    if (!hasStarted || expired) {
       startedAtRef.current = new Date();
       setHasStarted(true);
       setExpired(false);
       recordedRef.current = false;
-      countdown.restart(expiryAfter(plannedSec), true);
-      countdown.start();
+      if (mode === 'countup') stopwatch.start();
+      else countdown.restart(expiryAfter(plannedSec), true);
       return;
     }
-
-    if (countdown.isRunning) {
-      countdown.pause();
-    } else if (expired) {
-      startedAtRef.current = new Date();
-      setExpired(false);
-      recordedRef.current = false;
-      countdown.restart(expiryAfter(plannedSec), true);
-    } else {
-      countdown.resume();
-    }
-  }
-
-  function handleReset() {
-    setHasStarted(false);
-    setExpired(false);
-    startedAtRef.current = null;
-    recordedRef.current = false;
-    if (mode === 'countup') {
-      stopwatch.reset(undefined, false);
-    } else {
-      countdown.restart(expiryAfter(plannedSec), false);
-    }
+    if (mode === 'countup') stopwatch.start();
+    else countdown.resume();
   }
 
   function saveSession(finished: boolean) {
-    if (!user?.uid || !taskId || recordedRef.current || !startedAtRef.current) {
-      return;
-    }
+    if (!user?.uid || !taskId || recordedRef.current || !startedAtRef.current) return;
     const actual =
       mode === 'countup'
         ? stopwatch.totalSeconds
         : expired
           ? plannedSec
           : Math.max(0, plannedSec - countdown.totalSeconds);
-    if (!finished && actual === 0) {
-      return;
-    }
+    if (!finished && actual === 0) return;
     recordedRef.current = true;
     recordFocusSession(
       {
@@ -205,13 +148,9 @@ export function FocusPage() {
   function handleDone() {
     countdown.pause();
     stopwatch.pause();
-    if (!startedAtRef.current) {
-      startedAtRef.current = new Date();
-    }
+    startedAtRef.current ??= new Date();
     saveSession(true);
-    if (taskId) {
-      completeTask.mutate({ taskId, completed: true });
-    }
+    if (taskId) completeTask.mutate({ taskId, completed: true });
     toast.success(t('focus.completedToast'));
     navigate('/', { replace: true });
   }
@@ -258,22 +197,17 @@ export function FocusPage() {
             aria-label={t('focus.modeLabel')}
             className="bg-muted inline-flex rounded-lg p-1"
           >
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === 'countdown' ? 'default' : 'ghost'}
-              onClick={() => switchMode('countdown')}
-            >
-              {t('focus.modeCountdown')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === 'countup' ? 'default' : 'ghost'}
-              onClick={() => switchMode('countup')}
-            >
-              {t('focus.modeCountUp')}
-            </Button>
+            {(['countdown', 'countup'] as const).map((item) => (
+              <Button
+                key={item}
+                type="button"
+                size="sm"
+                variant={mode === item ? 'default' : 'ghost'}
+                onClick={() => switchMode(item)}
+              >
+                {t(item === 'countdown' ? 'focus.modeCountdown' : 'focus.modeCountUp')}
+              </Button>
+            ))}
           </div>
 
           <div
@@ -299,13 +233,15 @@ export function FocusPage() {
                     size="sm"
                     variant={minutes === preset ? 'default' : 'outline'}
                     disabled={isRunning}
-                    onClick={() => selectDuration(preset)}
+                    onClick={() => {
+                      setMinutes(preset);
+                      resetClock(preset);
+                    }}
                   >
                     {t('focus.presetMinutes', { minutes: preset })}
                   </Button>
                 ))}
               </div>
-
               <div className="space-y-2">
                 <p className="text-muted-foreground text-center text-xs">
                   {t('focus.durationLabel', { minutes })}
@@ -319,7 +255,8 @@ export function FocusPage() {
                   aria-label={t('focus.sliderLabel')}
                   onValueChange={([val]) => {
                     if (typeof val === 'number') {
-                      selectDuration(val);
+                      setMinutes(val);
+                      resetClock(val);
                     }
                   }}
                 />
@@ -341,12 +278,10 @@ export function FocusPage() {
                 </>
               )}
             </Button>
-
-            <Button type="button" size="lg" variant="outline" onClick={handleReset}>
+            <Button type="button" size="lg" variant="outline" onClick={() => resetClock()}>
               <RotateCcw aria-hidden="true" className="size-4" />
               {t('focus.reset')}
             </Button>
-
             <Button type="button" size="lg" variant="secondary" onClick={handleDone}>
               <Check aria-hidden="true" className="size-4" />
               {t('focus.done')}
