@@ -107,7 +107,10 @@ export function QuadrantCard({
         onSubmit={handleSubmit}
         className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-1.5"
       >
-        <PlusSquare aria-hidden="true" className="text-muted-foreground/60 ml-3 size-4 shrink-0" />
+        <PlusSquare
+          aria-hidden="true"
+          className="text-muted-foreground/60 ml-0.5 size-4 shrink-0 md:ml-5"
+        />
         <Input
           ref={addInputRef}
           value={title}

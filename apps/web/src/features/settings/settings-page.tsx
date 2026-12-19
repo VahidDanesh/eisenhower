@@ -149,7 +149,7 @@ export function SettingsPage() {
         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           <nav
             aria-label={t('settings.title')}
-            className="bg-sidebar border-border flex shrink-0 gap-1 overflow-x-auto border-b p-2 sm:w-52 sm:flex-col sm:border-r sm:border-b-0 sm:p-3"
+            className="bg-sidebar border-border grid shrink-0 grid-cols-4 gap-1 border-b p-1.5 sm:flex sm:w-52 sm:flex-col sm:border-r sm:border-b-0 sm:p-3"
           >
             {TABS.map((item) => {
               const active = item.id === tab;
@@ -160,9 +160,9 @@ export function SettingsPage() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setTab(item.id)}
                   className={cn(
-                    'flex shrink-0 items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors',
+                    'flex items-center justify-center rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-colors sm:justify-start sm:px-3 sm:py-2 sm:text-left sm:text-sm',
                     active
-                      ? 'bg-card border-l-primary text-foreground border-l-2 shadow-xs'
+                      ? 'bg-card border-b-primary sm:border-l-primary text-foreground border-b-2 shadow-xs sm:border-b-0 sm:border-l-2'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
