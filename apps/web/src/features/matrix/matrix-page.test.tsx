@@ -7,9 +7,15 @@ import { groupTasksByQuadrant, nextRankForQuadrant } from './quadrants';
 
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
+const mockCompleteMutate = vi.fn();
+const mockDeleteMutate = vi.fn();
+const mockRestoreDeletedMutate = vi.fn();
 let mockTasks: Task[] = [];
 let mockIsFromCache = false;
 let mockHasPendingWrites = false;
+
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+vi.mock('use-sound', () => ({ default: () => [vi.fn(), {}] }));
 
 vi.mock('@/features/tasks/use-tasks', () => ({
   useTasks: () => ({
@@ -26,6 +32,9 @@ vi.mock('@/features/tasks/use-task-mutations', () => ({
     createTask: { mutate: mockCreateMutate, mutateAsync: mockCreateMutate },
     updateTask: { mutate: mockUpdateMutate, mutateAsync: mockUpdateMutate },
     moveTask: { mutate: vi.fn() },
+    completeTask: { mutate: mockCompleteMutate },
+    deleteTask: { mutate: mockDeleteMutate },
+    restoreDeletedTask: { mutate: mockRestoreDeletedMutate },
   }),
 }));
 
@@ -166,5 +175,20 @@ describe('MatrixPage', () => {
     expect(screen.getByText(/offline — changes will sync/i)).toBeInTheDocument();
     mockIsFromCache = false;
     mockHasPendingWrites = false;
+  });
+
+  it('completes a task when its checkbox is clicked and deletes from actions menu', async () => {
+    mockCompleteMutate.mockReset();
+    mockDeleteMutate.mockReset();
+    mockTasks = [makeTask({ id: 't1', title: 'Clear desk', rank: 'a0', quadrant: 'doFirst' })];
+    render(<MatrixPage />);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /mark complete: clear desk/i }));
+    expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 't1', completed: true });
+
+    const menuTrigger = screen.getByRole('button', { name: /task actions: clear desk/i });
+    fireEvent.pointerDown(menuTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /delete/i }));
+    expect(mockDeleteMutate).toHaveBeenCalledWith('t1');
   });
 });

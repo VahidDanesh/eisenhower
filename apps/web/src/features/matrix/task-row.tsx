@@ -1,8 +1,16 @@
 import { TASK_TITLE_MAX_LENGTH, type Task } from '@app/shared';
-import { GripVertical, Pencil } from 'lucide-react';
+import { GripVertical, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { KanbanDragHandleProps } from '@/components/kibo-ui/kanban';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -10,9 +18,11 @@ interface TaskRowProps {
   task: Task;
   dragHandle?: KanbanDragHandleProps;
   onRename: (taskId: string, title: string) => void | Promise<unknown>;
+  onComplete: (task: Task) => void;
+  onDelete: (task: Task) => void;
 }
 
-export function TaskRow({ task, dragHandle, onRename }: TaskRowProps) {
+export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: TaskRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
@@ -86,6 +96,13 @@ export function TaskRow({ task, dragHandle, onRename }: TaskRowProps) {
         </button>
       ) : null}
 
+      <Checkbox
+        checked={Boolean(task.completedAt)}
+        onCheckedChange={() => onComplete(task)}
+        aria-label={t('matrix.completeLabel', { title: task.title })}
+        className="mt-1.5 shrink-0"
+      />
+
       <div className="min-w-0 flex-1">
         {editing ? (
           <form onSubmit={handleSubmit}>
@@ -116,6 +133,29 @@ export function TaskRow({ task, dragHandle, onRename }: TaskRowProps) {
           </button>
         )}
       </div>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t('matrix.actionsLabel', { title: task.title })}
+            className="text-muted-foreground mt-0.5 shrink-0"
+          >
+            <MoreHorizontal aria-hidden="true" className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onSelect={() => onDelete(task)}
+            className="text-destructive focus:text-destructive"
+          >
+            <Trash2 aria-hidden="true" className="size-4" />
+            {t('matrix.deleteAction')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

@@ -21,9 +21,18 @@ interface QuadrantCardProps {
   tasks: Task[];
   onAdd: (quadrant: QuadrantId, title: string) => void | Promise<unknown>;
   onRename: (taskId: string, title: string) => void | Promise<unknown>;
+  onComplete: (task: Task) => void;
+  onDelete: (task: Task) => void;
 }
 
-export function QuadrantCard({ meta, tasks, onAdd, onRename }: QuadrantCardProps) {
+export function QuadrantCard({
+  meta,
+  tasks,
+  onAdd,
+  onRename,
+  onComplete,
+  onDelete,
+}: QuadrantCardProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const titleText = t(meta.titleKey);
@@ -90,7 +99,13 @@ export function QuadrantCard({ meta, tasks, onAdd, onRename }: QuadrantCardProps
                 key={item.id}
                 {...item}
                 renderContent={(handle) => (
-                  <TaskRow task={item.task} dragHandle={handle} onRename={onRename} />
+                  <TaskRow
+                    task={item.task}
+                    dragHandle={handle}
+                    onRename={onRename}
+                    onComplete={onComplete}
+                    onDelete={onDelete}
+                  />
                 )}
               />
             )}

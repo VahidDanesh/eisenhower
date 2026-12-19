@@ -1,11 +1,20 @@
-import { TASK_TITLE_MAX_LENGTH, type QuadrantId } from '@app/shared';
-import { CloudOff, RefreshCw } from 'lucide-react';
-import { useMemo } from 'react';
+import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
+import confetti from 'canvas-confetti';
+import { CloudOff, RefreshCw, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import useSound from 'use-sound';
 import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
+import { Button } from '@/components/ui/button';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
+import {
+  findClearedQuadrants,
+  readSoundMuted,
+  writeSoundMuted,
+  type QuadrantCounts,
+} from './celebration';
 import { computeTaskMove } from './dnd';
 import { QuadrantCard, type MatrixKanbanItem } from './quadrant-card';
 import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrants';
@@ -13,9 +22,55 @@ import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrant
 export function MatrixPage() {
   const { t } = useTranslation();
   const { tasks, isLoading, error, isFromCache, hasPendingWrites } = useTasks();
-  const { createTask, updateTask, moveTask } = useTaskMutations();
+  const { createTask, restoreDeletedTask, updateTask, moveTask, completeTask, deleteTask } =
+    useTaskMutations();
+  const [muted, setMuted] = useState<boolean>(() => readSoundMuted());
+  const prevCountsRef = useRef<QuadrantCounts | null>(null);
+  const [playClear] = useSound('/sounds/clear.wav', {
+    soundEnabled: !muted,
+    volume: 0.45,
+  });
 
   const grouped = useMemo(() => groupTasksByQuadrant(tasks), [tasks]);
+
+  const counts = useMemo<QuadrantCounts>(
+    () => ({
+      doFirst: grouped.doFirst.length,
+      schedule: grouped.schedule.length,
+      delegate: grouped.delegate.length,
+      dontDo: grouped.dontDo.length,
+    }),
+    [grouped],
+  );
+
+  useEffect(() => {
+    if (isLoading) {
+      return;
+    }
+
+    const cleared = findClearedQuadrants(prevCountsRef.current, counts);
+    prevCountsRef.current = counts;
+
+    if (cleared.length === 0) {
+      return;
+    }
+
+    confetti({
+      particleCount: 70,
+      spread: 60,
+      origin: { y: 0.65 },
+      disableForReducedMotion: true,
+    });
+    if (!muted) {
+      playClear();
+    }
+    for (const quadrantId of cleared) {
+      const meta = QUADRANTS.find((item) => item.id === quadrantId);
+      if (meta) {
+        toast.success(t('matrix.clearedToast', { quadrant: t(meta.titleKey) }));
+      }
+    }
+  }, [counts, isLoading, muted, playClear, t]);
 
   const columns = useMemo(
     () =>
@@ -37,6 +92,14 @@ export function MatrixPage() {
     return items;
   }, [grouped]);
 
+  function toggleMute() {
+    setMuted((prev) => {
+      const next = !prev;
+      writeSoundMuted(next);
+      return next;
+    });
+  }
+
   function handleAdd(quadrant: QuadrantId, title: string) {
     if (title.length > TASK_TITLE_MAX_LENGTH) {
       toast.error(t('matrix.addTooLong', { max: TASK_TITLE_MAX_LENGTH }));
@@ -52,6 +115,26 @@ export function MatrixPage() {
 
   function handleRename(taskId: string, title: string) {
     updateTask.mutate({ taskId, patch: { title } });
+  }
+
+  function handleComplete(task: Task) {
+    completeTask.mutate({ taskId: task.id, completed: true });
+    toast.success(t('matrix.completedToast', { title: task.title }), {
+      action: {
+        label: t('matrix.undo'),
+        onClick: () => completeTask.mutate({ taskId: task.id, completed: false }),
+      },
+    });
+  }
+
+  function handleDelete(task: Task) {
+    deleteTask.mutate(task.id);
+    toast(t('matrix.deletedToast', { title: task.title }), {
+      action: {
+        label: t('matrix.undo'),
+        onClick: () => restoreDeletedTask.mutate(task),
+      },
+    });
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -70,23 +153,40 @@ export function MatrixPage() {
           <p className="text-muted-foreground text-sm">{t('matrix.description')}</p>
         </div>
 
-        {isFromCache ? (
-          <p
-            role="status"
-            className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+        <div className="flex items-center gap-2">
+          {isFromCache ? (
+            <p
+              role="status"
+              className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+            >
+              <CloudOff aria-hidden="true" className="size-3.5" />
+              {t('matrix.syncOffline')}
+            </p>
+          ) : hasPendingWrites ? (
+            <p
+              role="status"
+              className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+            >
+              <RefreshCw aria-hidden="true" className="size-3.5 animate-spin" />
+              {t('matrix.syncPending')}
+            </p>
+          ) : null}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            onClick={toggleMute}
+            aria-label={muted ? t('matrix.unmuteSounds') : t('matrix.muteSounds')}
+            aria-pressed={muted}
           >
-            <CloudOff aria-hidden="true" className="size-3.5" />
-            {t('matrix.syncOffline')}
-          </p>
-        ) : hasPendingWrites ? (
-          <p
-            role="status"
-            className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
-          >
-            <RefreshCw aria-hidden="true" className="size-3.5 animate-spin" />
-            {t('matrix.syncPending')}
-          </p>
-        ) : null}
+            {muted ? (
+              <VolumeX aria-hidden="true" className="size-4" />
+            ) : (
+              <Volume2 aria-hidden="true" className="size-4" />
+            )}
+          </Button>
+        </div>
       </div>
 
       {error ? (
@@ -113,6 +213,8 @@ export function MatrixPage() {
               tasks={grouped[col.id]}
               onAdd={handleAdd}
               onRename={handleRename}
+              onComplete={handleComplete}
+              onDelete={handleDelete}
             />
           )}
         </KanbanProvider>

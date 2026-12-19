@@ -18,11 +18,17 @@ vi.mock('./features/tasks/use-tasks', () => ({
   }),
 }));
 
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+vi.mock('use-sound', () => ({ default: () => [vi.fn(), {}] }));
+
 vi.mock('./features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
     createTask: { mutate: vi.fn(), mutateAsync: vi.fn() },
     updateTask: { mutate: vi.fn(), mutateAsync: vi.fn() },
     moveTask: { mutate: vi.fn() },
+    completeTask: { mutate: vi.fn() },
+    deleteTask: { mutate: vi.fn() },
+    restoreDeletedTask: { mutate: vi.fn() },
   }),
 }));
 
