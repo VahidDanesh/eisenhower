@@ -20,6 +20,8 @@ describe('task schemas', () => {
       goalId: null,
       description: '',
       dueDate: null,
+      today: null,
+      steps: [],
       delegatedTo: null,
       source: 'app',
     });

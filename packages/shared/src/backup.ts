@@ -7,8 +7,10 @@ import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_ID_MAX_LENGTH,
   TASK_LABEL_IDS_MAX,
+  TASK_STEPS_MAX,
   taskRankSchema,
   taskSourceSchema,
+  taskStepSchema,
   taskTitleSchema,
 } from './tasks';
 import { FOCUS_MAX_SECONDS } from './focus';
@@ -27,6 +29,8 @@ export const backupTaskSchema = z
     goalId: optionalEntityIdSchema,
     description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH),
     dueDate: plainDateSchema.nullable(),
+    today: plainDateSchema.nullable().default(null),
+    steps: z.array(taskStepSchema).max(TASK_STEPS_MAX).default([]),
     delegatedTo: z.object({ email: delegatedToSchema.shape.email, at: isoDateString }).nullable(),
     completedAt: isoDateString.nullable(),
     createdAt: isoDateString.nullable(),
