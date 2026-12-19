@@ -1,6 +1,6 @@
 import { parseQuickAdd, TASK_TITLE_MAX_LENGTH } from '@app/shared';
 import { Plus } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -23,16 +23,18 @@ export function QuickCapture({ isMatrix }: { isMatrix: boolean }) {
   const { createTask } = useTaskMutations();
   const canUseInbox = useEntitlement('inbox');
 
+  const isOpen = open || searchParams.get('capture') === '1';
+
   useHotkeys('c', () => setOpen(true), { preventDefault: true });
 
-  useEffect(() => {
-    if (searchParams.get('capture') === '1') {
-      setOpen(true);
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (!nextOpen && searchParams.get('capture') === '1') {
       const next = new URLSearchParams(searchParams);
       next.delete('capture');
       setSearchParams(next, { replace: true });
     }
-  }, [searchParams, setSearchParams]);
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -69,7 +71,7 @@ export function QuickCapture({ isMatrix }: { isMatrix: boolean }) {
       >
         <Plus aria-hidden="true" className="size-5" />
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t('capture.title')}</DialogTitle>
