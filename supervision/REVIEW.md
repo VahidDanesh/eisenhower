@@ -14,6 +14,16 @@ The builder does open change requests first, then reports again on the same step
 3. Hide the "Show N completed" pill when N = 0.
 4. Lazy-load `ScheduleDialog`, `DelegateDialog` and `CommandPalette` with `React.lazy` to get the matrix chunk under 500 kB. Use built-in `lazy`, nothing custom.
 5. Keep `add-to-calendar-button-react` for now even though it's deprecated. Don't hand-write a replacement.
+6. **Phone layout (human request; the supervisor studied the reference app at 375×812).** Commit as `design: one-quadrant phone layout`. Replace the stacked panels below 768px with this:
+   - **One quadrant at a time.** The active quadrant's panel fills the space between the top bar and the switcher, and its list scrolls inside the panel. It keeps the "Show N completed" pill at its bottom.
+   - **Fixed 2×2 quadrant switcher at the bottom** (about 130px tall, rounded card). Four tiles, each showing the quadrant name and an open-task count badge. Inactive tiles are solid quadrant color with white text. The active tile is white with text in the quadrant's color. Tapping a tile switches the panel. Remember the last active quadrant in `localStorage`. Use a shadcn `ToggleGroup` or plain buttons, nothing custom beyond styling.
+   - **Panel accent:** no colored header strip on phone (the switcher shows which quadrant is active). Use a thin 4px left border in the active quadrant's color instead.
+   - **Top bar on phone:** logo on the left and icon buttons on the right (mute, account/settings). Below it, a centered icon-only view switcher (Matrix active; locked views show a lock).
+   - **Task ⋮ menu:** add **"Move to ▸"** with the other three quadrants as a submenu. Dragging between quadrants isn't possible on phone with one visible panel, so this is the phone way to move. Keep the order: Focus, Schedule, Delegate, Move to, divider, Delete (red).
+   - **Later, not now:** in 2.4 (inbox) and 2.6 (goals), these go into a left slide-out `Sheet` opened by a small edge tab on the panel's left side, on both phone and desktop. Build only the inbox part in 2.4.
+   - Desktop (≥768px) stays the 2×2 full-screen layout from batch B.
+   - Brand rule 3 still applies: same structure, Waymark's own colors, font, name and wording.
+   - **Done:** a new screenshot `supervision/screens/batch-c-mobile.png` at 375×812, plus a test that tapping a switcher tile changes the visible quadrant.
 
 Then do 2.1–2.4 in one batch, following AGENTS.md rule 9.
 
