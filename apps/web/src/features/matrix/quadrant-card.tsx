@@ -1,5 +1,5 @@
 import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task, type TaskLabel } from '@app/shared';
-import { Plus } from 'lucide-react';
+import { PlusSquare } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KanbanBoard, KanbanCard, KanbanCards, KanbanHeader } from '@/components/kibo-ui/kanban';
@@ -81,25 +81,39 @@ export function QuadrantCard({
     >
       <KanbanHeader
         className={cn(
-          'hidden shrink-0 items-center justify-between px-3.5 py-2 md:flex',
+          'hidden min-h-[52px] shrink-0 items-center justify-between gap-2 px-4 py-3 md:flex',
           meta.headerBgClass,
         )}
       >
-        <h2
-          id={`quadrant-title-${meta.id}`}
-          className="text-xs font-semibold tracking-wide uppercase"
-        >
-          {titleText}
-        </h2>
-        <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-medium tabular-nums">
-          {t('matrix.taskCount', { count: tasks.length })}
+        <div className="flex items-center gap-2.5">
+          <h2
+            id={`quadrant-title-${meta.id}`}
+            className="font-heading text-[22px] leading-none font-bold"
+          >
+            {titleText}
+          </h2>
+          <span
+            className={cn(
+              'rounded-full bg-white px-2.5 py-0.5 text-xs font-bold tabular-nums shadow-xs',
+              meta.textClass,
+            )}
+          >
+            {t('matrix.taskCount', { count: tasks.length })}
+          </span>
+        </div>
+        <span className="truncate text-[13px] font-medium text-white/90">
+          {t(meta.subtitleKey)}
         </span>
       </KanbanHeader>
 
       <form
         onSubmit={handleSubmit}
-        className="border-border flex shrink-0 items-center gap-1.5 border-b px-3 py-1.5"
+        className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-1.5"
       >
+        <PlusSquare
+          aria-hidden="true"
+          className="text-muted-foreground/60 ml-0.5 size-4 shrink-0 md:ml-5"
+        />
         <Input
           ref={addInputRef}
           value={title}
@@ -107,17 +121,13 @@ export function QuadrantCard({
           placeholder={t(meta.placeholderKey)}
           aria-label={t('matrix.addLabel', { quadrant: titleText })}
           onChange={(event) => setTitle(event.target.value)}
-          className="h-8 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
+          className="h-8 border-0 bg-transparent px-1 text-sm italic shadow-none focus-visible:ring-0"
         />
-        <Button
-          type="submit"
-          size="icon-xs"
-          variant="ghost"
-          disabled={!title.trim()}
-          aria-label={t('matrix.addButton')}
-        >
-          <Plus className="size-4" />
-        </Button>
+        {title.trim() ? (
+          <Button type="submit" size="xs" variant="secondary" className="rounded-full">
+            {t('matrix.addButton')}
+          </Button>
+        ) : null}
       </form>
 
       <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">

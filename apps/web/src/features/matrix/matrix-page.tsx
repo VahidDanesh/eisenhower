@@ -7,8 +7,8 @@ import {
   type Task,
 } from '@app/shared';
 import confetti from 'canvas-confetti';
-import { Inbox, Sun } from 'lucide-react';
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { ChevronRight, Inbox, Sun } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -65,6 +65,7 @@ export function MatrixPage() {
   const { createTask, restoreDeletedTask, updateTask, moveTask, completeTask, deleteTask } =
     useTaskMutations();
   const [labelFilterId, setLabelFilterId] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(true);
   const muted = useSoundMuted();
   const [playClear] = useSound('/sounds/clear.wav', { soundEnabled: !muted, volume: 0.25 });
 
@@ -120,6 +121,17 @@ export function MatrixPage() {
   const hotkeyOpts = { enabled: !overlayOpen, preventDefault: true };
 
   useHotkeys('mod+k', () => setPaletteOpen((prev) => !prev), { preventDefault: true });
+
+  useEffect(() => {
+    const onSearch = () => setPaletteOpen(true);
+    const onFilter = () => setFilterOpen((prev) => !prev);
+    window.addEventListener('eisenhower:open-search', onSearch);
+    window.addEventListener('eisenhower:toggle-filter', onFilter);
+    return () => {
+      window.removeEventListener('eisenhower:open-search', onSearch);
+      window.removeEventListener('eisenhower:toggle-filter', onFilter);
+    };
+  }, []);
   useHotkeys('i', () => setInboxOpen(true), hotkeyOpts);
   useHotkeys('shift+/', () => setShortcutsOpen(true), { preventDefault: true });
   useHotkeys(
@@ -328,7 +340,7 @@ export function MatrixPage() {
         </div>
       ) : null}
 
-      {labels.length > 0 ? (
+      {filterOpen && labels.length > 0 ? (
         <div
           role="group"
           aria-label={t('taxonomy.filterLabel')}
@@ -430,9 +442,7 @@ export function MatrixPage() {
               <span
                 className={cn(
                   'rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums',
-                  isActive
-                    ? 'bg-muted text-foreground'
-                    : 'bg-white/20 text-white dark:bg-black/15 dark:text-zinc-950',
+                  isActive ? cn('bg-muted', meta.textClass) : cn('bg-white/95', meta.textClass),
                 )}
               >
                 {t('matrix.taskCount', { count: grouped[meta.id].length })}
@@ -446,15 +456,21 @@ export function MatrixPage() {
         type="button"
         onClick={() => setInboxOpen(true)}
         aria-label={t('inbox.openTab', { count: inboxCount })}
-        title={t('inbox.title')}
-        className="bg-card border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring fixed top-1/2 left-0 z-30 flex -translate-y-1/2 flex-col items-center gap-1 rounded-r-md border border-l-0 px-1 py-2.5 shadow-sm transition-colors outline-none focus-visible:ring-2"
+        title={t('inbox.railLabel')}
+        className="bg-card border-border text-foreground/80 hover:text-foreground hover:bg-accent focus-visible:ring-ring fixed top-1/2 left-0 z-30 flex -translate-y-1/2 flex-col items-center gap-1 rounded-r-md border border-l-0 px-1 py-2.5 shadow-sm transition-colors outline-none focus-visible:ring-2 lg:top-[3.75rem] lg:bottom-0 lg:w-7 lg:translate-y-0 lg:justify-between lg:rounded-none lg:border-y-0 lg:border-r lg:border-l-0 lg:py-4 lg:shadow-none"
       >
-        <Inbox aria-hidden="true" className="size-3.5" />
+        <ChevronRight aria-hidden="true" className="hidden size-3.5 opacity-60 lg:block" />
+        <Inbox aria-hidden="true" className="size-3.5 lg:hidden" />
+        <span className="font-heading hidden text-[11px] font-bold tracking-wide [writing-mode:vertical-rl] lg:block">
+          {t('inbox.railLabel')}
+        </span>
         {inboxCount > 0 ? (
           <span className="bg-primary text-primary-foreground rounded-full px-1 text-[10px] font-medium tabular-nums">
             {inboxCount}
           </span>
-        ) : null}
+        ) : (
+          <span className="hidden lg:block" />
+        )}
       </button>
 
       <Suspense fallback={null}>

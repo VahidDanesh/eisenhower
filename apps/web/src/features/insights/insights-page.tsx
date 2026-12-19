@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import {
   ArcElement,
   BarElement,
@@ -10,19 +9,17 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { collection, documentId, getDocs, orderBy, query, where } from 'firebase/firestore';
-import { ArrowLeft } from 'lucide-react';
 import { useMemo } from 'react';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import { useTranslation } from 'react-i18next';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '@/features/auth/auth-context';
 import { Gate } from '@/features/billing/gate';
 import { todayPlainDate } from '@/features/tasks/dates';
-import { getFirebaseServices } from '@/lib/firebase';
-import { buildLastNDaysKeys, summarizeInsights, type DailyStats } from './stats';
+import { summarizeInsights } from './stats';
+import { useStats } from './use-stats';
 
 ChartJS.register(
   ArcElement,
@@ -35,33 +32,12 @@ ChartJS.register(
   Tooltip,
 );
 
-const QUADRANT_COLORS = ['#b91c1c', '#0f766e', '#b45309', '#475569'];
+const QUADRANT_COLORS = ['#7fb42e', '#3b87d6', '#f3a327', '#c41e18'];
 
 export function InsightsPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const todayIso = todayPlainDate();
-  const startKey = buildLastNDaysKeys(30, todayIso)[0];
-
-  const statsQuery = useQuery<Record<string, DailyStats>>({
-    queryKey: ['insights', user?.uid ?? '__signed_out__', startKey],
-    enabled: Boolean(user),
-    queryFn: async () => {
-      if (!user) return {};
-      const { db } = getFirebaseServices();
-      const q = query(
-        collection(db, 'users', user.uid, 'stats'),
-        where(documentId(), '>=', startKey),
-        orderBy(documentId(), 'asc'),
-      );
-      const snap = await getDocs(q);
-      const byDate: Record<string, DailyStats> = {};
-      for (const docSnap of snap.docs) {
-        byDate[docSnap.id] = docSnap.data() as DailyStats;
-      }
-      return byDate;
-    },
-  });
+  const statsQuery = useStats();
 
   const summary = useMemo(
     () => summarizeInsights(statsQuery.data ?? {}, todayIso, 30),

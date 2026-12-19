@@ -89,3 +89,35 @@ export function summarizeInsights(
     hasData: totalCreated > 0 || totalCompleted > 0 || focusSec > 0,
   };
 }
+
+export function computeStatsStartKey(todayIso: string): string {
+  const todayDate = Temporal.PlainDate.from(todayIso);
+  const last30 = buildLastNDaysKeys(30, todayIso)[0];
+  const monthStart = `${todayIso.slice(0, 7)}-01`;
+  const weekStart = todayDate.subtract({ days: todayDate.dayOfWeek - 1 }).toString();
+  return [last30, monthStart, weekStart].sort()[0];
+}
+
+export function summarizeBrief(
+  byDate: Record<string, DailyStats>,
+  todayIso: string,
+): { today: number; week: number; month: number } {
+  const todayDate = Temporal.PlainDate.from(todayIso);
+  const weekStart = todayDate.subtract({ days: todayDate.dayOfWeek - 1 }).toString();
+  const monthStart = `${todayIso.slice(0, 7)}-01`;
+  let today = 0;
+  let week = 0;
+  let month = 0;
+  for (const [key, entry] of Object.entries(byDate)) {
+    const comp = entry.completed ?? {};
+    const count =
+      Number(comp.doFirst ?? 0) +
+      Number(comp.schedule ?? 0) +
+      Number(comp.delegate ?? 0) +
+      Number(comp.dontDo ?? 0);
+    if (key === todayIso) today += count;
+    if (key >= weekStart && key <= todayIso) week += count;
+    if (key >= monthStart && key <= todayIso) month += count;
+  }
+  return { today, week, month };
+}

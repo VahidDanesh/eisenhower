@@ -152,8 +152,8 @@ export function TaskRow({
           {...dragHandle.listeners}
           aria-label={t('matrix.dragLabel', { title: task.title })}
           className={cn(
-            'text-muted-foreground hover:text-foreground focus-visible:ring-ring shrink-0 cursor-grab rounded-sm p-0.5 opacity-0 transition-opacity outline-none group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:ring-2',
-            dragHandle.isDragging && 'cursor-grabbing opacity-100',
+            'text-muted-foreground/60 hover:text-foreground focus-visible:ring-ring shrink-0 cursor-grab rounded-sm p-0.5 transition-colors outline-none focus-visible:ring-2',
+            dragHandle.isDragging && 'text-foreground cursor-grabbing',
           )}
         >
           <GripVertical aria-hidden="true" className="size-3.5" />
@@ -227,7 +227,7 @@ export function TaskRow({
             variant="ghost"
             size="icon-xs"
             aria-label={t('matrix.actionsLabel', { title: task.title })}
-            className="text-muted-foreground shrink-0 opacity-70 transition-opacity focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+            className="text-muted-foreground/60 hover:text-foreground shrink-0 transition-colors data-[state=open]:text-foreground"
           >
             <MoreVertical aria-hidden="true" className="size-3.5" />
           </Button>

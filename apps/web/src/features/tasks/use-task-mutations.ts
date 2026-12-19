@@ -36,6 +36,30 @@ export function bumpGoalTotal(
   );
 }
 
+export function bumpInsightsCompleted(
+  queryClient: ReturnType<typeof useQueryClient>,
+  uid: string,
+  quadrant: QuadrantId,
+  delta: number,
+) {
+  const today = todayDateKey();
+  queryClient.setQueriesData<Record<string, { completed?: Partial<Record<QuadrantId, number>> }>>(
+    { queryKey: ['insights', uid] },
+    (prev) => {
+      if (!prev) return prev;
+      const entry = prev[today] ?? {};
+      const comp = entry.completed ?? {};
+      return {
+        ...prev,
+        [today]: {
+          ...entry,
+          completed: { ...comp, [quadrant]: Math.max(0, Number(comp[quadrant] ?? 0) + delta) },
+        },
+      };
+    },
+  );
+}
+
 export function useTaskMutations() {
   const { user } = useAuth();
   const { t } = useTranslation();
@@ -147,13 +171,20 @@ export function useTaskMutations() {
         queryClient.setQueryData<number | null>(completedCountQueryKey(uid, quadrant), (prev) =>
           Math.max(0, (typeof prev === 'number' ? prev : 0) + (completed ? 1 : -1)),
         );
+        bumpInsightsCompleted(queryClient, uid, quadrant, completed ? 1 : -1);
         if (completed) {
           void setDoc(
             doc(db, 'users', uid, 'stats', todayDateKey()),
             { completed: { [quadrant]: increment(1) } },
             { merge: true },
-          ).catch(() => {});
+          )
+            .then(() => queryClient.invalidateQueries({ queryKey: ['insights', uid] }))
+            .catch(() => {});
+        } else {
+          void queryClient.invalidateQueries({ queryKey: ['insights', uid] });
         }
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ['insights', uid] });
       }
     },
   });
@@ -169,6 +200,7 @@ export function useTaskMutations() {
       } else {
         void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
       }
+      void queryClient.invalidateQueries({ queryKey: ['insights', uid] });
     },
   });
 

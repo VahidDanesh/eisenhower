@@ -5,6 +5,45 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch J fixes: APPROVED (2026-12-19, PR #14)
+The supervisor checked `3497ddf` (+198/−94) and all 6 fixes are done.
+- **Live test:** completing a task moved the pill from 2 to 3 instantly, with no reload.
+- **Month range:** `computeStatsStartKey` is tested for Dec 31 → Dec 1.
+- **Looks:** the headers (22px Arvo on a 52px bar), the always-visible ⠿ and ⋮, and the flat settings rows now match the original closely.
+
+Nit for later, no action now: the label "Dark" should read "Dark mode". Fix it in the next batch that touches settings.
+
+Note: the preview tab showed the old version until its service worker was cleared. `autoUpdate` loads the new version on the next reload, which is accepted.
+
+---
+
+## Batch J: original look
+**Verdict: CHANGES_REQUESTED (small)** (2026-12-19, PR #14). CI is green, the batch is within budget (+364 net lines), and the fonts are free (Arvo, Work Sans). The reference screenshots are not committed. The supervisor compared the screenshots with the originals and tested the preview as a guest. Overall it's close.
+
+Verified:
+- The top bar pills.
+- The colored headers with count pills and subtitles.
+- The add rows and the "Show N completed tasks" pill.
+- The vertical "Quarterly goals & Inbox" rail.
+- The Settings modal with tabs, and no language or background options.
+- Dark mode: forced via the `dark` class, it looks right.
+
+**Fixes (same branch, same PR):**
+1. **Completed counts don't update.** After a task was checked, the brief still said "Completed today 0", and the pill stayed at 0 until a reload. Invalidate `['insights', uid]` wherever a task is completed, un-completed or deleted. The goals count is already invalidated in `use-task-mutations.ts`; do it in the same place. Add a test.
+2. **"This month" can miss the 1st.** `useStats` loads only the last 30 days, so on the 31st of a month day 1 is missing. Load from `min(first of month, Monday of this week)` instead, and keep one query.
+3. **Quadrant headers, closer to the original:** the title in the slab serif, about 22px bold, with a taller header bar (~52px) and the subtitle about 13px. They're currently small sans text.
+4. **Task rows:** like the original, show the drag handle (⠿) and the ⋮ menu on every row on desktop, in muted color, not only on hover.
+5. **Settings rows, flatten them like the original:** every setting is one row. On the left, an icon plus a title and a small muted subtitle; on the right, the control. No nested cards. Use these rows:
+   - Dark mode: "Use a low-light theme", with a lock pill reading "General" when locked, otherwise a switch.
+   - Mute sounds: a switch.
+   - Reminders: "Gentle, may arrive ~15 min late", with a "Turn on" button. The iPhone hint goes as a muted line under the row.
+   - Install app: a button.
+6. Add the dark mode screenshot. Set `document.documentElement.classList.add('dark')` in the browser console; no paid plan is needed.
+
+Then STATUS goes back to READY_FOR_REVIEW, with before/after screenshots of fixes 3 to 5.
+
+---
+
 ## Batch I: APPROVED (2026-12-19, PR #13)
 The reminders link fix (`93a81cd`) and the rename (`fc2896a`) are both checked. The rename touched 24 files and is a pure rename: `git grep -i waymark` (outside supervision) and `wm_` both come back empty, and `waymark-logo` is now `app-logo`. On the preview, `<title>`, the manifest `name`/`short_name` and the push title all read "Eisenhower". CI is green, with 95 tests and 16 rules tests passing.
 
