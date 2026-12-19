@@ -1,15 +1,17 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import { RequireAuth } from '@/features/auth/require-auth';
 import { AppLayout } from './layout';
 import { RouteFallback } from './route-fallback';
 
-function lazyElement(loader: () => Promise<{ default: ComponentType }>) {
+function lazyElement(loader: () => Promise<{ default: ComponentType }>, protectedRoute = false) {
   const Page: LazyExoticComponent<ComponentType> = lazy(loader);
-  return (
+  const content = (
     <Suspense fallback={<RouteFallback />}>
       <Page />
     </Suspense>
   );
+  return protectedRoute ? <RequireAuth>{content}</RequireAuth> : content;
 }
 
 export const appRoutes: RouteObject[] = [
@@ -17,10 +19,21 @@ export const appRoutes: RouteObject[] = [
     path: '/',
     element: <AppLayout />,
     children: [
-      { index: true, element: lazyElement(() => import('@/features/matrix/matrix-page')) },
-      { path: 'focus/:taskId', element: lazyElement(() => import('@/features/focus/focus-page')) },
+      { index: true, element: lazyElement(() => import('@/features/matrix/matrix-page'), true) },
+      {
+        path: 'focus/:taskId',
+        element: lazyElement(() => import('@/features/focus/focus-page'), true),
+      },
       { path: 'sign-in', element: lazyElement(() => import('@/features/auth/sign-in-page')) },
       { path: 'sign-up', element: lazyElement(() => import('@/features/auth/sign-up-page')) },
+      {
+        path: 'reset-password',
+        element: lazyElement(() => import('@/features/auth/reset-password-page')),
+      },
+      {
+        path: 'verify-email',
+        element: lazyElement(() => import('@/features/auth/verify-email-page')),
+      },
       { path: '*', element: lazyElement(() => import('./not-found-page')) },
     ],
   },

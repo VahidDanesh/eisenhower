@@ -5,6 +5,24 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Step 0.4: App shell, brand and routing
+
+Verdict: **APPROVED**.
+- Own brand (Waymark), with no copied wording or palette.
+- Lazy routes, i18n, skip link, and a Sheet menu on mobile.
+- The supervisor checked the preview at 1440px and 375px, and both look right.
+- Accepted: the small `sonner.tsx` wrapper and the preview-channel deploy.
+
+Do these at the start of step 1.1:
+1. Remove the `minimumReleaseAgeExclude` entry for i18next.
+   - Pin i18next to the newest version that is older than pnpm's minimum release age.
+   - That age rule protects against hijacked fresh releases, so don't add exceptions for it. If you're ever forced to, ask in the report first.
+2. Branches from now on:
+   - Create `step/<id>` from the latest `main`, and open the PR yourself if `gh` is available (it's now installed and logged in).
+   - The human merges after the APPROVED verdict.
+
+---
+
 ## Step 0.3: Firebase wiring and CI/CD
 
 Verdict: **APPROVED, waiting on the human**. Deny-all rules, the setup file, empty `.env.example`, the workflows and the deploy are all correct. No secrets are committed.

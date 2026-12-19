@@ -12,18 +12,26 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { AccountMenu } from '@/features/auth/account-menu';
+import { useAuth } from '@/features/auth/auth-context';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
+const APP_NAV_ITEMS = [
   { to: '/', labelKey: 'nav.matrix', end: true },
   { to: '/focus/sample-task', labelKey: 'nav.focusDemo', end: false },
+] as const;
+
+const GUEST_NAV_ITEMS = [
   { to: '/sign-in', labelKey: 'nav.signIn', end: true },
   { to: '/sign-up', labelKey: 'nav.signUp', end: true },
 ] as const;
 
 export function AppLayout() {
   const { t } = useTranslation();
+  const { user, loading } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const navItems = !loading && user ? APP_NAV_ITEMS : GUEST_NAV_ITEMS;
 
   return (
     <div className="bg-background text-foreground flex min-h-svh flex-col">
@@ -43,8 +51,8 @@ export function AppLayout() {
             <WaymarkLogo />
           </Link>
 
-          <nav aria-label={t('nav.primaryLabel')} className="hidden items-center gap-1 md:flex">
-            {NAV_ITEMS.map((item) => (
+          <nav aria-label={t('nav.primaryLabel')} className="hidden items-center gap-2 md:flex">
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -61,6 +69,7 @@ export function AppLayout() {
                 {t(item.labelKey)}
               </NavLink>
             ))}
+            <AccountMenu />
           </nav>
 
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -80,8 +89,8 @@ export function AppLayout() {
                 <SheetTitle>{t('nav.menuTitle')}</SheetTitle>
                 <SheetDescription>{t('nav.menuDescription')}</SheetDescription>
               </SheetHeader>
-              <nav aria-label={t('nav.primaryLabel')} className="mt-4 flex flex-col gap-1 px-4">
-                {NAV_ITEMS.map((item) => (
+              <nav aria-label={t('nav.primaryLabel')} className="mt-4 flex flex-col gap-2 px-4">
+                {navItems.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
@@ -99,6 +108,9 @@ export function AppLayout() {
                     {t(item.labelKey)}
                   </NavLink>
                 ))}
+                <div className="pt-2">
+                  <AccountMenu onNavigate={() => setMenuOpen(false)} />
+                </div>
               </nav>
             </SheetContent>
           </Sheet>
