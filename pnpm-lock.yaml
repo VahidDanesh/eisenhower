@@ -318,9 +318,6 @@ importers:
       cn:
         specifier: 0.5.2
         version: 0.5.2
-      date-fns:
-        specifier: 4.4.0
-        version: 4.4.0
       dompurify:
         specifier: 3.5.1
         version: 3.5.1

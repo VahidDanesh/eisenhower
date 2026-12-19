@@ -7,6 +7,7 @@ import { ScheduleXCalendar, useCalendarApp } from '@schedule-x/react';
 import '@schedule-x/theme-default/dist/index.css';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/components/theme-context';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Gate } from '@/features/billing/gate';
+import { useEntitlement } from '@/features/billing/use-entitlements';
 import { groupTasksByQuadrant, nextRankForQuadrant } from '@/features/matrix/quadrants';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
@@ -30,27 +32,40 @@ const CALENDARS = {
   doFirst: {
     colorName: 'doFirst',
     lightColors: { main: '#b91c1c', container: '#fee2e2', onContainer: '#7f1d1d' },
+    darkColors: { main: '#f87171', container: '#450a0a', onContainer: '#fecaca' },
   },
   schedule: {
     colorName: 'schedule',
     lightColors: { main: '#0f766e', container: '#ccfbf1', onContainer: '#115e59' },
+    darkColors: { main: '#2dd4bf', container: '#042f2e', onContainer: '#ccfbf1' },
   },
   delegate: {
     colorName: 'delegate',
     lightColors: { main: '#b45309', container: '#fef3c7', onContainer: '#78350f' },
+    darkColors: { main: '#fbbf24', container: '#451a03', onContainer: '#fef3c7' },
   },
   dontDo: {
     colorName: 'dontDo',
     lightColors: { main: '#475569', container: '#e2e8f0', onContainer: '#1e293b' },
+    darkColors: { main: '#94a3b8', container: '#1e293b', onContainer: '#e2e8f0' },
   },
   inbox: {
     colorName: 'inbox',
     lightColors: { main: '#64748b', container: '#f1f5f9', onContainer: '#334155' },
+    darkColors: { main: '#94a3b8', container: '#1e293b', onContainer: '#cbd5e1' },
   },
 };
 
 function CalendarView() {
   const { t } = useTranslation();
+  const { theme } = useTheme();
+  const darkAllowed = useEntitlement('darkMode');
+  const isDark =
+    darkAllowed &&
+    (theme === 'dark' ||
+      (theme === 'system' &&
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches));
   const { tasks } = useTasks();
   const { createTask, updateTask } = useTaskMutations();
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -69,6 +84,7 @@ function CalendarView() {
     views: [createViewMonthGrid(), createViewWeek(), createViewList()],
     calendars: CALENDARS,
     events: [],
+    isDark,
     plugins: [eventsService, dndPlugin],
     callbacks: {
       onEventUpdate: (updated) => {
@@ -89,6 +105,10 @@ function CalendarView() {
   useEffect(() => {
     eventsService.set(events);
   }, [eventsService, events]);
+
+  useEffect(() => {
+    calendar?.setTheme(isDark ? 'dark' : 'light');
+  }, [calendar, isDark]);
 
   function handleQuickAdd(e: FormEvent) {
     e.preventDefault();

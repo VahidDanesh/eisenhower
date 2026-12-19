@@ -254,7 +254,7 @@ export function MatrixPage() {
     if (move) moveTask.mutate(move);
   }
 
-  if (isLoading) {
+  if (isLoading && tasks.length === 0) {
     return (
       <p role="status" className="text-muted-foreground m-auto text-sm">
         {t('matrix.loading')}

@@ -1,8 +1,8 @@
 import { FOCUS_PRESET_MINUTES, formatCountdown, type Task } from '@app/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDoc } from 'firebase/firestore';
 import { ArrowLeft, Check, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useStopwatch, useTimer } from 'react-timer-hook';
@@ -37,7 +37,6 @@ export function FocusPage() {
   const muted = useSoundMuted();
 
   const [mode, setMode] = useState<FocusMode>('countdown');
-  const [fetchedTitle, setFetchedTitle] = useState<{ taskId: string; title: string } | null>(null);
   const [minutes, setMinutes] = useState(25);
   const [hasStarted, setHasStarted] = useState(false);
   const [expired, setExpired] = useState(false);
@@ -48,7 +47,16 @@ export function FocusPage() {
     ? (queryClient.getQueryData<Task[]>(tasksQueryKey(user.uid))?.find((item) => item.id === taskId)
         ?.title ?? '')
     : '';
-  const taskTitle = cachedTitle || (fetchedTitle?.taskId === taskId ? fetchedTitle.title : '');
+  const titleQuery = useQuery<string>({
+    queryKey: ['taskTitle', user?.uid ?? '', taskId],
+    enabled: Boolean(user?.uid && taskId && !cachedTitle && readFirebaseConfig().apiKey),
+    staleTime: Infinity,
+    queryFn: async () => {
+      const snap = await getDoc(taskDocRef(getFirebaseServices().db, user!.uid, taskId));
+      return snap.exists() ? (parseTaskDoc(snap.id, snap.data())?.title ?? '') : '';
+    },
+  });
+  const taskTitle = cachedTitle || (titleQuery.data ?? '');
   const plannedSec = minutes * 60;
 
   const [playAlarm] = useSound('/sounds/alarm.wav', { soundEnabled: !muted, volume: 0.35 });
@@ -72,21 +80,6 @@ export function FocusPage() {
       : stopwatch.totalSeconds;
 
   useWakeLock(isRunning);
-
-  useEffect(() => {
-    if (!user?.uid || !taskId || cachedTitle || !readFirebaseConfig().apiKey) return;
-    let active = true;
-    void getDoc(taskDocRef(getFirebaseServices().db, user.uid, taskId))
-      .then((snap) => {
-        if (!active || !snap.exists()) return;
-        const parsed = parseTaskDoc(snap.id, snap.data());
-        if (parsed) setFetchedTitle({ taskId, title: parsed.title });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [user?.uid, taskId, cachedTitle]);
 
   function resetClock(nextMinutes = minutes, nextMode = mode) {
     setHasStarted(false);
