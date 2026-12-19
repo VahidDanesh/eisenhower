@@ -19,6 +19,7 @@ export default defineConfig({
         theme_color: '#186A73',
         background_color: '#f8fafc',
         display: 'standalone',
+        shortcuts: [{ name: 'Capture', url: '/?capture=1' }],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png', purpose: 'any' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

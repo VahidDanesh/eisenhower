@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { AccountMenu } from '@/features/auth/account-menu';
 import { useAuth } from '@/features/auth/auth-context';
 import { useEntitlement } from '@/features/billing/use-entitlements';
+import { QuickCapture } from '@/features/inbox/quick-capture';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 import { cn } from '@/lib/utils';
@@ -185,6 +186,7 @@ export function AppLayout() {
       >
         <Outlet />
       </main>
+      {signedIn ? <QuickCapture isMatrix={isMatrix} /> : null}
     </div>
   );
 }

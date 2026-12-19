@@ -16,6 +16,8 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: 'complete', keys: 'x', displayKey: 'X', labelKey: 'shortcuts.complete' },
   { id: 'edit', keys: 'e', displayKey: 'E', labelKey: 'shortcuts.edit' },
   { id: 'focus', keys: 'f', displayKey: 'F', labelKey: 'shortcuts.focus' },
+  { id: 'capture', keys: 'c', displayKey: 'C', labelKey: 'shortcuts.capture' },
+  { id: 'today', keys: 't', displayKey: 'T', labelKey: 'shortcuts.today' },
   { id: 'inbox', keys: 'i', displayKey: 'I', labelKey: 'shortcuts.inbox' },
   {
     id: 'delete',

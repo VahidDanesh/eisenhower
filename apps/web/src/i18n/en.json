@@ -210,6 +210,8 @@
     "complete": "Complete selected",
     "edit": "Edit selected",
     "focus": "Focus selected",
+    "capture": "Quick capture",
+    "today": "Toggle today",
     "inbox": "Open inbox",
     "delete": "Delete selected",
     "palette": "Command palette",
@@ -410,5 +412,12 @@
     "createdToast": "Token created",
     "revokedToast": "Token revoked",
     "error": "Token request failed"
+  },
+  "capture": {
+    "title": "Quick capture",
+    "placeholder": "What's on your mind? (fri #work)",
+    "save": "Save",
+    "savedToast": "Saved",
+    "hint": "Enter saves and stays open. Esc closes."
   }
 }
