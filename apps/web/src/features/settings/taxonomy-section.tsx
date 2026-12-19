@@ -20,6 +20,7 @@ export function TaxonomySection() {
   const [statusName, setStatusName] = useState('');
   const [statusColor, setStatusColor] = useState<string>(SWATCH_COLORS[3]);
   const [statusKind, setStatusKind] = useState<StatusKind>('todo');
+  const [editingColorId, setEditingColorId] = useState<string | null>(null);
 
   function handleAddLabel(event: FormEvent) {
     event.preventDefault();
@@ -63,29 +64,45 @@ export function TaxonomySection() {
             {labels.length > 0 ? (
               <ul className="divide-border divide-y rounded-md border">
                 {labels.map((label) => (
-                  <li key={label.id} className="flex items-center gap-2 px-2.5 py-2">
-                    <span
-                      className="size-3 shrink-0 rounded-full"
-                      style={{ backgroundColor: label.color }}
-                    />
-                    <Input
-                      defaultValue={label.name}
-                      onBlur={(event) => {
-                        const val = event.target.value.trim();
-                        if (val && val !== label.name) updateLabel(label.id, { name: val });
-                      }}
-                      maxLength={40}
-                      className="h-7 flex-1 text-xs"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={t('taxonomy.deleteItem', { name: label.name })}
-                      onClick={() => deleteLabel(label.id)}
-                    >
-                      <Trash2 aria-hidden="true" className="size-3" />
-                    </Button>
+                  <li key={label.id} className="space-y-2 px-2.5 py-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Recolor ${label.name}`}
+                        onClick={() =>
+                          setEditingColorId((prev) => (prev === label.id ? null : label.id))
+                        }
+                        className="focus-visible:ring-ring size-4 shrink-0 rounded-full border border-black/15 outline-none focus-visible:ring-2"
+                        style={{ backgroundColor: label.color }}
+                      />
+                      <Input
+                        defaultValue={label.name}
+                        onBlur={(event) => {
+                          const val = event.target.value.trim();
+                          if (val && val !== label.name) updateLabel(label.id, { name: val });
+                        }}
+                        maxLength={40}
+                        className="h-7 flex-1 text-xs"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t('taxonomy.deleteItem', { name: label.name })}
+                        onClick={() => deleteLabel(label.id)}
+                      >
+                        <Trash2 aria-hidden="true" className="size-3" />
+                      </Button>
+                    </div>
+                    {editingColorId === label.id ? (
+                      <ColorSwatches
+                        value={label.color}
+                        onChange={(color) => {
+                          updateLabel(label.id, { color });
+                          setEditingColorId(null);
+                        }}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -130,52 +147,68 @@ export function TaxonomySection() {
             {statuses.length > 0 ? (
               <ul className="divide-border divide-y rounded-md border">
                 {statuses.map((status, idx) => (
-                  <li key={status.id} className="flex items-center gap-2 px-2.5 py-2">
-                    <span
-                      className="size-3 shrink-0 rounded-full"
-                      style={{ backgroundColor: status.color }}
-                    />
-                    <Input
-                      defaultValue={status.name}
-                      onBlur={(event) => {
-                        const val = event.target.value.trim();
-                        if (val && val !== status.name) updateStatus(status.id, { name: val });
-                      }}
-                      maxLength={40}
-                      className="h-7 flex-1 text-xs"
-                    />
-                    <span className="text-muted-foreground text-[10px] uppercase">
-                      {status.kind}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      disabled={idx === 0}
-                      aria-label={t('goals.moveUp')}
-                      onClick={() => moveStatus(status.id, -1)}
-                    >
-                      <ArrowUp aria-hidden="true" className="size-3" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      disabled={idx === statuses.length - 1}
-                      aria-label={t('goals.moveDown')}
-                      onClick={() => moveStatus(status.id, 1)}
-                    >
-                      <ArrowDown aria-hidden="true" className="size-3" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={t('taxonomy.deleteItem', { name: status.name })}
-                      onClick={() => deleteStatus(status.id)}
-                    >
-                      <Trash2 aria-hidden="true" className="size-3" />
-                    </Button>
+                  <li key={status.id} className="space-y-2 px-2.5 py-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Recolor ${status.name}`}
+                        onClick={() =>
+                          setEditingColorId((prev) => (prev === status.id ? null : status.id))
+                        }
+                        className="focus-visible:ring-ring size-4 shrink-0 rounded-full border border-black/15 outline-none focus-visible:ring-2"
+                        style={{ backgroundColor: status.color }}
+                      />
+                      <Input
+                        defaultValue={status.name}
+                        onBlur={(event) => {
+                          const val = event.target.value.trim();
+                          if (val && val !== status.name) updateStatus(status.id, { name: val });
+                        }}
+                        maxLength={40}
+                        className="h-7 flex-1 text-xs"
+                      />
+                      <span className="text-muted-foreground text-[10px] uppercase">
+                        {status.kind}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        disabled={idx === 0}
+                        aria-label={t('goals.moveUp')}
+                        onClick={() => moveStatus(status.id, -1)}
+                      >
+                        <ArrowUp aria-hidden="true" className="size-3" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        disabled={idx === statuses.length - 1}
+                        aria-label={t('goals.moveDown')}
+                        onClick={() => moveStatus(status.id, 1)}
+                      >
+                        <ArrowDown aria-hidden="true" className="size-3" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t('taxonomy.deleteItem', { name: status.name })}
+                        onClick={() => deleteStatus(status.id)}
+                      >
+                        <Trash2 aria-hidden="true" className="size-3" />
+                      </Button>
+                    </div>
+                    {editingColorId === status.id ? (
+                      <ColorSwatches
+                        value={status.color}
+                        onChange={(color) => {
+                          updateStatus(status.id, { color });
+                          setEditingColorId(null);
+                        }}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>

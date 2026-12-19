@@ -244,7 +244,7 @@ describe('MatrixPage', () => {
       '/focus/t1',
     );
     fireEvent.click(await screen.findByRole('menuitem', { name: /delete/i }));
-    expect(mockDeleteMutate).toHaveBeenCalledWith('t1');
+    expect(mockDeleteMutate).toHaveBeenCalledWith({ taskId: 't1', goalId: null });
     mockTasks = [];
     rerender(
       <MemoryRouter>

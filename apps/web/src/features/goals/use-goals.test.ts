@@ -1,8 +1,19 @@
+import { QueryClient } from '@tanstack/react-query';
 import { Timestamp } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
-import { nextGoalRank, parseGoalDoc } from './use-goals';
+import { goalTotalCountKey, nextGoalRank, parseGoalDoc } from './use-goals';
+import { bumpGoalTotal } from '@/features/tasks/use-task-mutations';
 
 describe('goals helpers', () => {
+  it('updates cached goal total count live without waiting for reload', () => {
+    const qc = new QueryClient();
+    bumpGoalTotal(qc, 'u1', 'g1', 1);
+    expect(qc.getQueryData(goalTotalCountKey('u1', 'g1'))).toBe(1);
+    bumpGoalTotal(qc, 'u1', 'g1', -1);
+    expect(qc.getQueryData(goalTotalCountKey('u1', 'g1'))).toBe(0);
+    bumpGoalTotal(qc, 'u1', 'g1', -1);
+    expect(qc.getQueryData(goalTotalCountKey('u1', 'g1'))).toBe(0);
+  });
   it('keeps a goal document when server timestamps are pending (null)', () => {
     const parsed = parseGoalDoc('g1', {
       title: 'Launch beta',
