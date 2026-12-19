@@ -78,7 +78,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4** **D: fixes + 2.5–2.7** ← **next**. Phase 3 batches will be named later.
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7** ← **next**. Phase 3 batches will be named later.
 
 ---
 
