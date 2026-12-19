@@ -58,7 +58,9 @@ export function useGoalTotalCount(goalId: string) {
   const enabled = Boolean(uid && readFirebaseConfig().apiKey);
 
   const countQuery = useQuery<number | null>({
-    queryKey: uid ? goalTotalCountKey(uid, goalId) : ['goals', '__signed_out__', 'totalCount', goalId],
+    queryKey: uid
+      ? goalTotalCountKey(uid, goalId)
+      : ['goals', '__signed_out__', 'totalCount', goalId],
     queryFn: async () => {
       if (!uid) return null;
       const { db } = getFirebaseServices();

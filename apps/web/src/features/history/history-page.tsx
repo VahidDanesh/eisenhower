@@ -138,7 +138,9 @@ export function HistoryPage() {
     completeTask.mutate({ taskId: task.id, completed: false, quadrant: task.quadrant });
     toast.success(t('matrix.restoredToast'));
     void queryClient.invalidateQueries({ queryKey });
-    void queryClient.invalidateQueries({ queryKey: ['historySearch', user?.uid ?? '__signed_out__'] });
+    void queryClient.invalidateQueries({
+      queryKey: ['historySearch', user?.uid ?? '__signed_out__'],
+    });
   }
 
   return (
