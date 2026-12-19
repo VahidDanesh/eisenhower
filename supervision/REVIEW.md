@@ -1,4 +1,4 @@
-﻿# Supervisor review log
+# Supervisor review log
 
 Newest entry on top. Verdicts are **APPROVED** or **CHANGES_REQUESTED**.
 The builder does open change requests first, then reports again on the same step.
@@ -27,7 +27,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 ## NEW WORKFLOW: batches (read AGENTS.md again; the workflow loop changed)
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4â€“1.7** (drag and drop; complete/delete/undo; history; focus timer). â† **next**
-- **B: 1.8â€“1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
+- **B: 1.8â€“1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier. ← **next**
 - **C: 2.1â€“2.4**, **D: 2.5â€“2.7**. Phase 3 batches will be named later.
 
 ---
