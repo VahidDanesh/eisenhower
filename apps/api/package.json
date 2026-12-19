@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "smoke": "node smoke.mjs"
+    "smoke": "node --no-experimental-require-module smoke.mjs"
   },
   "dependencies": {
     "@app/shared": "workspace:*",
