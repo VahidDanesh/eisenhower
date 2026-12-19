@@ -237,7 +237,10 @@ export function TaskRow({
               <DropdownMenuSubContent>
                 {QUADRANTS.filter((q) => q.id !== task.quadrant).map((q) => (
                   <DropdownMenuItem key={q.id} onSelect={() => onMoveTo(task, q.id)}>
-                    <span className={cn('size-2 rounded-full', q.headerBgClass)} aria-hidden="true" />
+                    <span
+                      className={cn('size-2 rounded-full', q.headerBgClass)}
+                      aria-hidden="true"
+                    />
                     {t(q.titleKey)}
                   </DropdownMenuItem>
                 ))}

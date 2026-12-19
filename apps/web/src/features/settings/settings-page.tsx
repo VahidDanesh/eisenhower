@@ -31,11 +31,9 @@ export function SettingsPage() {
     setTheme(next);
     if (!user) return;
     const { db } = getFirebaseServices();
-    setDoc(doc(db, 'users', user.uid), { settings: { theme: next } }, { merge: true }).catch(
-      () => {
-        toast.error(t('settings.themeSaveError'));
-      },
-    );
+    setDoc(doc(db, 'users', user.uid), { settings: { theme: next } }, { merge: true }).catch(() => {
+      toast.error(t('settings.themeSaveError'));
+    });
   }
 
   async function handleExport() {

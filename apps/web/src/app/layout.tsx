@@ -169,7 +169,10 @@ export function AppLayout() {
                 className="text-muted-foreground/50 relative inline-flex size-7 cursor-not-allowed items-center justify-center rounded-md"
               >
                 <Icon aria-hidden="true" className="size-3.5" />
-                <Lock aria-hidden="true" className="bg-card absolute right-0.5 bottom-0.5 size-2 rounded-full" />
+                <Lock
+                  aria-hidden="true"
+                  className="bg-card absolute right-0.5 bottom-0.5 size-2 rounded-full"
+                />
               </span>
             ))}
           </div>

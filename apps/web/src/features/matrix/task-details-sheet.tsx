@@ -231,7 +231,12 @@ export function TaskDetailsSheet({ task, onOpenChange, onSave }: TaskDetailsShee
           <SheetDescription>{t('details.description')}</SheetDescription>
         </SheetHeader>
         {task ? (
-          <TaskDetailsBody key={task.id} task={task} onSave={onSave} onClose={() => onOpenChange(false)} />
+          <TaskDetailsBody
+            key={task.id}
+            task={task}
+            onSave={onSave}
+            onClose={() => onOpenChange(false)}
+          />
         ) : null}
       </SheetContent>
     </Sheet>

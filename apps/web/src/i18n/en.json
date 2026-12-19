@@ -210,6 +210,7 @@
     "complete": "Complete selected",
     "edit": "Edit selected",
     "focus": "Focus selected",
+    "inbox": "Open inbox",
     "delete": "Delete selected",
     "palette": "Command palette",
     "help": "Show shortcuts",
@@ -291,5 +292,19 @@
     "notePlaceholder": "Add a note…",
     "addNote": "Add",
     "deleteNote": "Delete note"
+  },
+  "inbox": {
+    "title": "Inbox",
+    "description": "Capture fast, triage into quadrants.",
+    "openTab": "Open inbox ({{count}})",
+    "quickAddPlaceholder": "Call Anna fri #work !2",
+    "quickAddLabel": "Quick add task",
+    "quickAddHint": "Use #label, dates (tomorrow, fri), and !1–!4.",
+    "addButton": "Capture",
+    "empty": "Inbox is clear.",
+    "addedToInbox": "Captured",
+    "addedToQuadrant": "Added",
+    "triagedToast": "Moved",
+    "sendTo": "Move to {{quadrant}}"
   }
 }

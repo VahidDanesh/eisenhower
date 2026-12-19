@@ -1,5 +1,6 @@
 import { QUADRANT_IDS, TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
 import confetti from 'canvas-confetti';
+import { Inbox } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +30,9 @@ const ScheduleDialog = lazy(() =>
 const TaskDetailsSheet = lazy(() =>
   import('./task-details-sheet').then((mod) => ({ default: mod.TaskDetailsSheet })),
 );
+const InboxSheet = lazy(() =>
+  import('@/features/inbox/inbox-sheet').then((mod) => ({ default: mod.InboxSheet })),
+);
 
 const ACTIVE_QUADRANT_KEY = 'waymark.activeQuadrant';
 
@@ -56,6 +60,7 @@ export function MatrixPage() {
   const [scheduleTask, setScheduleTask] = useState<Task | null>(null);
   const [delegateTask, setDelegateTask] = useState<Task | null>(null);
   const [detailsTask, setDetailsTask] = useState<Task | null>(null);
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -64,6 +69,7 @@ export function MatrixPage() {
   const addInputRefs = useRef<Partial<Record<QuadrantId, HTMLInputElement | null>>>({});
 
   const grouped = useMemo(() => groupTasksByQuadrant(tasks), [tasks]);
+  const inboxCount = useMemo(() => tasks.filter((task) => task.quadrant === null).length, [tasks]);
   const orderedTasks = useMemo(() => QUADRANTS.flatMap((meta) => grouped[meta.id]), [grouped]);
   const orderedIds = useMemo(() => orderedTasks.map((task) => task.id), [orderedTasks]);
   const selectedTask = useMemo(
@@ -88,11 +94,12 @@ export function MatrixPage() {
   );
 
   const overlayOpen = Boolean(
-    scheduleTask || delegateTask || detailsTask || shortcutsOpen || paletteOpen,
+    scheduleTask || delegateTask || detailsTask || inboxOpen || shortcutsOpen || paletteOpen,
   );
   const hotkeyOpts = { enabled: !overlayOpen, preventDefault: true };
 
   useHotkeys('mod+k', () => setPaletteOpen((prev) => !prev), { preventDefault: true });
+  useHotkeys('i', () => setInboxOpen(true), hotkeyOpts);
   useHotkeys('shift+/', () => setShortcutsOpen(true), { preventDefault: true });
   useHotkeys(
     'n',
@@ -329,7 +336,30 @@ export function MatrixPage() {
         })}
       </div>
 
+      <button
+        type="button"
+        onClick={() => setInboxOpen(true)}
+        aria-label={t('inbox.openTab', { count: inboxCount })}
+        title={t('inbox.title')}
+        className="bg-card border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring fixed top-1/2 left-0 z-30 flex -translate-y-1/2 flex-col items-center gap-1 rounded-r-md border border-l-0 px-1 py-2.5 shadow-sm transition-colors outline-none focus-visible:ring-2"
+      >
+        <Inbox aria-hidden="true" className="size-3.5" />
+        {inboxCount > 0 ? (
+          <span className="bg-primary text-primary-foreground rounded-full px-1 text-[10px] font-medium tabular-nums">
+            {inboxCount}
+          </span>
+        ) : null}
+      </button>
+
       <Suspense fallback={null}>
+        {inboxOpen ? (
+          <InboxSheet
+            open={inboxOpen}
+            onOpenChange={setInboxOpen}
+            tasks={tasks}
+            grouped={grouped}
+          />
+        ) : null}
         {scheduleTask ? (
           <ScheduleDialog
             task={scheduleTask}

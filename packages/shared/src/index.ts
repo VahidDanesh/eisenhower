@@ -28,6 +28,7 @@ export {
   type FeatureId,
   type PlanId,
 } from './plans';
+export { parseQuickAdd, type ParsedQuickAdd } from './quick-add';
 export {
   QUADRANT_IDS,
   TASK_DESCRIPTION_MAX_LENGTH,
