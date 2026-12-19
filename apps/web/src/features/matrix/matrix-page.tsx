@@ -1,6 +1,13 @@
-import { QUADRANT_IDS, TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
+import {
+  QUADRANT_IDS,
+  TASK_TITLE_MAX_LENGTH,
+  compareRanks,
+  todayDateKey,
+  type QuadrantId,
+  type Task,
+} from '@app/shared';
 import confetti from 'canvas-confetti';
-import { Inbox } from 'lucide-react';
+import { Inbox, Sun } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +15,7 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import useSound from 'use-sound';
 import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useLabels } from '@/features/tasks/use-taxonomy';
 import { useTasks } from '@/features/tasks/use-tasks';
@@ -77,6 +85,12 @@ export function MatrixPage() {
   );
   const grouped = useMemo(() => groupTasksByQuadrant(visibleTasks), [visibleTasks]);
   const inboxCount = useMemo(() => tasks.filter((task) => task.quadrant === null).length, [tasks]);
+  const todayKey = todayDateKey();
+  const todayTasks = useMemo(
+    () =>
+      tasks.filter((task) => task.today === todayKey).sort((a, b) => compareRanks(a.rank, b.rank)),
+    [tasks, todayKey],
+  );
   const orderedTasks = useMemo(() => QUADRANTS.flatMap((meta) => grouped[meta.id]), [grouped]);
   const orderedIds = useMemo(() => orderedTasks.map((task) => task.id), [orderedTasks]);
   const selectedTask = useMemo(
@@ -162,6 +176,10 @@ export function MatrixPage() {
     hotkeyOpts,
     [selectedTask],
   );
+  useHotkeys('t', () => selectedTask && handleToggleToday(selectedTask), hotkeyOpts, [
+    selectedTask,
+    todayTasks,
+  ]);
   useHotkeys('delete, backspace', () => selectedTask && handleDelete(selectedTask), hotkeyOpts, [
     selectedTask,
   ]);
@@ -173,6 +191,18 @@ export function MatrixPage() {
     } catch {
       // Ignore storage errors
     }
+  }
+
+  function handleToggleToday(task: Task) {
+    if (task.today === todayKey) {
+      updateTask.mutate({ taskId: task.id, patch: { today: null } });
+      return;
+    }
+    if (todayTasks.length >= 3) {
+      toast.error(t('today.limitToast'));
+      return;
+    }
+    updateTask.mutate({ taskId: task.id, patch: { today: todayKey } });
   }
 
   function handleMoveTo(task: Task, target: QuadrantId) {
@@ -276,6 +306,28 @@ export function MatrixPage() {
         </p>
       ) : null}
 
+      {todayTasks.length > 0 ? (
+        <div
+          aria-label={t('today.stripLabel')}
+          className="bg-card border-border flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border px-3 py-1.5"
+        >
+          <span className="text-primary inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide uppercase">
+            <Sun aria-hidden="true" className="size-3.5" />
+            {t('today.badge')}
+          </span>
+          {todayTasks.map((item) => (
+            <label key={item.id} className="flex min-w-0 items-center gap-1.5 text-xs">
+              <Checkbox
+                checked={false}
+                onCheckedChange={() => handleComplete(item)}
+                aria-label={t('matrix.completeLabel', { title: item.title })}
+              />
+              <span className="max-w-48 truncate">{item.title}</span>
+            </label>
+          ))}
+        </div>
+      ) : null}
+
       {labels.length > 0 ? (
         <div
           role="group"
@@ -345,6 +397,7 @@ export function MatrixPage() {
             onSchedule={setScheduleTask}
             onDelegate={setDelegateTask}
             onDetails={setDetailsTask}
+            onToggleToday={handleToggleToday}
             onMoveTo={handleMoveTo}
             onDelete={handleDelete}
             onRestore={handleRestore}

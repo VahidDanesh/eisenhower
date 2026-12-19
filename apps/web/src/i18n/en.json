@@ -419,5 +419,12 @@
     "save": "Save",
     "savedToast": "Saved",
     "hint": "Enter saves and stays open. Esc closes."
+  },
+  "today": {
+    "badge": "Today",
+    "stripLabel": "Today's 3 picks",
+    "addAction": "Today",
+    "removeAction": "Remove from today",
+    "limitToast": "You have 3 for today. Finish or unpick one."
   }
 }
