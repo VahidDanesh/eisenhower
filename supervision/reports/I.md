@@ -41,3 +41,7 @@ Non-test diff (`18fc0a2..2c5be07`, excl. lockfile, tests, supervision docs): **+
    `firebase deploy --only firestore:rules,firestore:indexes --project eisenhower-planning`
 2. **Generate Web Push key** in Firebase Console (Cloud Messaging -> Web Push certificates) and add `VITE_FIREBASE_VAPID_KEY` to `apps/web/.env.local` and GitHub Actions secrets.
 3. **Create `CRON_SECRET`** (long random string) in **both** Vercel (`waymark-api`) and GitHub Actions secrets, then **redeploy `waymark-api`** so `POST /v1/cron/reminders` goes live.
+
+## Addendum (`93a81cd`)
+- Removed `webpush: { fcmOptions: { link: url } }` from `apps/api/src/reminders.ts` (SW handler already opens `data.url`).
+- Added a `sendDueReminders` test in `apps/api/src/reminders.test.ts` asserting no `webpush.fcmOptions.link` and `data.url` is preserved; `typecheck`, `lint`, API tests (5/5), `build`, and `smoke` pass.
