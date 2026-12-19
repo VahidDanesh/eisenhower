@@ -79,6 +79,8 @@ export function useTaskMutations() {
           goalId: task.goalId,
           description: task.description,
           dueDate: task.dueDate,
+          today: task.today,
+          steps: task.steps,
           delegatedTo: task.delegatedTo,
           source: 'app',
         }),

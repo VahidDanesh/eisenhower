@@ -1,6 +1,8 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+overrides:
+  'jwks-rsa>jose': 5.10.0
 allowBuilds:
   '@firebase/util': false
   esbuild: false

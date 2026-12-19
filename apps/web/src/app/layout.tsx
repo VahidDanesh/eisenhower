@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   Lock,
   RefreshCw,
+  Sparkles,
   Target,
   Volume2,
   VolumeX,
@@ -16,11 +17,13 @@ import { Button } from '@/components/ui/button';
 import { AccountMenu } from '@/features/auth/account-menu';
 import { useAuth } from '@/features/auth/auth-context';
 import { useEntitlement } from '@/features/billing/use-entitlements';
+import { QuickCapture } from '@/features/inbox/quick-capture';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 
 const VIEW_ITEMS = [
+  { key: 'nav.now', to: '/now', icon: Sparkles },
   { key: 'nav.matrix', to: '/', icon: LayoutGrid, end: true },
   { key: 'nav.board', to: '/board', icon: Columns3, feature: 'board' },
   { key: 'nav.goals', to: '/goals', icon: Target, feature: 'goalsView' },
@@ -37,6 +40,7 @@ export function AppLayout() {
     calendarView: useEntitlement('calendarView'),
   };
   const muted = useSoundMuted();
+  const isNow = Boolean(useMatch('/now'));
   const isMatrix = Boolean(useMatch('/'));
   const isBoard = Boolean(useMatch('/board'));
   const isGoals = Boolean(useMatch('/goals'));
@@ -162,7 +166,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      {signedIn && (fullHeightRoute || isGoals) ? (
+      {signedIn && (fullHeightRoute || isGoals || isNow) ? (
         <nav
           aria-label={t('nav.viewsLabel')}
           className="border-border bg-card flex h-9 shrink-0 items-center justify-center border-b md:hidden"
@@ -185,6 +189,7 @@ export function AppLayout() {
       >
         <Outlet />
       </main>
+      {signedIn ? <QuickCapture isMatrix={isMatrix} /> : null}
     </div>
   );
 }

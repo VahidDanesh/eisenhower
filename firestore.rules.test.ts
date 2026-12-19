@@ -434,4 +434,39 @@ describe('firestore.rules — focusSessions and stats', () => {
     await assertFails(getDoc(doc(aliceDb, 'apiTokens/deadbeef')));
     await assertFails(setDoc(doc(aliceDb, 'apiTokens/deadbeef'), { uid: 'alice' }));
   });
+
+  it('allows today for all plans and gates steps behind General plan with max 20', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const taskRef = doc(aliceDb, 'users/alice/tasks/today1');
+    const step = { id: 's1', text: 'First step', done: false };
+
+    // Free user can set and clear today, invalid format rejected.
+    await assertSucceeds(setDoc(taskRef, validTask({ today: '2026-12-19' })));
+    await assertSucceeds(updateDoc(taskRef, { today: null, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(taskRef, { today: 'not-a-date', updatedAt: serverTimestamp() }));
+
+    // Free user cannot create or set non-empty steps.
+    await assertFails(
+      setDoc(doc(aliceDb, 'users/alice/tasks/sfree'), validTask({ steps: [step] })),
+    );
+    await assertFails(updateDoc(taskRef, { steps: [step], updatedAt: serverTimestamp() }));
+
+    // General user can save up to 20 valid steps; >20 or empty text denied.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entitlements/alice'), { plan: 'general' });
+    });
+    await assertSucceeds(updateDoc(taskRef, { steps: [step], updatedAt: serverTimestamp() }));
+    await assertFails(
+      updateDoc(taskRef, {
+        steps: Array.from({ length: 21 }, (_, i) => ({ id: `s${i}`, text: 'x', done: false })),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(taskRef, {
+        steps: [{ id: 's1', text: '', done: false }],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
 });

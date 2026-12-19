@@ -73,6 +73,8 @@ export function parseTaskDoc(id: string, data: DocumentData): Task | null {
     goalId: data.goalId ?? null,
     description: typeof data.description === 'string' ? data.description : '',
     dueDate: data.dueDate ?? null,
+    today: data.today ?? null,
+    steps: Array.isArray(data.steps) ? data.steps : [],
     delegatedTo:
       delegatedRaw &&
       typeof delegatedRaw === 'object' &&

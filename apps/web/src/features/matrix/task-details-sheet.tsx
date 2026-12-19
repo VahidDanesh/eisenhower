@@ -1,7 +1,9 @@
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
+  TASK_STEPS_MAX,
   TASK_TITLE_MAX_LENGTH,
   plainDateSchema,
+  taskStepSchema,
   taskTitleSchema,
   type Task,
   type UpdateTaskInput,
@@ -30,6 +32,7 @@ import { useGoals } from '@/features/goals/use-goals';
 import { dateToPlainDate, plainDateToDate } from '@/features/tasks/dates';
 import { renderSafeMarkdown } from '@/features/tasks/markdown';
 import { LabelMultiPicker, StatusSelect } from '@/features/tasks/taxonomy-pickers';
+import { StepsList } from '@/features/tasks/steps-list';
 import { useLabels, useStatuses } from '@/features/tasks/use-taxonomy';
 import { useTaskNotes } from '@/features/tasks/use-task-notes';
 import { cn } from '@/lib/utils';
@@ -41,6 +44,7 @@ const detailsSchema = z.object({
   goalId: z.string().nullable(),
   statusId: z.string().nullable(),
   labelIds: z.array(z.string()),
+  steps: z.array(taskStepSchema).max(TASK_STEPS_MAX),
 });
 
 type DetailsForm = z.infer<typeof detailsSchema>;
@@ -69,6 +73,7 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
       goalId: task.goalId,
       statusId: task.statusId,
       labelIds: task.labelIds,
+      steps: task.steps,
     },
   });
 
@@ -77,6 +82,7 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
   const goalIdValue = useWatch({ control: form.control, name: 'goalId' }) ?? '';
   const statusIdValue = useWatch({ control: form.control, name: 'statusId' }) ?? null;
   const labelIdsValue = useWatch({ control: form.control, name: 'labelIds' }) ?? [];
+  const stepsValue = useWatch({ control: form.control, name: 'steps' }) ?? [];
 
   function handleSubmit(values: DetailsForm) {
     onSave(task.id, {
@@ -86,6 +92,7 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
       goalId: values.goalId || null,
       statusId: values.statusId || null,
       labelIds: values.labelIds,
+      steps: values.steps,
     });
     toast.success(t('details.savedToast'));
     onClose();
@@ -215,6 +222,15 @@ function TaskDetailsBody({ task, onSave, onClose }: TaskDetailsBodyProps) {
             labels={labels}
             onChange={(next) => form.setValue('labelIds', next, { shouldDirty: true })}
           />
+
+          <div className="space-y-1.5">
+            <Label>{t('steps.heading')}</Label>
+            <StepsList
+              steps={stepsValue}
+              editable
+              onChange={(next) => form.setValue('steps', next, { shouldDirty: true })}
+            />
+          </div>
 
           <Button type="submit" className="w-full">
             {t('details.saveButton')}

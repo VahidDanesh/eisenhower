@@ -57,6 +57,8 @@ export async function exportUserData(uid: string): Promise<void> {
         goalId: d.goalId ?? null,
         description: typeof d.description === 'string' ? d.description : '',
         dueDate: d.dueDate ?? null,
+        today: d.today ?? null,
+        steps: Array.isArray(d.steps) ? d.steps : [],
         delegatedTo:
           del && typeof del.email === 'string' && toIso(del.at)
             ? { email: del.email, at: toIso(del.at)! }
@@ -106,6 +108,8 @@ export async function importUserData(uid: string, rawJson: string): Promise<numb
           goalId: task.goalId,
           description: task.description,
           dueDate: task.dueDate,
+          today: task.today,
+          steps: task.steps,
           delegatedTo: task.delegatedTo
             ? { email: task.delegatedTo.email, at: toTs(task.delegatedTo.at) }
             : null,

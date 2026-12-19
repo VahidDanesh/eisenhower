@@ -20,6 +20,8 @@ function makeTask(id: string, statusId: string | null, boardRank: string): Task 
     goalId: null,
     description: '',
     dueDate: null,
+    today: null,
+    steps: [],
     delegatedTo: null,
     completedAt: null,
     createdAt: null,

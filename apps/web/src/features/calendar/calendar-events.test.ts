@@ -9,6 +9,8 @@ const base: Omit<Task, 'id' | 'title' | 'dueDate' | 'quadrant'> = {
   labelIds: [],
   goalId: null,
   description: '',
+  today: null,
+  steps: [],
   delegatedTo: null,
   completedAt: null,
   createdAt: null,

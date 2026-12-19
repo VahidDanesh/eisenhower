@@ -1,4 +1,4 @@
-import type { Task } from '@app/shared';
+import { todayDateKey, type Task } from '@app/shared';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -84,6 +84,8 @@ function makeTask(overrides: Partial<Task> & Pick<Task, 'id' | 'title' | 'rank'>
     goalId: null,
     description: '',
     dueDate: null,
+    today: null,
+    steps: [],
     delegatedTo: null,
     completedAt: null,
     createdAt: null,
@@ -366,5 +368,21 @@ describe('MatrixPage', () => {
     renderMatrix();
     const badge = screen.getByText(/jan 5/i);
     expect(badge).toHaveAttribute('data-variant', 'destructive');
+  });
+
+  it('shows today strip and blocks picking a 4th task for today with t key', () => {
+    mockUpdateMutate.mockReset();
+    const today = todayDateKey();
+    mockTasks = [
+      makeTask({ id: 't1', title: 'Pick 1', rank: 'a0', today }),
+      makeTask({ id: 't2', title: 'Pick 2', rank: 'a1', today }),
+      makeTask({ id: 't3', title: 'Pick 3', rank: 'a2', today }),
+      makeTask({ id: 't4', title: 'Fourth task', rank: 'a3' }),
+    ];
+    renderMatrix();
+    expect(screen.getByLabelText("Today's 3 picks")).toBeInTheDocument();
+    fireEvent.focus(screen.getByText('Fourth task').closest('[data-task-id]')!);
+    fireEvent.keyDown(document.body, { key: 't' });
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
   });
 });
