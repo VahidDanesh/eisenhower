@@ -5,6 +5,28 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch I follow-up: reminders link fix ✅, then the rename to "Eisenhower"
+**Verdict: CHANGES_REQUESTED (rename only)** (2026-12-19, PR #13). The supervisor checked `93a81cd`: it removes only `webpush.fcmOptions`, adds a test, and CI is green.
+
+**The human renamed the app from "Waymark" to "Eisenhower"**, because "Waymark" is an existing company. The supervisor already did the outside parts:
+- Firebase already says "Eisenhower".
+- The Vercel project is now `eisenhower-api`, at https://eisenhower-api.vercel.app. The old `waymark-api.vercel.app` still works for now.
+- `VITE_API_URL` is updated in `apps/web/.env.local` and in GitHub secrets.
+
+**Change request (same branch, same PR), with no other changes:**
+1. Replace every "Waymark"/"waymark" in the code with "Eisenhower"/"eisenhower" (about 20 files, from `git grep -il waymark`). That covers:
+   - the `<title>` and meta description, the manifest `name`/`short_name`, and `en.json`;
+   - the OpenAPI title and the MCP `serverInfo.name`;
+   - the push notification title, in both `reminders.ts` and the SW handler;
+   - the backup file name;
+   - the tests.
+2. Rename `waymark-logo.tsx` / `WaymarkLogo` to `app-logo.tsx` / `AppLogo`. Keep the current logo drawing; it is our own.
+3. localStorage keys: `waymark.*` and `waymark:sound-muted` become `eisenhower.*`. A one-time reset of local preferences is fine, so no migration code.
+4. API token prefix: `wm_` becomes `eh_`. No backward compatibility; no tokens have been issued yet.
+5. Afterwards, `git grep -i waymark -- . ':!supervision'` must return nothing. Put that output in the report.
+
+---
+
 ## Batch I: H fixes + gentle reminders
 **Verdict: CHANGES_REQUESTED (one small fix)** (2026-12-19, PR #13). CI is green, and the batch is within budget (+365 net lines). The supervisor deployed the rules and the index, set `VITE_FIREBASE_VAPID_KEY` and `CRON_SECRET`, redeployed the API, rebuilt the preview, and tested it live as a guest set to President.
 

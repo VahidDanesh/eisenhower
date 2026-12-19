@@ -52,7 +52,7 @@ Needs the human: <none | exact action>
 
 1. **Reuse before you write.** Use the libraries named in the step. Before hand-writing any helper or component over about 30 lines, search npm, the shadcn registry and Kibo UI, and note the result under "Reuse check". Don't add libraries the plan doesn't name without explaining why in the report.
 2. **Stay inside the step.** Don't build features from later steps, refactor unrelated code, or "improve" things nobody asked for.
-3. **Use your own brand.** Don't copy the name, logo, portrait, wording, color palette, wallpapers or code of eisenhower.me. Don't fetch or copy its JavaScript.
+3. **Use your own brand.** The human chose the app name "Eisenhower" (after the method). Don't copy the logo, portrait, wording, color palette, wallpapers or code of eisenhower.me. Don't fetch or copy its JavaScript.
 4. **Keep secrets out of git.** Firebase web config goes in `apps/web/.env.local` (gitignored), with a committed `.env.example` that has empty values. Never commit service-account keys or API tokens.
 5. **Use the tools from the plan:** pnpm workspace, TypeScript strict mode, pinned versions (exact versions in `package.json`), and the Firebase emulators for local development and tests.
 6. **Don't do things that need the human's accounts or money.** Logins (`firebase login`, Vercel, Polar), creating cloud projects, entering payment details, and accepting terms belong to the human. Write them under "Needs the human" and stop.
