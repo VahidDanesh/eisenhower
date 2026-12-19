@@ -105,4 +105,23 @@ describe('FocusPage', () => {
     expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 't1', completed: true });
     expect(screen.getByText('Matrix Home')).toBeInTheDocument();
   });
+
+  it('switches to count-up mode starting at 00:00 and hides countdown presets', () => {
+    mockCompleteMutate.mockReset();
+    mockRecordFocus.mockReset();
+    renderFocus('t1', 'Open-ended work');
+
+    fireEvent.click(screen.getByRole('button', { name: /count up/i }));
+    expect(screen.getByRole('timer')).toHaveTextContent('00:00');
+    expect(screen.queryByRole('group', { name: /timer presets/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /mark done/i }));
+    expect(mockRecordFocus.mock.calls[0][0]).toMatchObject({
+      uid: 'u-1',
+      taskId: 't1',
+      plannedSec: 1,
+      actualSec: 0,
+      finished: true,
+    });
+  });
 });

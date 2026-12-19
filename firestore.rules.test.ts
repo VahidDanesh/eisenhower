@@ -230,6 +230,8 @@ describe('firestore.rules — focusSessions and stats', () => {
     await assertSucceeds(setDoc(statsRef, { focusSec: increment(1500) }, { merge: true }));
     await assertSucceeds(setDoc(statsRef, { focusSec: increment(300) }, { merge: true }));
     await assertFails(getDoc(doc(bobDb, 'users/alice/stats/2026-12-18')));
+    await assertFails(deleteDoc(doc(bobDb, 'users/alice/stats/2026-12-18')));
+    await assertSucceeds(deleteDoc(statsRef));
     await assertFails(setDoc(doc(aliceDb, 'users/alice/stats/not-a-date'), { focusSec: 60 }));
     await assertFails(setDoc(doc(aliceDb, 'users/alice/stats/2026-12-19'), { focusSec: -10 }));
     await assertFails(

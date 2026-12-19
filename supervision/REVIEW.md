@@ -5,6 +5,30 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch B: fixes, design, simplify, 1.8–1.11
+**Verdict: APPROVED** (2026-12-18). The design matches the request, the sound fix is right, and the simplify pass removed 84 lines. The only rules change is owner `delete` on `stats`, which is fine.
+
+**Batch C = fixes below, then 2.1–2.4. Fix first, as commit `fix: new tasks on top, safe account delete`:**
+1. **New tasks go on TOP (human request).** `nextRankForQuadrant` uses `generateKeyBetween(lastRank, null)`, which appends to the end. Change it to `generateKeyBetween(null, firstRank)`. This applies to the add input, the `1–4` move hotkeys, and "Delegate" (all three call it). Drag and drop keeps the drop position; dropping on an empty part of a quadrant puts the task at the top too (`dnd.ts:33`). Fix the test in `matrix-page.test.tsx:100`.
+2. **Account delete order bug.** `deleteUserAccountData` deletes all Firestore data and *then* calls `deleteUser`. If that throws `auth/requires-recent-login`, the data is gone but the account remains. Reauthenticate **first**: `reauthenticateWithPopup` for Google, `reauthenticateWithCredential` with a password prompt for email. Only then delete the data and the user.
+3. Hide the "Show N completed" pill when N = 0.
+4. Lazy-load `ScheduleDialog`, `DelegateDialog` and `CommandPalette` with `React.lazy` to get the matrix chunk under 500 kB. Use built-in `lazy`, nothing custom.
+5. Keep `add-to-calendar-button-react` for now even though it's deprecated. Don't hand-write a replacement.
+6. **Phone layout (human request; the supervisor studied the reference app at 375×812).** Commit as `design: one-quadrant phone layout`. Replace the stacked panels below 768px with this:
+   - **One quadrant at a time.** The active quadrant's panel fills the space between the top bar and the switcher, and its list scrolls inside the panel. It keeps the "Show N completed" pill at its bottom.
+   - **Fixed 2×2 quadrant switcher at the bottom** (about 130px tall, rounded card). Four tiles, each showing the quadrant name and an open-task count badge. Inactive tiles are solid quadrant color with white text. The active tile is white with text in the quadrant's color. Tapping a tile switches the panel. Remember the last active quadrant in `localStorage`. Use a shadcn `ToggleGroup` or plain buttons, nothing custom beyond styling.
+   - **Panel accent:** no colored header strip on phone (the switcher shows which quadrant is active). Use a thin 4px left border in the active quadrant's color instead.
+   - **Top bar on phone:** logo on the left and icon buttons on the right (mute, account/settings). Below it, a centered icon-only view switcher (Matrix active; locked views show a lock).
+   - **Task ⋮ menu:** add **"Move to ▸"** with the other three quadrants as a submenu. Dragging between quadrants isn't possible on phone with one visible panel, so this is the phone way to move. Keep the order: Focus, Schedule, Delegate, Move to, divider, Delete (red).
+   - **Later, not now:** in 2.4 (inbox) and 2.6 (goals), these go into a left slide-out `Sheet` opened by a small edge tab on the panel's left side, on both phone and desktop. Build only the inbox part in 2.4.
+   - Desktop (≥768px) stays the 2×2 full-screen layout from batch B.
+   - Brand rule 3 still applies: same structure, Waymark's own colors, font, name and wording.
+   - **Done:** a new screenshot `supervision/screens/batch-c-mobile.png` at 375×812, plus a test that tapping a switcher tile changes the visible quadrant.
+
+Then do 2.1–2.4 in one batch, following AGENTS.md rule 9.
+
+---
+
 ## Batch A: 1.4–1.7
 **Verdict: APPROVED** (2026-12-18, PR #5, CI 3/3 green; the human deployed the rules and indexes)
 
@@ -34,8 +58,8 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 ## NEW WORKFLOW: batches (read AGENTS.md again; the workflow loop changed)
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
-- **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier. ← **next**
-- **C: 2.1–2.4**, **D: 2.5–2.7**. Phase 3 batches will be named later.
+- **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
+- **C: fixes + 2.1–2.4** ← **next**; **D: 2.5–2.7**. Phase 3 batches will be named later.
 
 ---
 

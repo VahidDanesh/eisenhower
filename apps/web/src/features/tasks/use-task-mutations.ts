@@ -7,8 +7,8 @@ import {
 } from '@app/shared';
 import { useMutation } from '@tanstack/react-query';
 import { deleteDoc, doc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
-import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/auth-context';
 import { getFirebaseServices } from '@/lib/firebase';
 import { buildTaskCreateDoc, buildTaskUpdateDoc, taskDocRef, tasksCollection } from './tasks-query';
@@ -17,91 +17,80 @@ export function useTaskMutations() {
   const { user } = useAuth();
   const { t } = useTranslation();
 
-  function requireContext() {
-    if (!user) {
-      throw new Error('tasks/not-authenticated');
-    }
+  function ctx() {
+    if (!user) throw new Error('tasks/not-authenticated');
     return { uid: user.uid, db: getFirebaseServices().db };
   }
 
-  function handleWriteError(errorKey: string) {
-    return () => {
-      toast.error(t(errorKey));
-    };
-  }
+  const onErr = (key: string) => () => toast.error(t(key));
 
   const createTask = useMutation({
     mutationFn: async (input: CreateTaskInput) => {
-      const { uid, db } = requireContext();
+      const { uid, db } = ctx();
       const ref = doc(tasksCollection(db, uid));
-      const payload = buildTaskCreateDoc(input);
-      // Fire-and-forget so offline writes return immediately via local cache.
-      void setDoc(ref, payload).catch(handleWriteError('matrix.addError'));
+      void setDoc(ref, buildTaskCreateDoc(input)).catch(onErr('matrix.addError'));
       return ref.id;
     },
   });
 
   const restoreDeletedTask = useMutation({
     mutationFn: async (task: Task) => {
-      const { uid, db } = requireContext();
-      const ref = taskDocRef(db, uid, task.id);
+      const { uid, db } = ctx();
       const payload = {
-        title: task.title,
-        quadrant: task.quadrant,
-        rank: task.rank,
-        boardRank: task.boardRank,
-        statusId: task.statusId,
-        labelIds: task.labelIds,
-        goalId: task.goalId,
-        description: task.description,
-        dueDate: task.dueDate,
-        delegatedTo: task.delegatedTo
-          ? { email: task.delegatedTo.email, at: Timestamp.fromDate(task.delegatedTo.at) }
-          : null,
+        ...buildTaskCreateDoc({
+          title: task.title,
+          quadrant: task.quadrant,
+          rank: task.rank,
+          boardRank: task.boardRank,
+          statusId: task.statusId,
+          labelIds: task.labelIds,
+          goalId: task.goalId,
+          description: task.description,
+          dueDate: task.dueDate,
+          delegatedTo: task.delegatedTo,
+          source: 'app',
+        }),
         completedAt: task.completedAt ? Timestamp.fromDate(task.completedAt) : null,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        source: 'app' as const,
       };
-      void setDoc(ref, payload).catch(handleWriteError('matrix.restoreError'));
+      void setDoc(taskDocRef(db, uid, task.id), payload).catch(onErr('matrix.restoreError'));
     },
   });
 
   const updateTask = useMutation({
     mutationFn: async ({ taskId, patch }: { taskId: string; patch: UpdateTaskInput }) => {
-      const { uid, db } = requireContext();
+      const { uid, db } = ctx();
       void updateDoc(taskDocRef(db, uid, taskId), buildTaskUpdateDoc(patch)).catch(
-        handleWriteError('matrix.renameError'),
+        onErr('matrix.renameError'),
       );
     },
   });
 
   const moveTask = useMutation({
     mutationFn: async (input: MoveTaskInput) => {
-      const { uid, db } = requireContext();
+      const { uid, db } = ctx();
       const parsed = moveTaskInputSchema.parse(input);
       void updateDoc(taskDocRef(db, uid, parsed.taskId), {
         quadrant: parsed.quadrant,
         rank: parsed.rank,
         updatedAt: serverTimestamp(),
-      }).catch(handleWriteError('matrix.moveError'));
+      }).catch(onErr('matrix.moveError'));
     },
   });
 
   const completeTask = useMutation({
     mutationFn: async ({ taskId, completed }: { taskId: string; completed: boolean }) => {
-      const { uid, db } = requireContext();
+      const { uid, db } = ctx();
       void updateDoc(taskDocRef(db, uid, taskId), {
         completedAt: completed ? serverTimestamp() : null,
         updatedAt: serverTimestamp(),
-      }).catch(handleWriteError('matrix.completeError'));
+      }).catch(onErr('matrix.completeError'));
     },
   });
 
   const deleteTask = useMutation({
     mutationFn: async (taskId: string) => {
-      const { uid, db } = requireContext();
-      void deleteDoc(taskDocRef(db, uid, taskId)).catch(handleWriteError('matrix.deleteError'));
+      const { uid, db } = ctx();
+      void deleteDoc(taskDocRef(db, uid, taskId)).catch(onErr('matrix.deleteError'));
     },
   });
 

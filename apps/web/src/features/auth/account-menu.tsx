@@ -1,4 +1,4 @@
-import { LogOut, Mail, ShieldCheck, UserRound } from 'lucide-react';
+import { LogOut, Mail, Settings, ShieldCheck, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -91,9 +91,14 @@ export function AccountMenu({ onNavigate }: AccountMenuProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" size="sm" aria-label={t('auth.accountMenuLabel')}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('auth.accountMenuLabel')}
+            title={label}
+          >
             <UserRound className="size-4" />
-            <span className="max-w-36 truncate">{label}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
@@ -117,6 +122,12 @@ export function AccountMenu({ onNavigate }: AccountMenuProps) {
               <DropdownMenuSeparator />
             </>
           ) : null}
+          <DropdownMenuItem asChild onSelect={() => onNavigate?.()}>
+            <Link to="/settings">
+              <Settings className="size-4" />
+              {t('settings.title')}
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={handleSignOutSelect}>
             <LogOut className="size-4" />
             {t('auth.signOut')}

@@ -13,7 +13,7 @@ vi.mock('./features/tasks/use-tasks', () => ({
     tasks: [],
     isLoading: false,
     error: null,
-    isFromCache: false,
+    isFromCache: true,
     hasPendingWrites: false,
   }),
 }));
@@ -21,6 +21,7 @@ vi.mock('./features/tasks/use-tasks', () => ({
 vi.mock('./features/tasks/use-completed-tasks', () => ({
   useCompletedTasks: () => ({
     tasks: [],
+    count: 0,
     error: null,
   }),
 }));
@@ -92,12 +93,12 @@ describe('App routes', () => {
 
   it('renders the four-quadrant matrix at / for a verified user', async () => {
     renderAt('/', makeAuth({ user: verifiedUser }));
-    expect(await screen.findByRole('heading', { name: /priority matrix/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /do first/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /do first/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /schedule/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /delegate/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /don't do/i })).toBeInTheDocument();
     expect(screen.getByText('Waymark')).toBeInTheDocument();
+    expect(screen.getByLabelText(/offline/i)).toBeInTheDocument();
   });
 
   it('renders the focus timer page for a guest user', async () => {

@@ -1,47 +1,38 @@
-import { compareRanks, QUADRANT_IDS, type QuadrantId, type Task } from '@app/shared';
+import { QUADRANT_IDS, type QuadrantId, type Task } from '@app/shared';
+import { compareRanks } from '@app/shared';
 import { generateKeyBetween } from 'fractional-indexing';
 
 export interface QuadrantMeta {
   id: QuadrantId;
   titleKey: string;
-  subtitleKey: string;
-  dotClass: string;
+  placeholderKey: string;
   headerBgClass: string;
-  borderAccentClass: string;
 }
 
 export const QUADRANTS: readonly QuadrantMeta[] = [
   {
     id: 'doFirst',
     titleKey: 'matrix.quadrants.doFirst.title',
-    subtitleKey: 'matrix.quadrants.doFirst.subtitle',
-    dotClass: 'bg-quadrant-do-first',
-    headerBgClass: 'bg-quadrant-do-first-soft',
-    borderAccentClass: 'border-t-quadrant-do-first',
+    placeholderKey: 'matrix.quadrants.doFirst.placeholder',
+    headerBgClass: 'bg-quadrant-do-first text-white',
   },
   {
     id: 'schedule',
     titleKey: 'matrix.quadrants.schedule.title',
-    subtitleKey: 'matrix.quadrants.schedule.subtitle',
-    dotClass: 'bg-quadrant-schedule',
-    headerBgClass: 'bg-quadrant-schedule-soft',
-    borderAccentClass: 'border-t-quadrant-schedule',
+    placeholderKey: 'matrix.quadrants.schedule.placeholder',
+    headerBgClass: 'bg-quadrant-schedule text-white',
   },
   {
     id: 'delegate',
     titleKey: 'matrix.quadrants.delegate.title',
-    subtitleKey: 'matrix.quadrants.delegate.subtitle',
-    dotClass: 'bg-quadrant-delegate',
-    headerBgClass: 'bg-quadrant-delegate-soft',
-    borderAccentClass: 'border-t-quadrant-delegate',
+    placeholderKey: 'matrix.quadrants.delegate.placeholder',
+    headerBgClass: 'bg-quadrant-delegate text-white',
   },
   {
     id: 'dontDo',
     titleKey: 'matrix.quadrants.dontDo.title',
-    subtitleKey: 'matrix.quadrants.dontDo.subtitle',
-    dotClass: 'bg-quadrant-dont-do',
-    headerBgClass: 'bg-quadrant-dont-do-soft',
-    borderAccentClass: 'border-t-quadrant-dont-do',
+    placeholderKey: 'matrix.quadrants.dontDo.placeholder',
+    headerBgClass: 'bg-quadrant-dont-do text-white',
   },
 ];
 
