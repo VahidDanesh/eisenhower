@@ -103,10 +103,18 @@ describe('quadrant helpers', () => {
   });
 });
 
+function renderMatrix() {
+  return render(
+    <MemoryRouter>
+      <MatrixPage />
+    </MemoryRouter>,
+  );
+}
+
 describe('MatrixPage', () => {
   it('renders empty states for all four quadrants', () => {
     mockTasks = [];
-    render(<MatrixPage />);
+    renderMatrix();
 
     expect(screen.getAllByText(/^empty$/i)).toHaveLength(4);
     expect(screen.getByRole('heading', { name: /do first/i })).toBeInTheDocument();
@@ -118,7 +126,7 @@ describe('MatrixPage', () => {
   it('adds a task inline with a rank after the last task in that quadrant', async () => {
     mockCreateMutate.mockReset().mockResolvedValue('new-id');
     mockTasks = [makeTask({ id: 't1', title: 'Existing task', rank: 'a0', quadrant: 'schedule' })];
-    render(<MatrixPage />);
+    renderMatrix();
 
     const input = screen.getByLabelText(/add a task to schedule/i);
     fireEvent.change(input, { target: { value: '  Plan sprint  ' } });
@@ -140,7 +148,7 @@ describe('MatrixPage', () => {
   it('renames a task inline on Enter and cancels on Escape', async () => {
     mockUpdateMutate.mockReset().mockResolvedValue(undefined);
     mockTasks = [makeTask({ id: 't1', title: 'Draft spec', rank: 'a0', quadrant: 'doFirst' })];
-    render(<MatrixPage />);
+    renderMatrix();
 
     fireEvent.click(screen.getByRole('button', { name: /edit task: draft spec/i }));
     const escapeInput = screen.getByLabelText(/task title/i);
@@ -164,7 +172,7 @@ describe('MatrixPage', () => {
   it('ignores whitespace-only add submits', () => {
     mockCreateMutate.mockReset();
     mockTasks = [];
-    render(<MatrixPage />);
+    renderMatrix();
 
     const input = screen.getByLabelText(/add a task to delegate/i);
     fireEvent.change(input, { target: { value: '   ' } });
@@ -177,7 +185,7 @@ describe('MatrixPage', () => {
     mockCreateMutate.mockReset().mockReturnValue(new Promise(() => {}));
     mockUpdateMutate.mockReset().mockReturnValue(new Promise(() => {}));
     mockTasks = [makeTask({ id: 't1', title: 'Offline task', rank: 'a0', quadrant: 'doFirst' })];
-    render(<MatrixPage />);
+    renderMatrix();
 
     const addInput = screen.getByLabelText(/add a task to do first/i) as HTMLInputElement;
     fireEvent.change(addInput, { target: { value: 'Queued offline' } });
@@ -266,7 +274,7 @@ describe('MatrixPage', () => {
         completedAt: new Date('2026-12-18T12:00:00Z'),
       }),
     ];
-    render(<MatrixPage />);
+    renderMatrix();
 
     const toggles = screen.getAllByRole('button', { name: /show 1 completed/i });
     fireEvent.click(toggles[0]);
