@@ -5,6 +5,35 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch G: fixes 0–3, 4.2 installable app
+**Verdict: APPROVED, with fix 0 carried over** (2026-12-19, PR #11). CI is green.
+
+- **Verified live on the preview:**
+  - First load is fixed: reload → task visible in **1.35 s** (was ~9 s).
+  - The service worker controls the page, and the manifest is linked.
+  - The esbuild bundle approach is clean, small and correct.
+- **Not tested live:** calendar dark mode (code reviewed; it needs a President account on the preview).
+
+**Carry-overs, done FIRST in batch H as H0:**
+- **H0a. The API still crashes on Vercel.** The bundle loads now, but every request is 500:
+  `ERR_REQUIRE_ESM: require() of ES Module …/jose@6.3.1/…/index.js from …/jwks-rsa@4.1.0/src/utils.js` (stack in Vercel's `/opt/rust/nodejs.js` loader).
+  - **Why:** `firebase-admin` → `jwks-rsa` (CommonJS) → `jose@6` (ESM-only). Your local Node allows `require(esm)`; Vercel's runtime loader doesn't. That's why `smoke` passed.
+  - **Reproduce locally first:** make `smoke` run with `NODE_OPTIONS=--no-experimental-require-module`, or whatever flag your Node version has; it must FAIL before the fix.
+  - **Then fix, simplest first, and say which worked:**
+    - (a) A pnpm `overrides` entry pinning `jwks-rsa`'s `jose` to the latest 5.x, which ships CommonJS. Check that `verifyIdToken` still works in a test.
+    - (b) Bundle `firebase-admin` into the esbuild output too, so esbuild handles the ESM/CJS boundary.
+    - (c) Anything else, explained in the report.
+  - The supervisor deploys after you report. Do not use the human's Vercel account unless REVIEW says you may.
+- **H0b. Proper app icons.** The manifest has only `favicon.svg` (`sizes: any`, `purpose: "any maskable"`), with no `apple-touch-icon` and no `theme-color` meta, so iPhone home-screen installs get a screenshot icon.
+  - Generate PNGs with **`@vite-pwa/assets-generator`** (official, use its `minimal-2023` preset) from the existing logo: 192, 512, maskable 512 and apple-touch 180.
+  - Split `any` and `maskable` into separate entries.
+  - Add `<meta name="theme-color">` and `<link rel="apple-touch-icon">`.
+  - Set `start_url: '/now'` when H3 lands.
+
+Then H1–H5 as specified below.
+
+---
+
 ## Batch F: fixes, lean pass, 3.4–3.6
 **Verdict: APPROVED** (2026-12-19, PR #10). CI is green: typecheck, lint, 89 tests, 14 rules tests and build. The human deployed the rules. The supervisor tested it live on the preview as a guest set to President.
 
@@ -259,7 +288,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes 0–3 + 4.2** ← **next**, **H: ADHD-friendly basics** (capture, pick 3, Now, steps, visual timer), **I: gentle reminders**. Rest of Phase 4 cancelled.
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes 0–3 + 4.2**, **H: H0 carry-overs + ADHD-friendly basics** ← **next** (capture, pick 3, Now, steps, visual timer), **I: gentle reminders**. Rest of Phase 4 cancelled.
 
 ---
 
