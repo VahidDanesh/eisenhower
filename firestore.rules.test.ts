@@ -469,4 +469,28 @@ describe('firestore.rules — focusSessions and stats', () => {
       }),
     );
   });
+
+  it('allows owner-only pushTokens and validates remindAt/remindedAt on tasks', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const tokenRef = doc(aliceDb, 'users/alice/pushTokens/tok1');
+
+    await assertSucceeds(setDoc(tokenRef, { createdAt: serverTimestamp() }));
+    await assertSucceeds(getDoc(tokenRef));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/pushTokens/tok1')));
+    await assertFails(setDoc(tokenRef, { createdAt: serverTimestamp(), extra: 1 }));
+    await assertSucceeds(deleteDoc(tokenRef));
+
+    const taskRef = doc(aliceDb, 'users/alice/tasks/rem1');
+    await assertSucceeds(
+      setDoc(
+        taskRef,
+        validTask({
+          remindAt: Timestamp.fromDate(new Date('2026-12-20T18:00:00Z')),
+          remindedAt: null,
+        }),
+      ),
+    );
+    await assertFails(updateDoc(taskRef, { remindAt: 'bad-type', updatedAt: serverTimestamp() }));
+  });
 });

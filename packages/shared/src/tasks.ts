@@ -59,6 +59,8 @@ export const taskSchema = z
     dueDate: plainDateSchema.nullable(),
     today: plainDateSchema.nullable(),
     steps: z.array(taskStepSchema).max(TASK_STEPS_MAX),
+    remindAt: z.date().nullable(),
+    remindedAt: z.date().nullable(),
     delegatedTo: delegatedToSchema.nullable(),
     completedAt: z.date().nullable(),
     createdAt: z.date().nullable(),
@@ -84,6 +86,8 @@ export const createTaskInputSchema = z
     dueDate: plainDateSchema.nullable().default(null),
     today: plainDateSchema.nullable().default(null),
     steps: z.array(taskStepSchema).max(TASK_STEPS_MAX).default([]),
+    remindAt: z.date().nullable().default(null),
+    remindedAt: z.date().nullable().default(null),
     delegatedTo: delegatedToSchema.nullable().default(null),
     source: taskSourceSchema.default('app'),
   })
@@ -103,6 +107,8 @@ export const updateTaskInputSchema = z
     dueDate: plainDateSchema.nullable(),
     today: plainDateSchema.nullable(),
     steps: z.array(taskStepSchema).max(TASK_STEPS_MAX),
+    remindAt: z.date().nullable(),
+    remindedAt: z.date().nullable(),
     delegatedTo: delegatedToSchema.nullable(),
     completedAt: z.date().nullable(),
   })

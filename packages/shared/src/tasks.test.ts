@@ -22,6 +22,8 @@ describe('task schemas', () => {
       dueDate: null,
       today: null,
       steps: [],
+      remindAt: null,
+      remindedAt: null,
       delegatedTo: null,
       source: 'app',
     });

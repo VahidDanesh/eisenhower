@@ -29,6 +29,8 @@ const sampleTask: Task = {
   dueDate: null,
   today: null,
   steps: [{ id: 's1', text: 'Book flight', done: false }],
+  remindAt: null,
+  remindedAt: null,
   delegatedTo: null,
   completedAt: null,
   createdAt: null,

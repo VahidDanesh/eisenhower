@@ -81,6 +81,8 @@ export function useTaskMutations() {
           dueDate: task.dueDate,
           today: task.today,
           steps: task.steps,
+          remindAt: task.remindAt,
+          remindedAt: task.remindedAt,
           delegatedTo: task.delegatedTo,
           source: 'app',
         }),

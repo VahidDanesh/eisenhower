@@ -59,6 +59,8 @@ export async function exportUserData(uid: string): Promise<void> {
         dueDate: d.dueDate ?? null,
         today: d.today ?? null,
         steps: Array.isArray(d.steps) ? d.steps : [],
+        remindAt: toIso(d.remindAt),
+        remindedAt: toIso(d.remindedAt),
         delegatedTo:
           del && typeof del.email === 'string' && toIso(del.at)
             ? { email: del.email, at: toIso(del.at)! }
@@ -110,6 +112,8 @@ export async function importUserData(uid: string, rawJson: string): Promise<numb
           dueDate: task.dueDate,
           today: task.today,
           steps: task.steps,
+          remindAt: toTs(task.remindAt),
+          remindedAt: toTs(task.remindedAt),
           delegatedTo: task.delegatedTo
             ? { email: task.delegatedTo.email, at: toTs(task.delegatedTo.at) }
             : null,
@@ -165,7 +169,14 @@ export async function deleteUserAccountData(user: User, password?: string): Prom
     );
     refs.push(...notesSnap.docs.map((n) => n.ref), taskDoc.ref);
   }
-  for (const name of ['labels', 'statuses', 'goals', 'focusSessions', 'stats'] as const) {
+  for (const name of [
+    'labels',
+    'statuses',
+    'goals',
+    'focusSessions',
+    'stats',
+    'pushTokens',
+  ] as const) {
     refs.push(...(await getDocs(collection(db, 'users', user.uid, name))).docs.map((d) => d.ref));
   }
   refs.push(doc(db, 'users', user.uid));

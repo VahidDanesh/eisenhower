@@ -141,7 +141,7 @@ service cloud.firestore {
     }
 
     function isValidTask(data) {
-      return hasOnlyAllowedFields(taskFields().concat(['today', 'steps'])) &&
+      return hasOnlyAllowedFields(taskFields().concat(['today', 'steps', 'remindAt', 'remindedAt'])) &&
         hasRequiredFields(taskFields()) &&
         isValidString(data.title, 1, 500) &&
         isValidQuadrant(data.quadrant) &&
@@ -154,6 +154,8 @@ service cloud.firestore {
         isValidPlainDate(data.dueDate) &&
         (!('today' in data) || isValidPlainDate(data.today)) &&
         (!('steps' in data) || isValidSteps(data.steps)) &&
+        (!('remindAt' in data) || data.remindAt == null || data.remindAt is timestamp) &&
+        (!('remindedAt' in data) || data.remindedAt == null || data.remindedAt is timestamp) &&
         isValidDelegatedTo(data.delegatedTo) &&
         (data.completedAt == null || data.completedAt is timestamp) &&
         data.createdAt is timestamp &&
@@ -330,6 +332,13 @@ service cloud.firestore {
     match /users/{uid}/apiTokenList/{tokenId} {
       allow read: if isOwner(uid);
       allow write: if false;
+    }
+
+    match /users/{uid}/pushTokens/{token} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) &&
+        hasOnlyAllowedFields(['createdAt']) &&
+        request.resource.data.createdAt == request.time;
     }
 
     match /users/{uid}/labels/{labelId} {

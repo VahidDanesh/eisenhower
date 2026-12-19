@@ -86,6 +86,8 @@ function makeTask(overrides: Partial<Task> & Pick<Task, 'id' | 'title' | 'rank'>
     dueDate: null,
     today: null,
     steps: [],
+    remindAt: null,
+    remindedAt: null,
     delegatedTo: null,
     completedAt: null,
     createdAt: null,

@@ -44,6 +44,8 @@ function renderFocus(taskId = 't1', title = 'Write report') {
       dueDate: null,
       today: null,
       steps: [],
+      remindAt: null,
+      remindedAt: null,
       delegatedTo: null,
       completedAt: null,
       createdAt: null,

@@ -22,6 +22,8 @@ function makeTask(id: string, statusId: string | null, boardRank: string): Task 
     dueDate: null,
     today: null,
     steps: [],
+    remindAt: null,
+    remindedAt: null,
     delegatedTo: null,
     completedAt: null,
     createdAt: null,

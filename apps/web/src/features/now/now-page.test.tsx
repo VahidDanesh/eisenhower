@@ -32,6 +32,8 @@ function makeTask(id: string, title: string, overrides: Partial<Task> = {}): Tas
     dueDate: null,
     today: null,
     steps: [],
+    remindAt: null,
+    remindedAt: null,
     delegatedTo: null,
     completedAt: null,
     createdAt: null,

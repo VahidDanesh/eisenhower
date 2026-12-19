@@ -75,6 +75,8 @@ export function parseTaskDoc(id: string, data: DocumentData): Task | null {
     dueDate: data.dueDate ?? null,
     today: data.today ?? null,
     steps: Array.isArray(data.steps) ? data.steps : [],
+    remindAt: toDateOrNull(data.remindAt),
+    remindedAt: toDateOrNull(data.remindedAt),
     delegatedTo:
       delegatedRaw &&
       typeof delegatedRaw === 'object' &&
@@ -100,6 +102,8 @@ export function buildTaskCreateDoc(input: CreateTaskInput) {
   const parsed = createTaskInputSchema.parse(input);
   return {
     ...parsed,
+    remindAt: parsed.remindAt ? Timestamp.fromDate(parsed.remindAt) : null,
+    remindedAt: parsed.remindedAt ? Timestamp.fromDate(parsed.remindedAt) : null,
     delegatedTo: parsed.delegatedTo
       ? { email: parsed.delegatedTo.email, at: Timestamp.fromDate(parsed.delegatedTo.at) }
       : null,
@@ -124,6 +128,14 @@ export function buildTaskUpdateDoc(patch: UpdateTaskInput) {
 
   if ('completedAt' in parsed) {
     payload.completedAt = parsed.completedAt ? Timestamp.fromDate(parsed.completedAt) : null;
+  }
+
+  if ('remindAt' in parsed) {
+    payload.remindAt = parsed.remindAt ? Timestamp.fromDate(parsed.remindAt) : null;
+  }
+
+  if ('remindedAt' in parsed) {
+    payload.remindedAt = parsed.remindedAt ? Timestamp.fromDate(parsed.remindedAt) : null;
   }
 
   return payload;
