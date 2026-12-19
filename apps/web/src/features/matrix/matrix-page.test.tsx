@@ -332,4 +332,19 @@ describe('MatrixPage', () => {
     );
     expect(screen.getByText(/to alex@example.com/i)).toBeInTheDocument();
   });
+
+  it('highlights overdue due dates on task rows', () => {
+    mockTasks = [
+      makeTask({
+        id: 'o1',
+        title: 'Past due item',
+        rank: 'a0',
+        quadrant: 'doFirst',
+        dueDate: '2020-01-05',
+      }),
+    ];
+    renderMatrix();
+    const badge = screen.getByText(/jan 5/i);
+    expect(badge).toHaveAttribute('data-variant', 'destructive');
+  });
 });

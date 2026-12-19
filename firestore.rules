@@ -258,6 +258,16 @@ service cloud.firestore {
         hasPremiumFieldsAllowedOnUpdate(uid, request.resource.data, resource.data) &&
         areImmutableFieldsUnchanged(['createdAt', 'source']) &&
         request.resource.data.updatedAt == request.time;
+
+      match /notes/{noteId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          hasPlan(uid, 'general') &&
+          hasOnlyAllowedFields(['body', 'createdAt']) &&
+          hasRequiredFields(['body', 'createdAt']) &&
+          isValidString(request.resource.data.body, 1, 5000) &&
+          request.resource.data.createdAt == request.time;
+      }
     }
 
     match /users/{uid}/focusSessions/{sessionId} {

@@ -38,6 +38,7 @@
     "focusAction": "Focus",
     "scheduleAction": "Schedule…",
     "delegateAction": "Delegate…",
+    "detailsAction": "Details…",
     "moveToAction": "Move to",
     "switcherLabel": "Switch quadrant",
     "deleteAction": "Delete",
@@ -271,5 +272,24 @@
       "statusesAndLabels": "Statuses & labels",
       "apiAndMcp": "REST API & MCP"
     }
+  },
+  "details": {
+    "title": "Task details",
+    "description": "Description, due date, and notes.",
+    "titleLabel": "Title",
+    "descriptionLabel": "Description (Markdown)",
+    "descriptionPlaceholder": "Add notes or links…",
+    "modeLabel": "Description view",
+    "editTab": "Edit",
+    "previewTab": "Preview",
+    "dueDateLabel": "Due date",
+    "clearDate": "Clear",
+    "saveButton": "Save details",
+    "savedToast": "Saved",
+    "notesHeading": "Notes",
+    "notesEmpty": "No notes yet.",
+    "notePlaceholder": "Add a note…",
+    "addNote": "Add",
+    "deleteNote": "Delete note"
   }
 }

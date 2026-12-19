@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "chrono-node": "2.10.3",
     "zod": "4.6.7"
   },
   "scripts": {

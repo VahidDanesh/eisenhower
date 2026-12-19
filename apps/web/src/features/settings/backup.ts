@@ -180,7 +180,14 @@ export async function deleteUserAccountData(user: User, password?: string): Prom
   const { db } = getFirebaseServices();
   const refs = [];
 
-  for (const name of ['tasks', 'focusSessions', 'stats'] as const) {
+  const tasksSnap = await getDocs(collection(db, 'users', user.uid, 'tasks'));
+  for (const taskDoc of tasksSnap.docs) {
+    const notesSnap = await getDocs(collection(db, 'users', user.uid, 'tasks', taskDoc.id, 'notes'));
+    for (const noteDoc of notesSnap.docs) refs.push(noteDoc.ref);
+    refs.push(taskDoc.ref);
+  }
+
+  for (const name of ['focusSessions', 'stats'] as const) {
     const snap = await getDocs(collection(db, 'users', user.uid, name));
     for (const docSnap of snap.docs) {
       refs.push(docSnap.ref);

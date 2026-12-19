@@ -30,6 +30,7 @@ interface QuadrantCardProps {
   onComplete: (task: Task) => void;
   onSchedule: (task: Task) => void;
   onDelegate: (task: Task) => void;
+  onDetails?: (task: Task) => void;
   onMoveTo?: (task: Task, quadrant: QuadrantId) => void;
   onDelete: (task: Task) => void;
   onRestore: (task: Task) => void;
@@ -48,6 +49,7 @@ export function QuadrantCard({
   onComplete,
   onSchedule,
   onDelegate,
+  onDetails,
   onMoveTo,
   onDelete,
   onRestore,
@@ -139,6 +141,7 @@ export function QuadrantCard({
                   onComplete={onComplete}
                   onSchedule={onSchedule}
                   onDelegate={onDelegate}
+                  onDetails={onDetails}
                   onMoveTo={onMoveTo}
                   onDelete={onDelete}
                 />

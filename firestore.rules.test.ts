@@ -284,4 +284,23 @@ describe('firestore.rules — focusSessions and stats', () => {
     await assertFails(setDoc(ref, { settings: { theme: 'neon' } }, { merge: true }));
     await assertFails(setDoc(ref, { isAdmin: true }, { merge: true }));
   });
+
+  it('enforces plan gating and ownership on task notes subcollection', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const noteRef = doc(aliceDb, 'users/alice/tasks/t1/notes/n1');
+
+    // Free user denied creating note.
+    await assertFails(setDoc(noteRef, { body: 'Note', createdAt: serverTimestamp() }));
+
+    // General user allowed create/read/delete; user B denied.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entitlements/alice'), { plan: 'general' });
+    });
+    await assertSucceeds(setDoc(noteRef, { body: 'Note', createdAt: serverTimestamp() }));
+    await assertSucceeds(getDoc(noteRef));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/tasks/t1/notes/n1')));
+    await assertFails(setDoc(noteRef, { body: 'x'.repeat(5001), createdAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(noteRef));
+  });
 });

@@ -26,6 +26,9 @@ const DelegateDialog = lazy(() =>
 const ScheduleDialog = lazy(() =>
   import('./schedule-dialog').then((mod) => ({ default: mod.ScheduleDialog })),
 );
+const TaskDetailsSheet = lazy(() =>
+  import('./task-details-sheet').then((mod) => ({ default: mod.TaskDetailsSheet })),
+);
 
 const ACTIVE_QUADRANT_KEY = 'waymark.activeQuadrant';
 
@@ -52,6 +55,7 @@ export function MatrixPage() {
 
   const [scheduleTask, setScheduleTask] = useState<Task | null>(null);
   const [delegateTask, setDelegateTask] = useState<Task | null>(null);
+  const [detailsTask, setDetailsTask] = useState<Task | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -83,7 +87,9 @@ export function MatrixPage() {
     [orderedTasks],
   );
 
-  const overlayOpen = Boolean(scheduleTask || delegateTask || shortcutsOpen || paletteOpen);
+  const overlayOpen = Boolean(
+    scheduleTask || delegateTask || detailsTask || shortcutsOpen || paletteOpen,
+  );
   const hotkeyOpts = { enabled: !overlayOpen, preventDefault: true };
 
   useHotkeys('mod+k', () => setPaletteOpen((prev) => !prev), { preventDefault: true });
@@ -278,6 +284,7 @@ export function MatrixPage() {
             onComplete={handleComplete}
             onSchedule={setScheduleTask}
             onDelegate={setDelegateTask}
+            onDetails={setDetailsTask}
             onMoveTo={handleMoveTo}
             onDelete={handleDelete}
             onRestore={handleRestore}
@@ -334,6 +341,13 @@ export function MatrixPage() {
             task={delegateTask}
             onOpenChange={(open) => !open && setDelegateTask(null)}
             onDelegate={handleDelegateConfirm}
+          />
+        ) : null}
+        {detailsTask ? (
+          <TaskDetailsSheet
+            task={detailsTask}
+            onOpenChange={(open) => !open && setDetailsTask(null)}
+            onSave={(taskId, patch) => updateTask.mutate({ taskId, patch })}
           />
         ) : null}
         {paletteOpen ? (
