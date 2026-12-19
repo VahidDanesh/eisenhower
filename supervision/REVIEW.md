@@ -5,6 +5,28 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch H: H0a, H0b, H1–H5 (ADHD-friendly basics)
+**Verdict: APPROVED** (2026-12-19, PR #12). CI is green, and the batch is within budget (+511 lines against ≤ 600). The supervisor deployed the rules and redeployed the API, then tested it live on the preview as a guest set to President.
+
+- **H0a:** the API works: `/v1/health`, `/openapi.json` and `/docs` return 200; no token, a fake token and `/mcp` without a token all return 401; CORS allows only the web app.
+- **H0b:** PNG icons (any and maskable), the apple-touch icon, theme-color, `start_url /now` and the Capture shortcut are all present.
+- **H1:** `c` → four thoughts typed back to back, each saved instantly with the dialog kept open; "tomorrow" parsed as a date.
+- **H2:** the Today strip and badges work, and the 4th pick is refused.
+- **H3:** `/now` is calm and clear. Not now → next; Done → "Completed" + Undo → next.
+- **H4:** steps on `/now` save instantly, and the row shows `1/2`.
+- **H5:** the countdown ring empties as time passes.
+
+**Fixes, done FIRST in batch I:**
+1. **Steps are lost silently (important for this user).** Adding steps in Task details and then closing the sheet with × without pressing "Save details" loses them all, with no warning. Steps must **save on each change** (add/toggle/delete), the same as on `/now`; reuse the same `StepsList` save path. Check whether other details fields have the same trap; if so, autosave them too (debounced) and drop the Save button. Add a test.
+2. **The 4th-pick toast is a red error.** "You have 3 for today…" shows as `toast.error` with a red icon; use a neutral `toast()` or `toast.info`. Kind copy shouldn't look like failure.
+3. **Focus doesn't return to Now.** Coming from `/now`, the focus page says "Back to matrix", and Mark done doesn't return to Now either. Go back to where the user came from (router `state` or `navigate(-1)`), with `/now` as the default when the app was opened as installed.
+4. Nit: the Today badge casing differs between rows ("today" vs "Today"); use one.
+5. Nit (no action needed now): `isValidSteps` checks only `steps[0]`. That's accepted, because the data is owner-only and the client validates with zod.
+
+Then I (gentle reminders) as specified below.
+
+---
+
 ## Batch G: fixes 0–3, 4.2 installable app
 **Verdict: APPROVED, with fix 0 carried over** (2026-12-19, PR #11). CI is green.
 
@@ -288,7 +310,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes 0–3 + 4.2**, **H: H0 carry-overs + ADHD-friendly basics** ← **next** (capture, pick 3, Now, steps, visual timer), **I: gentle reminders**. Rest of Phase 4 cancelled.
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes 0–3 + 4.2**, **H: H0 carry-overs + ADHD-friendly basics** (capture, pick 3, Now, steps, visual timer), **I: H fixes + gentle reminders** ← **next**. Rest of Phase 4 cancelled.
 
 ---
 
