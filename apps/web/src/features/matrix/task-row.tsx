@@ -1,5 +1,5 @@
 import { TASK_TITLE_MAX_LENGTH, type Task } from '@app/shared';
-import { GripVertical, MoreHorizontal, Pencil, Timer, Trash2 } from 'lucide-react';
+import { GripVertical, MoreVertical, Timer, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -81,7 +81,7 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
   }
 
   return (
-    <div className="group flex items-start gap-1.5">
+    <div className="group hover:bg-muted/40 flex min-h-10 items-center gap-2 px-2 py-1.5 transition-colors">
       {dragHandle ? (
         <button
           type="button"
@@ -89,11 +89,11 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
           {...dragHandle.listeners}
           aria-label={t('matrix.dragLabel', { title: task.title })}
           className={cn(
-            'text-muted-foreground hover:text-foreground focus-visible:ring-ring mt-1 shrink-0 cursor-grab rounded-sm p-0.5 outline-none focus-visible:ring-2',
-            dragHandle.isDragging && 'cursor-grabbing',
+            'text-muted-foreground hover:text-foreground focus-visible:ring-ring shrink-0 cursor-grab rounded-sm p-0.5 opacity-0 transition-opacity outline-none group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:ring-2',
+            dragHandle.isDragging && 'cursor-grabbing opacity-100',
           )}
         >
-          <GripVertical aria-hidden="true" className="size-4" />
+          <GripVertical aria-hidden="true" className="size-3.5" />
         </button>
       ) : null}
 
@@ -101,7 +101,7 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
         checked={Boolean(task.completedAt)}
         onCheckedChange={() => onComplete(task)}
         aria-label={t('matrix.completeLabel', { title: task.title })}
-        className="mt-1.5 shrink-0"
+        className="shrink-0"
       />
 
       <div className="min-w-0 flex-1">
@@ -115,7 +115,7 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
               onChange={(event) => setDraft(event.target.value)}
               onBlur={commitEdit}
               onKeyDown={handleKeyDown}
-              className="h-8 text-sm"
+              className="h-7 text-sm"
             />
           </form>
         ) : (
@@ -124,13 +124,9 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
             type="button"
             onClick={startEditing}
             aria-label={t('matrix.editLabel', { title: task.title })}
-            className="hover:bg-muted focus-visible:ring-ring flex w-full items-start justify-between gap-2 rounded-md px-1.5 py-1 text-left text-sm transition-colors outline-none focus-visible:ring-2"
+            className="focus-visible:ring-ring block w-full truncate rounded-sm py-0.5 text-left text-sm outline-none focus-visible:ring-2"
           >
-            <span className="min-w-0 flex-1 break-words">{task.title}</span>
-            <Pencil
-              aria-hidden="true"
-              className="text-muted-foreground mt-0.5 size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-            />
+            {task.title}
           </button>
         )}
       </div>
@@ -142,9 +138,9 @@ export function TaskRow({ task, dragHandle, onRename, onComplete, onDelete }: Ta
             variant="ghost"
             size="icon-xs"
             aria-label={t('matrix.actionsLabel', { title: task.title })}
-            className="text-muted-foreground mt-0.5 shrink-0"
+            className="text-muted-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
           >
-            <MoreHorizontal aria-hidden="true" className="size-4" />
+            <MoreVertical aria-hidden="true" className="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

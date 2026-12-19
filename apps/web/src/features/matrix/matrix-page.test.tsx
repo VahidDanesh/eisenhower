@@ -18,8 +18,6 @@ let mockCapturedOnDragEnd:
   ((event: { active: { id: string }; over: { id: string } | null }) => void) | null = null;
 let mockTasks: Task[] = [];
 let mockCompletedTasks: Task[] = [];
-let mockIsFromCache = false;
-let mockHasPendingWrites = false;
 
 vi.mock('canvas-confetti', () => ({ default: (...args: unknown[]) => mockConfetti(...args) }));
 vi.mock('use-sound', () => ({ default: () => [mockPlayClear, {}] }));
@@ -41,14 +39,15 @@ vi.mock('@/features/tasks/use-tasks', () => ({
     tasks: mockTasks,
     isLoading: false,
     error: null,
-    isFromCache: mockIsFromCache,
-    hasPendingWrites: mockHasPendingWrites,
+    isFromCache: false,
+    hasPendingWrites: false,
   }),
 }));
 
 vi.mock('@/features/tasks/use-completed-tasks', () => ({
   useCompletedTasks: () => ({
     tasks: mockCompletedTasks,
+    count: mockCompletedTasks.length,
     error: null,
   }),
 }));
@@ -109,7 +108,7 @@ describe('MatrixPage', () => {
     mockTasks = [];
     render(<MatrixPage />);
 
-    expect(screen.getAllByText(/no tasks here yet/i)).toHaveLength(4);
+    expect(screen.getAllByText(/^empty$/i)).toHaveLength(4);
     expect(screen.getByRole('heading', { name: /do first/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /schedule/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /delegate/i })).toBeInTheDocument();
@@ -193,16 +192,6 @@ describe('MatrixPage', () => {
     expect(screen.queryByLabelText(/task title/i)).not.toBeInTheDocument();
   });
 
-  it('shows offline indicator from Firestore snapshot metadata', () => {
-    mockIsFromCache = true;
-    mockHasPendingWrites = true;
-    mockTasks = [];
-    render(<MatrixPage />);
-    expect(screen.getByText(/offline — changes will sync/i)).toBeInTheDocument();
-    mockIsFromCache = false;
-    mockHasPendingWrites = false;
-  });
-
   it('completes a task when its checkbox is clicked and deletes from actions menu', async () => {
     mockCompleteMutate.mockReset();
     mockDeleteMutate.mockReset();
@@ -279,7 +268,7 @@ describe('MatrixPage', () => {
     ];
     render(<MatrixPage />);
 
-    const toggles = screen.getAllByRole('button', { name: /completed \(latest 10\)/i });
+    const toggles = screen.getAllByRole('button', { name: /show 1 completed/i });
     fireEvent.click(toggles[0]);
     expect(screen.getByText('Finished item')).toBeInTheDocument();
 

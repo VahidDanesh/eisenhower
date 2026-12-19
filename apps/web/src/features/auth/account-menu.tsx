@@ -91,9 +91,14 @@ export function AccountMenu({ onNavigate }: AccountMenuProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" size="sm" aria-label={t('auth.accountMenuLabel')}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('auth.accountMenuLabel')}
+            title={label}
+          >
             <UserRound className="size-4" />
-            <span className="max-w-36 truncate">{label}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">

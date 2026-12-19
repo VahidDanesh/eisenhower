@@ -1,21 +1,56 @@
 import type { QuadrantId, Task } from '@app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { onSnapshot } from 'firebase/firestore';
+import { getCountFromServer, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/features/auth/auth-context';
 import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
-import { completedTasksQuery, completedTasksQueryKey, parseTaskDoc } from './tasks-query';
+import {
+  completedTasksQuery,
+  completedTasksQueryKey,
+  parseTaskDoc,
+  tasksCollection,
+} from './tasks-query';
 
 export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const uid = user?.uid ?? null;
-  const active = Boolean(enabled && uid && readFirebaseConfig().apiKey);
+  const canQuery = Boolean(uid && readFirebaseConfig().apiKey);
+  const active = Boolean(enabled && canQuery);
   const [errorState, setErrorState] = useState<{ key: string; error: Error | null }>({
     key: '',
     error: null,
   });
+  const [countState, setCountState] = useState<{ key: string; count: number | null }>({
+    key: '',
+    count: null,
+  });
   const subKey = `${uid ?? ''}:${quadrant}`;
+
+  useEffect(() => {
+    if (!canQuery || !uid || active) {
+      return;
+    }
+    let cancelled = false;
+    const { db } = getFirebaseServices();
+    const countQuery = query(
+      tasksCollection(db, uid),
+      where('quadrant', '==', quadrant),
+      where('completedAt', '!=', null),
+    );
+    void getCountFromServer(countQuery)
+      .then((snap) => {
+        if (!cancelled) {
+          setCountState({ key: subKey, count: snap.data().count });
+        }
+      })
+      .catch(() => {
+        // Ignore offline/index count errors; pill stays usable without count.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canQuery, uid, quadrant, active, subKey]);
 
   useEffect(() => {
     if (!active || !uid) {
@@ -32,6 +67,7 @@ export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
           if (task) parsed.push(task);
         }
         queryClient.setQueryData(completedTasksQueryKey(uid, quadrant), parsed);
+        setCountState({ key: subKey, count: parsed.length });
         setErrorState({ key: subKey, error: null });
       },
       (err) => {
@@ -40,7 +76,7 @@ export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
     );
   }, [active, uid, quadrant, queryClient, subKey]);
 
-  const query = useQuery<Task[]>({
+  const tasksQuery = useQuery<Task[]>({
     queryKey: uid
       ? completedTasksQueryKey(uid, quadrant)
       : ['tasks', '__signed_out__', 'completed', quadrant],
@@ -49,7 +85,8 @@ export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
   });
 
   return {
-    tasks: active ? (query.data ?? []) : [],
+    tasks: active ? (tasksQuery.data ?? []) : [],
+    count: countState.key === subKey ? countState.count : null,
     error: errorState.key === subKey ? errorState.error : null,
   };
 }

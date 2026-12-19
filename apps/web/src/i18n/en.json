@@ -7,8 +7,12 @@
   },
   "nav": {
     "primaryLabel": "Primary navigation",
+    "viewsLabel": "Views",
     "matrix": "Matrix",
-    "focusDemo": "Focus timer",
+    "board": "Board",
+    "goals": "Goals",
+    "calendar": "Calendar",
+    "focusDemo": "Focus",
     "signIn": "Sign in",
     "signUp": "Sign up",
     "openMenu": "Open navigation menu",
@@ -16,18 +20,16 @@
     "menuDescription": "Move between Waymark pages."
   },
   "matrix": {
-    "title": "Priority matrix",
-    "description": "Organize open tasks across four clear quadrants.",
-    "syncOffline": "Offline — changes will sync when reconnected",
-    "syncPending": "Syncing changes…",
-    "loading": "Loading your tasks…",
-    "loadError": "Could not load your tasks. Check your connection and permissions.",
-    "empty": "No tasks here yet. Add one below.",
+    "title": "Matrix",
+    "syncOffline": "Offline — changes will sync",
+    "syncPending": "Syncing…",
+    "loading": "Loading…",
+    "loadError": "Could not load tasks.",
+    "empty": "Empty",
     "addLabel": "Add a task to {{quadrant}}",
-    "addPlaceholder": "Add a task…",
     "addButton": "Add task",
-    "addError": "Could not add the task. Please try again.",
-    "addTooLong": "Task title must be {{max}} characters or fewer.",
+    "addError": "Add failed",
+    "addTooLong": "Max {{max}} characters",
     "editLabel": "Edit task: {{title}}",
     "editInputLabel": "Task title",
     "dragLabel": "Reorder task: {{title}}",
@@ -35,40 +37,43 @@
     "actionsLabel": "Task actions: {{title}}",
     "focusAction": "Focus",
     "deleteAction": "Delete",
-    "completedToast": "Completed \"{{title}}\"",
-    "deletedToast": "Deleted \"{{title}}\"",
-    "restoredToast": "Restored \"{{title}}\"",
-    "completedSection": "Completed (latest 10)",
-    "completedEmpty": "No completed tasks yet.",
-    "completedLoadError": "Could not load completed tasks.",
+    "completedToast": "Completed",
+    "deletedToast": "Deleted",
+    "restoredToast": "Restored",
+    "completedSection": "Completed",
+    "showCompleted": "Show completed",
+    "showCompletedCount": "Show {{count}} completed",
+    "hideCompleted": "Hide completed",
+    "completedEmpty": "None",
+    "completedLoadError": "Could not load",
     "restoreLabel": "Restore task: {{title}}",
-    "clearedToast": "{{quadrant}} cleared!",
+    "clearedToast": "{{quadrant}} cleared",
     "undo": "Undo",
     "muteSounds": "Mute sounds",
     "unmuteSounds": "Unmute sounds",
-    "moveError": "Could not move the task. Please try again.",
-    "completeError": "Could not update the task status. Please try again.",
-    "deleteError": "Could not delete the task. Please try again.",
-    "restoreError": "Could not restore the task. Please try again.",
-    "renameError": "Could not rename the task. Please try again.",
-    "taskCount_one": "{{count}} task",
-    "taskCount_other": "{{count}} tasks",
+    "moveError": "Move failed",
+    "completeError": "Update failed",
+    "deleteError": "Delete failed",
+    "restoreError": "Restore failed",
+    "renameError": "Rename failed",
+    "taskCount_one": "{{count}}",
+    "taskCount_other": "{{count}}",
     "quadrants": {
       "doFirst": {
         "title": "Do first",
-        "subtitle": "Urgent and important"
+        "placeholder": "Urgent task…"
       },
       "schedule": {
         "title": "Schedule",
-        "subtitle": "Important, not urgent"
+        "placeholder": "Plan ahead…"
       },
       "delegate": {
         "title": "Delegate",
-        "subtitle": "Urgent, less important"
+        "placeholder": "Hand off…"
       },
       "dontDo": {
         "title": "Don't do",
-        "subtitle": "Neither urgent nor important"
+        "placeholder": "Park or skip…"
       }
     }
   },

@@ -47,7 +47,6 @@ export function QuadrantCard({
       return;
     }
 
-    // Do not wait for server ack so offline adds clear immediately.
     void Promise.resolve(onAdd(meta.id, trimmed)).catch(() => {});
     setTitle('');
   }
@@ -55,52 +54,66 @@ export function QuadrantCard({
   return (
     <KanbanBoard
       id={meta.id}
-      className={cn(
-        'bg-card text-foreground min-h-64 rounded-xl border border-t-4 shadow-sm',
-        meta.borderAccentClass,
-      )}
+      className="bg-card text-foreground flex min-h-[70dvh] flex-col divide-y-0 overflow-hidden rounded-lg border shadow-none md:h-full md:min-h-0"
     >
-      <KanbanHeader className={cn('border-border border-b px-4 py-3', meta.headerBgClass)}>
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 space-y-0.5">
-            <h2
-              id={`quadrant-title-${meta.id}`}
-              className="flex items-center gap-2 text-base font-semibold"
-            >
-              <span
-                aria-hidden="true"
-                className={cn('size-2.5 shrink-0 rounded-full', meta.dotClass)}
-              />
-              {titleText}
-            </h2>
-            <p className="text-muted-foreground text-xs font-normal">{t(meta.subtitleKey)}</p>
-          </div>
-          <span className="bg-card/80 text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
-            {t('matrix.taskCount', { count: tasks.length })}
-          </span>
-        </div>
+      <KanbanHeader
+        className={cn('flex shrink-0 items-center justify-between px-3.5 py-2', meta.headerBgClass)}
+      >
+        <h2
+          id={`quadrant-title-${meta.id}`}
+          className="text-xs font-semibold tracking-wide uppercase"
+        >
+          {titleText}
+        </h2>
+        <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-medium tabular-nums">
+          {t('matrix.taskCount', { count: tasks.length })}
+        </span>
       </KanbanHeader>
 
-      <div className="flex flex-1 flex-col gap-2 p-3">
+      <form
+        onSubmit={handleSubmit}
+        className="border-border flex shrink-0 items-center gap-1.5 border-b px-3 py-1.5"
+      >
+        <Input
+          value={title}
+          maxLength={TASK_TITLE_MAX_LENGTH}
+          placeholder={t(meta.placeholderKey)}
+          aria-label={t('matrix.addLabel', { quadrant: titleText })}
+          onChange={(event) => setTitle(event.target.value)}
+          className="h-8 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
+        />
+        <Button
+          type="submit"
+          size="icon-xs"
+          variant="ghost"
+          disabled={!title.trim()}
+          aria-label={t('matrix.addButton')}
+        >
+          <Plus className="size-4" />
+        </Button>
+      </form>
+
+      <div className="flex min-h-0 flex-1 flex-col">
         {tasks.length === 0 ? (
-          <KanbanCards<MatrixKanbanItem> id={meta.id} className="min-h-24 p-0">
-            {() => null}
-          </KanbanCards>
-        ) : null}
-        {tasks.length === 0 ? (
-          <p className="text-muted-foreground pointer-events-none -mt-20 flex flex-1 items-center justify-center py-6 text-center text-sm">
-            {t('matrix.empty')}
-          </p>
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <KanbanCards<MatrixKanbanItem> id={meta.id} className="min-h-16 flex-1 p-0">
+              {() => null}
+            </KanbanCards>
+            <p className="text-muted-foreground/70 pointer-events-none absolute inset-0 flex items-center justify-center text-xs">
+              {t('matrix.empty')}
+            </p>
+          </div>
         ) : (
           <KanbanCards<MatrixKanbanItem>
             id={meta.id}
             aria-label={titleText}
-            className="flex-1 gap-2 p-0.5"
+            className="divide-border/70 flex flex-1 flex-col gap-0 divide-y p-0"
           >
             {(item) => (
               <KanbanCard<MatrixKanbanItem>
                 key={item.id}
                 {...item}
+                className="rounded-none border-0 bg-transparent p-0 shadow-none"
                 renderContent={(handle) => (
                   <TaskRow
                     task={item.task}
@@ -114,29 +127,9 @@ export function QuadrantCard({
             )}
           </KanbanCards>
         )}
-
-        <form onSubmit={handleSubmit} className="mt-auto flex items-center gap-2 pt-2">
-          <Input
-            value={title}
-            maxLength={TASK_TITLE_MAX_LENGTH}
-            placeholder={t('matrix.addPlaceholder')}
-            aria-label={t('matrix.addLabel', { quadrant: titleText })}
-            onChange={(event) => setTitle(event.target.value)}
-            className="h-9"
-          />
-          <Button
-            type="submit"
-            size="icon"
-            variant="secondary"
-            disabled={!title.trim()}
-            aria-label={t('matrix.addButton')}
-          >
-            <Plus className="size-4" />
-          </Button>
-        </form>
-
-        <CompletedSection quadrant={meta.id} onRestore={onRestore} />
       </div>
+
+      <CompletedSection quadrant={meta.id} onRestore={onRestore} />
     </KanbanBoard>
   );
 }
