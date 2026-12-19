@@ -5,6 +5,32 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch D: fixes, 2.5–2.7
+**Verdict: APPROVED** (2026-12-19, PR #8). The human deployed the rules and indexes. The supervisor tested it live on the preview with a guest account on the General plan.
+
+- **Verified live:**
+  - Free accounts are forced to light mode even when the OS is dark.
+  - The completed pill updates without a reload.
+  - The Schedule dialog defaults to `dueDate`.
+  - History typo search works ("relese ntes" finds the task, "zzqx" finds nothing).
+  - ⌘K fuzzy search works ("logn bg" finds "Fix login bug").
+  - Insights shows the streak, the charts and the created-vs-completed bars.
+  - Linking a task to a goal shows 0/1.
+  - Account delete removes `users/{uid}` and all its subcollections.
+- Rules for `goals` are fine.
+
+**Batch E = fixes below, then 3.1–3.3. Fix first, as commit `fix: goals live updates and progress`:**
+1. **New and reordered goals don't appear until a page reload.** `useGoals` drops docs that have pending `serverTimestamp()`, because `createdAt`/`updatedAt` are null locally and `goalSchema` fails. Use `docSnap.data({ serverTimestamps: 'estimate' })`. Because the list was empty in state, two goals also got the **same rank** (`a0`), and then "Move down" did nothing. New goals go on **top**, like tasks: `generateKeyBetween(null, firstRank)`. Add a test that a pending-write snapshot keeps the goal. Check the same pattern in every other `safeParse` listener.
+2. **Goal progress ignores completed tasks.** After completing the only linked task, the progress bar disappeared instead of showing 1/1. Count completed linked tasks too, with one `getCountFromServer` per goal or a `where('goalId','==',id)` aggregate. Refresh it after complete and restore, the same way as fix 3 of batch D.
+3. History fuzzy search only searches the pages already loaded (25 per page). When the search box is non-empty, load up to 500 completed tasks and then search. Note the cap in the UI ("Searching latest 500").
+4. Nit: on `/insights` and `/history` the top view switcher still highlights "Matrix". Highlight nothing on those pages.
+
+Not tested: `/history` pagination past 25 (the code uses `startAfter` and looks right). Account delete leaves `entitlements/{uid}` behind, which is fine: it's server-owned, and cleanup belongs with the API in 3.5.
+
+Then do 3.1–3.3 in one batch (statuses and labels, Board, Goals view), following AGENTS.md rule 9.
+
+---
+
 ## Batch C: fixes, phone layout, 2.1–2.4
 **Verdict: APPROVED** (2026-12-18; the human deployed the rules)
 
@@ -86,7 +112,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7** ← **next**. Phase 3 batches will be named later.
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3** ← **next**, **F: 3.4–3.6** (calendar view, REST API, MCP).
 
 ---
 
