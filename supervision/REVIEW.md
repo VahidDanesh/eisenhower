@@ -18,6 +18,7 @@ The builder does open change requests first, then reports again on the same step
 - Rules for `labels`/`statuses` are fine.
 
 **Batch F = fixes below, then 3.4–3.6. Fixes first:**
+0. **CI is red on main (do this first, as commit `fix: CI tests without Firebase config`).** CI `check` fails: 3 tests in `src/App.test.tsx` (unverified redirect, matrix render, focus page) throw `auth/invalid-api-key`. New hooks added in batch E (labels, statuses, shared goals query, and so on) call `getFirebaseServices()` and aren't mocked. They pass locally only because `apps/web/.env.local` exists. Mock them like the existing task hooks. **From now on, run `pnpm test` once with `.env.local` renamed away before reporting**, and confirm the PR's CI is green in the report (AGENTS.md rule 7). The supervisor merged PR #9 before seeing the red check; that was the supervisor's mistake.
 1. **Free self-upgrade for verified users (human request), as commit `feat: self-serve plan switch for verified emails`.** A signed-in user whose email is verified can switch their own plan (free / general / president) at no cost. Guests and unverified users can't; for them the plan is set only from the console.
    - **Rules** for `/entitlements/{uid}`:
      - `allow read: if isOwner(uid)`
