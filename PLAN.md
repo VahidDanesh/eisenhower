@@ -487,7 +487,7 @@ Each step lists its **Goal**, what to **Use**, what **You write**, and when it's
 
 > **Milestone v3.0 (President tier complete).**
 
-### Phase 4: Launch extras (NOT scheduled; build one only if the human asks for it)
+### Phase 4: Launch extras (only 4.2 is scheduled; the rest only if the human asks). ADHD-friendly batches H and I are specified in supervision/REVIEW.md
 
 | Step | Use | You write |
 |---|---|---|

@@ -26,7 +26,7 @@ The builder does open change requests first, then reports again on the same step
   - The plan switch with a verified email. It needs a real verified sign-in; the human will check it on prod.
   - REST API and MCP. They need the human's optional Vercel deploy.
 
-**Batch G = fixes 0–3 below only (Phase 4 cancelled, see 4):**
+**Batch G = fixes 0–3 + 4.2 installable app (see 4):**
 0. **The API crashes on Vercel (do this first, as commit `fix: deployable API bundle`).**
    - **Setup done by the human/supervisor:** Vercel project `waymark-api` (root `apps/api`, preset Other), with env vars `FIREBASE_SERVICE_ACCOUNT_JSON` and `ALLOWED_ORIGIN`. Deployed at https://waymark-api.vercel.app. `VITE_API_URL` is set in `apps/web/.env.local` and as a GitHub secret.
    - **Error:** every request returns 500 `ERR_MODULE_NOT_FOUND: Cannot find module '/var/task/apps/api/src/app' imported from .../api/index.js`.
@@ -44,10 +44,64 @@ The builder does open change requests first, then reports again on the same step
    - Find what the matrix waits on, for example entitlements, taxonomy or the shared listener waiting on the server instead of the cache, and render from the persistent cache.
    - Report the before/after time in the report.
 3. **Small lean items:** replace one-off `getDoc` + `useEffect`/`useState` fetches (for example the task title in `focus-page`) with TanStack `useQuery`, and remove the unused `date-fns` dependency that knip found.
-4. ~~Phase 4~~ **Cancelled by the human (2026-12-19): do NOT build 4.2–4.6.** No PWA, no extra languages, no App Check, no Sentry/analytics, no onboarding seed. The human didn't request them; the app must first work well for its one real user.
-   - **Discard** the uncommitted 4.2 work: `git restore apps/web/package.json apps/web/src/features/settings/settings-page.tsx apps/web/src/i18n/en.json apps/web/vite.config.ts pnpm-lock.yaml`. Check that `pnpm install` and all checks still pass.
-   - **Batch G ends after fixes 0–3.** Report as `supervision/reports/G-fixes.md`, with STATUS `G-fixes | READY_FOR_REVIEW | <hash>`. Then stop.
-   - From now on, build only what the human asks for, or what a review finds broken.
+4. **Phase 4 is cut down by the human (2026-12-19). Build ONLY 4.2 (installable app).** Keep and finish your uncommitted 4.2 work. Do NOT build 4.3–4.6: no extra languages, no App Check, no Sentry/analytics, no onboarding seed.
+   - **Batch G = fixes 0–3 + 4.2.** Report as `supervision/reports/G.md`, with STATUS `G | READY_FOR_REVIEW | <hash>`. Then stop.
+   - From now on, build only what the human asks for (batches H and I below) or what a review finds broken.
+
+### The human's priorities (read before H and I)
+The human has ADHD and uses this app daily. **The goal is: easy, calm, low-friction.** Every screen must work with one hand on a phone, with as few decisions as possible.
+- No confirmation dialogs; use undo toasts, which already exist.
+- Never block on a choice: capture first, sort later.
+- Keep copy short and kind. No guilt wording such as "overdue!!!" or "you failed".
+- Respect `prefers-reduced-motion`.
+- Rules 9 and 10 still apply. **Target for batch H: ≤ 600 hand-written non-test lines in total.**
+
+### Batch H (after G is approved): ADHD-friendly basics, in this order
+- **H1 Capture in 1 second.** A quick-capture input reachable from **every page**:
+  - **Laptop:** one key (`i` if it's free there; check what `i` does now) opens a one-field dialog.
+  - **Phone:** a floating **+** button above the quadrant switcher.
+  - Enter saves to the top of the **Inbox** (Free plan: Do first), shows a short toast "Saved", and **keeps the dialog open** for the next thought; Esc closes it.
+  - Reuse the existing quick-add parser (dates, `#label`) and add-task mutation.
+  - Add a PWA manifest shortcut **"Capture"** → `/?capture=1`, which opens the dialog.
+- **H2 Pick 3 for today.**
+  - New task field `today: 'YYYY-MM-DD' | null`, using the local date.
+  - Toggle it with "Today" in the task actions menu and the key `t`.
+  - Maximum 3 for the current date; a 4th shows the toast "You have 3 for today. Finish or unpick one."
+  - A **Today strip** at the top of the matrix, on desktop and phone, shows the picks in order with checkboxes. It's hidden when there are none.
+  - Picks from earlier days simply don't count; no cleanup job.
+  - Rules: allowed for all plans, with a date-string or null check. Add a rules test.
+- **H3 One task at a time: the `/now` screen.**
+  - "Now" is the **first nav item**, and the installed app's `start_url` is `/now`.
+  - It shows **one** task: the first unfinished Today pick, else the top of Do first, else the top of Schedule.
+  - Show a large title, the task's steps (H4), and three buttons:
+    - **Start focus** → `/focus/:id`
+    - **Done** (existing complete sound), then show the next task
+    - **Not now** skips to the next candidate for this visit only, kept in memory, not stored.
+  - Empty state: "Nothing urgent right now. Capture a thought or pick 3 for today."
+- **H4 Break into small steps.**
+  - New task field `steps: {id, text, done}[]`, with at most 20 steps of 1–120 characters each.
+  - Edit them in Task details: Enter adds, a checkbox toggles, × deletes. Don't add reordering.
+  - Task rows show "2/5"; `/now` shows the steps as checkboxes.
+  - Finishing every step does not auto-complete the task.
+  - Rules: General plan, like details, with list size ≤ 20. Add a rules test. Include `steps` and `today` in backup export/import.
+- **H5 Visual timer.** The focus countdown shows a ring that empties as time passes: a CSS `conic-gradient` driven by remaining/total. No library and no new animation code. Count-up mode keeps just the digits.
+
+### Batch I (after H): Gentle reminders
+- **Setting reminders:** new task field `remindAt` (timestamp | null), set in Task details as "Remind me", with three quick choices (in 1 hour, this evening 18:00, tomorrow 09:00) plus a custom date/time.
+- **Push:** use Firebase Cloud Messaging web push, which is free on Spark.
+  - Settings → Reminders → **Turn on** asks for notification permission **only on that click, never on load**. Store the token in `users/{uid}/pushTokens/{token}`; rules: owner only.
+  - Show a one-line hint that iPhone needs the installed app.
+- **Sender:** Vercel `POST /v1/cron/reminders`.
+  - Protect it with the `CRON_SECRET` header, using a constant-time compare.
+  - Query a collection group for unfinished tasks where `remindAt <= now` and `remindedAt == null`, send through admin messaging, and set `remindedAt`.
+  - Add the needed index to `firestore.indexes.json`.
+- **Trigger:** a GitHub Actions `schedule` every 10 minutes curls that endpoint. The repo is public, so this is free.
+  - Say in the UI that reminders can arrive up to about 15 minutes late. That's "gentle".
+- Tapping a notification opens `/now?task=<id>`, which shows that task first.
+- **Needs the human:**
+  - Generate the Web Push key in the Firebase console (Cloud Messaging → Web Push certificates); it goes in `VITE_FIREBASE_VAPID_KEY` (public).
+  - Create `CRON_SECRET` in Vercel and in GitHub secrets.
+  - Deploy the rules and indexes.
 
 ---
 
@@ -205,7 +259,7 @@ The human wants the app minimalist in look, sound and copy, with every feature k
 Work in multi-step batches, one PR per batch, and don't stop between steps. Batches:
 - **A: 1.4–1.7** (drag and drop; complete/delete/undo; history; focus timer).
 - **B: design pass + 1.8–1.11** (calendar, delegate, shortcuts, backup and sync). That ends the Standard tier.
-- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes 0–3 only** ← **next**. Phase 4 is cancelled; later work comes only from the human's requests.
+- **C: fixes + 2.1–2.4**, **D: fixes + 2.5–2.7**. **E: fixes + 3.1–3.3**, **F: fixes (incl. self-upgrade) + 3.4–3.6** (calendar view, REST API, MCP), **G: fixes 0–3 + 4.2** ← **next**, **H: ADHD-friendly basics** (capture, pick 3, Now, steps, visual timer), **I: gentle reminders**. Rest of Phase 4 cancelled.
 
 ---
 
