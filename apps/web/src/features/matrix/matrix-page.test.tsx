@@ -8,16 +8,33 @@ import { groupTasksByQuadrant, nextRankForQuadrant } from './quadrants';
 
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
+const mockMoveMutate = vi.fn();
 const mockCompleteMutate = vi.fn();
 const mockDeleteMutate = vi.fn();
 const mockRestoreDeletedMutate = vi.fn();
+const mockConfetti = vi.fn();
+const mockPlayClear = vi.fn();
+let mockCapturedOnDragEnd:
+  ((event: { active: { id: string }; over: { id: string } | null }) => void) | null = null;
 let mockTasks: Task[] = [];
 let mockCompletedTasks: Task[] = [];
 let mockIsFromCache = false;
 let mockHasPendingWrites = false;
 
-vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
-vi.mock('use-sound', () => ({ default: () => [vi.fn(), {}] }));
+vi.mock('canvas-confetti', () => ({ default: (...args: unknown[]) => mockConfetti(...args) }));
+vi.mock('use-sound', () => ({ default: () => [mockPlayClear, {}] }));
+vi.mock('@/components/kibo-ui/kanban', async () => {
+  const actual = await vi.importActual<typeof import('@/components/kibo-ui/kanban')>(
+    '@/components/kibo-ui/kanban',
+  );
+  return {
+    ...actual,
+    KanbanProvider: (props: Parameters<typeof actual.KanbanProvider>[0]) => {
+      mockCapturedOnDragEnd = props.onDragEnd as typeof mockCapturedOnDragEnd;
+      return <actual.KanbanProvider {...props} />;
+    },
+  };
+});
 
 vi.mock('@/features/tasks/use-tasks', () => ({
   useTasks: () => ({
@@ -40,7 +57,7 @@ vi.mock('@/features/tasks/use-task-mutations', () => ({
   useTaskMutations: () => ({
     createTask: { mutate: mockCreateMutate, mutateAsync: mockCreateMutate },
     updateTask: { mutate: mockUpdateMutate, mutateAsync: mockUpdateMutate },
-    moveTask: { mutate: vi.fn() },
+    moveTask: { mutate: mockMoveMutate },
     completeTask: { mutate: mockCompleteMutate },
     deleteTask: { mutate: mockDeleteMutate },
     restoreDeletedTask: { mutate: mockRestoreDeletedMutate },
@@ -189,16 +206,24 @@ describe('MatrixPage', () => {
   it('completes a task when its checkbox is clicked and deletes from actions menu', async () => {
     mockCompleteMutate.mockReset();
     mockDeleteMutate.mockReset();
+    mockConfetti.mockReset();
+    mockPlayClear.mockReset();
     mockTasks = [makeTask({ id: 't1', title: 'Clear desk', rank: 'a0', quadrant: 'doFirst' })];
-    render(
+    const { rerender } = render(
       <MemoryRouter>
         <MatrixPage />
       </MemoryRouter>,
     );
 
+    // Completing the last task celebrates.
     fireEvent.click(screen.getByRole('checkbox', { name: /mark complete: clear desk/i }));
     expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 't1', completed: true });
+    expect(mockConfetti).toHaveBeenCalledTimes(1);
+    expect(mockPlayClear).toHaveBeenCalledTimes(1);
 
+    // Deleting the last task does NOT celebrate.
+    mockConfetti.mockReset();
+    mockPlayClear.mockReset();
     const menuTrigger = screen.getByRole('button', { name: /task actions: clear desk/i });
     fireEvent.pointerDown(menuTrigger, { button: 0, ctrlKey: false });
     expect(await screen.findByRole('menuitem', { name: /focus/i })).toHaveAttribute(
@@ -207,6 +232,37 @@ describe('MatrixPage', () => {
     );
     fireEvent.click(await screen.findByRole('menuitem', { name: /delete/i }));
     expect(mockDeleteMutate).toHaveBeenCalledWith('t1');
+    mockTasks = [];
+    rerender(
+      <MemoryRouter>
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+    expect(mockConfetti).not.toHaveBeenCalled();
+    expect(mockPlayClear).not.toHaveBeenCalled();
+  });
+
+  it('does not celebrate when moving the last task to another quadrant', () => {
+    mockMoveMutate.mockReset();
+    mockConfetti.mockReset();
+    mockPlayClear.mockReset();
+    mockTasks = [makeTask({ id: 't1', title: 'Move me', rank: 'a0', quadrant: 'doFirst' })];
+    const { rerender } = render(
+      <MemoryRouter>
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+
+    mockCapturedOnDragEnd?.({ active: { id: 't1' }, over: { id: 'schedule' } });
+    expect(mockMoveMutate).toHaveBeenCalledTimes(1);
+    mockTasks = [makeTask({ id: 't1', title: 'Move me', rank: 'a0', quadrant: 'schedule' })];
+    rerender(
+      <MemoryRouter>
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+    expect(mockConfetti).not.toHaveBeenCalled();
+    expect(mockPlayClear).not.toHaveBeenCalled();
   });
 
   it('expands completed history and restores a completed task', () => {

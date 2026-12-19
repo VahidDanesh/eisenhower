@@ -75,6 +75,9 @@
   "focus": {
     "title": "Focus session",
     "untitledTask": "Focus task",
+    "modeLabel": "Timer mode",
+    "modeCountdown": "Countdown",
+    "modeCountUp": "Count up",
     "durationLabel": "Duration: {{minutes}} min",
     "presetsLabel": "Timer presets",
     "presetMinutes": "{{minutes}} min",
@@ -85,9 +88,9 @@
     "reset": "Reset",
     "done": "Mark done",
     "backToMatrix": "Back to matrix",
-    "timerFinishedToast": "Time is up! Great focus session.",
-    "completedToast": "Task completed. Focus session saved.",
-    "saveError": "Could not save your focus session."
+    "timerFinishedToast": "Time is up",
+    "completedToast": "Task completed",
+    "saveError": "Could not save session"
   },
   "auth": {
     "checkingSession": "Checking your session…",

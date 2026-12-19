@@ -1,7 +1,7 @@
 import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task } from '@app/shared';
 import confetti from 'canvas-confetti';
 import { CloudOff, RefreshCw, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import useSound from 'use-sound';
@@ -9,12 +9,7 @@ import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
 import { Button } from '@/components/ui/button';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
-import {
-  findClearedQuadrants,
-  readSoundMuted,
-  writeSoundMuted,
-  type QuadrantCounts,
-} from './celebration';
+import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 import { computeTaskMove } from './dnd';
 import { QuadrantCard, type MatrixKanbanItem } from './quadrant-card';
 import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrants';
@@ -24,53 +19,13 @@ export function MatrixPage() {
   const { tasks, isLoading, error, isFromCache, hasPendingWrites } = useTasks();
   const { createTask, restoreDeletedTask, updateTask, moveTask, completeTask, deleteTask } =
     useTaskMutations();
-  const [muted, setMuted] = useState<boolean>(() => readSoundMuted());
-  const prevCountsRef = useRef<QuadrantCounts | null>(null);
+  const muted = useSoundMuted();
   const [playClear] = useSound('/sounds/clear.wav', {
     soundEnabled: !muted,
-    volume: 0.45,
+    volume: 0.25,
   });
 
   const grouped = useMemo(() => groupTasksByQuadrant(tasks), [tasks]);
-
-  const counts = useMemo<QuadrantCounts>(
-    () => ({
-      doFirst: grouped.doFirst.length,
-      schedule: grouped.schedule.length,
-      delegate: grouped.delegate.length,
-      dontDo: grouped.dontDo.length,
-    }),
-    [grouped],
-  );
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    const cleared = findClearedQuadrants(prevCountsRef.current, counts);
-    prevCountsRef.current = counts;
-
-    if (cleared.length === 0) {
-      return;
-    }
-
-    confetti({
-      particleCount: 70,
-      spread: 60,
-      origin: { y: 0.65 },
-      disableForReducedMotion: true,
-    });
-    if (!muted) {
-      playClear();
-    }
-    for (const quadrantId of cleared) {
-      const meta = QUADRANTS.find((item) => item.id === quadrantId);
-      if (meta) {
-        toast.success(t('matrix.clearedToast', { quadrant: t(meta.titleKey) }));
-      }
-    }
-  }, [counts, isLoading, muted, playClear, t]);
 
   const columns = useMemo(
     () =>
@@ -92,14 +47,6 @@ export function MatrixPage() {
     return items;
   }, [grouped]);
 
-  function toggleMute() {
-    setMuted((prev) => {
-      const next = !prev;
-      writeSoundMuted(next);
-      return next;
-    });
-  }
-
   function handleAdd(quadrant: QuadrantId, title: string) {
     if (title.length > TASK_TITLE_MAX_LENGTH) {
       toast.error(t('matrix.addTooLong', { max: TASK_TITLE_MAX_LENGTH }));
@@ -119,6 +66,29 @@ export function MatrixPage() {
 
   function handleComplete(task: Task) {
     completeTask.mutate({ taskId: task.id, completed: true });
+    // Celebrate only when completing the last open task in its quadrant.
+    const isLastInQuadrant = task.quadrant !== null && grouped[task.quadrant].length === 1;
+    if (isLastInQuadrant && task.quadrant) {
+      confetti({
+        particleCount: 60,
+        spread: 55,
+        origin: { y: 0.65 },
+        disableForReducedMotion: true,
+      });
+      if (!muted) {
+        playClear();
+      }
+      const meta = QUADRANTS.find((item) => item.id === task.quadrant);
+      if (meta) {
+        toast.success(t('matrix.clearedToast', { quadrant: t(meta.titleKey) }), {
+          action: {
+            label: t('matrix.undo'),
+            onClick: () => completeTask.mutate({ taskId: task.id, completed: false }),
+          },
+        });
+        return;
+      }
+    }
     toast.success(t('matrix.completedToast', { title: task.title }), {
       action: {
         label: t('matrix.undo'),
@@ -181,7 +151,7 @@ export function MatrixPage() {
             type="button"
             variant="outline"
             size="icon-sm"
-            onClick={toggleMute}
+            onClick={toggleSoundMuted}
             aria-label={muted ? t('matrix.unmuteSounds') : t('matrix.muteSounds')}
             aria-pressed={muted}
           >
