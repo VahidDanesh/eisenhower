@@ -45,3 +45,11 @@ Non-test diff (`18fc0a2..2c5be07`, excl. lockfile, tests, supervision docs): **+
 ## Addendum (`93a81cd`)
 - Removed `webpush: { fcmOptions: { link: url } }` from `apps/api/src/reminders.ts` (SW handler already opens `data.url`).
 - Added a `sendDueReminders` test in `apps/api/src/reminders.test.ts` asserting no `webpush.fcmOptions.link` and `data.url` is preserved; `typecheck`, `lint`, API tests (5/5), `build`, and `smoke` pass.
+
+## Rename addendum (`fc2896a`)
+- Renamed `Waymark`/`waymark` -> `Eisenhower`/`eisenhower` across all 22 files (HTML, manifest, i18n, OpenAPI, MCP, push notifications, backup filename, `localStorage` keys including `eisenhower.soundMuted`, tests).
+- Renamed `waymark-logo.tsx` / `WaymarkLogo` -> `app-logo.tsx` / `AppLogo` (drawing unchanged).
+- Changed API token prefix `wm_` -> `eh_`.
+- `git grep -i waymark -- . ':!supervision'` -> (empty, exit code 1).
+- `git grep 'wm_' -- . ':!supervision'` -> (empty, exit code 1).
+- All checks pass: `typecheck`, `lint`, unit tests without `.env.local` (18 shared, 5 api, 72 web), `build`, `smoke ok`, rules tests 16/16.
