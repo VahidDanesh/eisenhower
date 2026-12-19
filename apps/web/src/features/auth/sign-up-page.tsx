@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from './auth-context';
-import { getAuthErrorKey } from './auth-error';
+import { getAuthErrorKey, isCredentialAlreadyInUse } from './auth-error';
 import { signUpSchema, type SignUpValues } from './auth-schemas';
 
 export function SignUpPage() {
@@ -17,6 +17,7 @@ export function SignUpPage() {
   const { user, signUpWithEmail, signInWithGoogle, upgradeGuestWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string | null>(null);
+  const [showExistingGoogleChoice, setShowExistingGoogleChoice] = useState(false);
   const [busyGoogle, setBusyGoogle] = useState(false);
 
   const isGuest = Boolean(user?.isAnonymous);
@@ -43,6 +44,7 @@ export function SignUpPage() {
 
   async function handleGoogle() {
     setFormError(null);
+    setShowExistingGoogleChoice(false);
     setBusyGoogle(true);
     try {
       if (isGuest) {
@@ -51,6 +53,23 @@ export function SignUpPage() {
       } else {
         await signInWithGoogle();
       }
+      navigate('/', { replace: true });
+    } catch (error) {
+      if (isGuest && isCredentialAlreadyInUse(error)) {
+        setShowExistingGoogleChoice(true);
+      } else {
+        setFormError(t(getAuthErrorKey(error)));
+      }
+    } finally {
+      setBusyGoogle(false);
+    }
+  }
+
+  async function handleSignInExistingGoogle() {
+    setFormError(null);
+    setBusyGoogle(true);
+    try {
+      await signInWithGoogle();
       navigate('/', { replace: true });
     } catch (error) {
       setFormError(t(getAuthErrorKey(error)));
@@ -75,6 +94,24 @@ export function SignUpPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
+          {showExistingGoogleChoice ? (
+            <div
+              role="alert"
+              className="border-destructive/40 bg-destructive/10 space-y-2 rounded-md border px-3 py-2 text-sm"
+            >
+              <p className="text-foreground">{t('auth.googleAlreadyExistsWarning')}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                onClick={() => void handleSignInExistingGoogle()}
+              >
+                {t('auth.signInToExistingAccount')}
+              </Button>
+            </div>
+          ) : null}
+
           {formError ? (
             <p
               role="alert"
