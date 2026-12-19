@@ -1,6 +1,6 @@
 import type { QuadrantId, Task } from '@app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getCountFromServer, onSnapshot, query, where } from 'firebase/firestore';
+import { getCountFromServer, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/features/auth/auth-context';
 import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
@@ -37,6 +37,7 @@ export function useCompletedTasks(quadrant: QuadrantId, enabled: boolean) {
       tasksCollection(db, uid),
       where('quadrant', '==', quadrant),
       where('completedAt', '!=', null),
+      orderBy('completedAt', 'desc'),
     );
     void getCountFromServer(countQuery)
       .then((snap) => {

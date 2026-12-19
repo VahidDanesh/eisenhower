@@ -175,7 +175,7 @@ export function TaskRow({
             variant="ghost"
             size="icon-xs"
             aria-label={t('matrix.actionsLabel', { title: task.title })}
-            className="text-muted-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+            className="text-muted-foreground shrink-0 opacity-70 transition-opacity focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
           >
             <MoreVertical aria-hidden="true" className="size-3.5" />
           </Button>

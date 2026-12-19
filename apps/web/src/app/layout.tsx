@@ -39,7 +39,7 @@ export function AppLayout() {
       </a>
 
       <header className="border-border bg-card sticky top-0 z-40 h-12 shrink-0 border-b">
-        <div className="grid h-full grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-4">
+        <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-4 md:grid md:grid-cols-[1fr_auto_1fr]">
           <Link
             to="/"
             className="focus-visible:ring-ring justify-self-start rounded-sm outline-none focus-visible:ring-2"
