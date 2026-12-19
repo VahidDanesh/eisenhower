@@ -7,6 +7,8 @@ export interface QuadrantMeta {
   titleKey: string;
   placeholderKey: string;
   headerBgClass: string;
+  textClass: string;
+  borderLeftClass: string;
 }
 
 export const QUADRANTS: readonly QuadrantMeta[] = [
@@ -15,24 +17,32 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     titleKey: 'matrix.quadrants.doFirst.title',
     placeholderKey: 'matrix.quadrants.doFirst.placeholder',
     headerBgClass: 'bg-quadrant-do-first text-white',
+    textClass: 'text-quadrant-do-first',
+    borderLeftClass: 'border-l-4 border-l-quadrant-do-first md:border-l md:border-l-border',
   },
   {
     id: 'schedule',
     titleKey: 'matrix.quadrants.schedule.title',
     placeholderKey: 'matrix.quadrants.schedule.placeholder',
     headerBgClass: 'bg-quadrant-schedule text-white',
+    textClass: 'text-quadrant-schedule',
+    borderLeftClass: 'border-l-4 border-l-quadrant-schedule md:border-l md:border-l-border',
   },
   {
     id: 'delegate',
     titleKey: 'matrix.quadrants.delegate.title',
     placeholderKey: 'matrix.quadrants.delegate.placeholder',
     headerBgClass: 'bg-quadrant-delegate text-white',
+    textClass: 'text-quadrant-delegate',
+    borderLeftClass: 'border-l-4 border-l-quadrant-delegate md:border-l md:border-l-border',
   },
   {
     id: 'dontDo',
     titleKey: 'matrix.quadrants.dontDo.title',
     placeholderKey: 'matrix.quadrants.dontDo.placeholder',
     headerBgClass: 'bg-quadrant-dont-do text-white',
+    textClass: 'text-quadrant-dont-do',
+    borderLeftClass: 'border-l-4 border-l-quadrant-dont-do md:border-l md:border-l-border',
   },
 ];
 

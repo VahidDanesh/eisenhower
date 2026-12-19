@@ -20,6 +20,7 @@ export interface MatrixKanbanItem extends Record<string, unknown> {
 interface QuadrantCardProps {
   meta: QuadrantMeta;
   tasks: Task[];
+  className?: string;
   selectedTaskId?: string | null;
   editTrigger?: { taskId: string; seq: number } | null;
   addInputRef?: (el: HTMLInputElement | null) => void;
@@ -29,6 +30,7 @@ interface QuadrantCardProps {
   onComplete: (task: Task) => void;
   onSchedule: (task: Task) => void;
   onDelegate: (task: Task) => void;
+  onMoveTo?: (task: Task, quadrant: QuadrantId) => void;
   onDelete: (task: Task) => void;
   onRestore: (task: Task) => void;
 }
@@ -36,6 +38,7 @@ interface QuadrantCardProps {
 export function QuadrantCard({
   meta,
   tasks,
+  className,
   selectedTaskId,
   editTrigger,
   addInputRef,
@@ -45,6 +48,7 @@ export function QuadrantCard({
   onComplete,
   onSchedule,
   onDelegate,
+  onMoveTo,
   onDelete,
   onRestore,
 }: QuadrantCardProps) {
@@ -63,10 +67,17 @@ export function QuadrantCard({
   return (
     <KanbanBoard
       id={meta.id}
-      className="bg-card text-foreground flex min-h-[70dvh] flex-col divide-y-0 overflow-hidden rounded-lg border shadow-none md:h-full md:min-h-0"
+      className={cn(
+        'bg-card text-foreground flex h-full min-h-0 flex-col divide-y-0 overflow-hidden rounded-lg border shadow-none',
+        meta.borderLeftClass,
+        className,
+      )}
     >
       <KanbanHeader
-        className={cn('flex shrink-0 items-center justify-between px-3.5 py-2', meta.headerBgClass)}
+        className={cn(
+          'hidden shrink-0 items-center justify-between px-3.5 py-2 md:flex',
+          meta.headerBgClass,
+        )}
       >
         <h2
           id={`quadrant-title-${meta.id}`}
@@ -103,7 +114,7 @@ export function QuadrantCard({
         </Button>
       </form>
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
         <KanbanCards<MatrixKanbanItem>
           id={meta.id}
           aria-label={titleText}
@@ -128,6 +139,7 @@ export function QuadrantCard({
                   onComplete={onComplete}
                   onSchedule={onSchedule}
                   onDelegate={onDelegate}
+                  onMoveTo={onMoveTo}
                   onDelete={onDelete}
                 />
               )}

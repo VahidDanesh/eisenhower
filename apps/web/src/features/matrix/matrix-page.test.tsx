@@ -292,6 +292,29 @@ describe('MatrixPage', () => {
     expect(screen.queryByRole('button', { name: /show 0 completed/i })).not.toBeInTheDocument();
   });
 
+  it('switches the active mobile quadrant when tapping a switcher tile', () => {
+    window.localStorage.clear();
+    mockTasks = [];
+    renderMatrix();
+
+    const switcher = screen.getByRole('group', { name: /switch quadrant/i });
+    const doFirstBtn = switcher.querySelector('[data-quadrant="doFirst"]')!;
+    const scheduleBtn = switcher.querySelector('[data-quadrant="schedule"]')!;
+
+    expect(doFirstBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(scheduleBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(scheduleBtn);
+    expect(doFirstBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(scheduleBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem('waymark.activeQuadrant')).toBe('schedule');
+
+    const scheduleHeading = screen.getByRole('heading', { name: /schedule/i });
+    const doFirstHeading = screen.getByRole('heading', { name: /do first/i });
+    expect(scheduleHeading.closest('.rounded-lg')?.className).not.toMatch(/(?:^|\s)hidden(?:\s|$)/);
+    expect(doFirstHeading.closest('.rounded-lg')?.className).toMatch(/(?:^|\s)hidden(?:\s|$)/);
+  });
+
   it('shows a delegated badge when a task has delegatedTo set', () => {
     mockTasks = [
       makeTask({

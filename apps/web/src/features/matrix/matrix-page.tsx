@@ -10,6 +10,7 @@ import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { useSoundMuted } from '@/lib/sound';
+import { cn } from '@/lib/utils';
 import { computeTaskMove } from './dnd';
 import { QuadrantCard, type MatrixKanbanItem } from './quadrant-card';
 import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrants';
@@ -26,6 +27,20 @@ const ScheduleDialog = lazy(() =>
   import('./schedule-dialog').then((mod) => ({ default: mod.ScheduleDialog })),
 );
 
+const ACTIVE_QUADRANT_KEY = 'waymark.activeQuadrant';
+
+function loadActiveQuadrant(): QuadrantId {
+  try {
+    const saved = window.localStorage.getItem(ACTIVE_QUADRANT_KEY);
+    if (saved && (QUADRANT_IDS as readonly string[]).includes(saved)) {
+      return saved as QuadrantId;
+    }
+  } catch {
+    // Ignore storage errors (private mode / SSR)
+  }
+  return 'doFirst';
+}
+
 export function MatrixPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -40,6 +55,7 @@ export function MatrixPage() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [activeQuadrant, setActiveQuadrant] = useState<QuadrantId>(loadActiveQuadrant);
   const [editTrigger, setEditTrigger] = useState<{ taskId: string; seq: number } | null>(null);
   const addInputRefs = useRef<Partial<Record<QuadrantId, HTMLInputElement | null>>>({});
 
@@ -100,11 +116,7 @@ export function MatrixPage() {
       const idx = Number(event.key) - 1;
       const target = QUADRANT_IDS[idx];
       if (!target || selectedTask.quadrant === target) return;
-      moveTask.mutate({
-        taskId: selectedTask.id,
-        quadrant: target,
-        rank: nextRankForQuadrant(grouped[target]),
-      });
+      handleMoveTo(selectedTask, target);
     },
     hotkeyOpts,
     [selectedTask, grouped],
@@ -133,6 +145,24 @@ export function MatrixPage() {
   useHotkeys('delete, backspace', () => selectedTask && handleDelete(selectedTask), hotkeyOpts, [
     selectedTask,
   ]);
+
+  function selectActiveQuadrant(quadrant: QuadrantId) {
+    setActiveQuadrant(quadrant);
+    try {
+      window.localStorage.setItem(ACTIVE_QUADRANT_KEY, quadrant);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleMoveTo(task: Task, target: QuadrantId) {
+    if (task.quadrant === target) return;
+    moveTask.mutate({
+      taskId: task.id,
+      quadrant: target,
+      rank: nextRankForQuadrant(grouped[target]),
+    });
+  }
 
   function handleAdd(quadrant: QuadrantId, title: string) {
     if (title.length > TASK_TITLE_MAX_LENGTH) {
@@ -214,7 +244,7 @@ export function MatrixPage() {
   return (
     <section
       aria-label={t('matrix.title')}
-      className="flex flex-1 flex-col gap-2 md:min-h-0 md:overflow-hidden"
+      className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden"
     >
       {error ? (
         <p
@@ -229,13 +259,14 @@ export function MatrixPage() {
         columns={columns}
         data={kanbanData}
         onDragEnd={handleDragEnd}
-        className="grid-flow-row grid-cols-1 gap-2 md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-2 md:gap-3"
+        className="min-h-0 flex-1 grid-flow-row grid-cols-1 grid-rows-1 gap-2 md:grid-cols-2 md:grid-rows-2 md:gap-3"
       >
         {(col) => (
           <QuadrantCard
             key={col.id}
             meta={col.meta}
             tasks={grouped[col.id]}
+            className={activeQuadrant === col.id ? 'flex' : 'hidden md:flex'}
             selectedTaskId={selectedTaskId}
             editTrigger={editTrigger}
             addInputRef={(el) => {
@@ -247,11 +278,47 @@ export function MatrixPage() {
             onComplete={handleComplete}
             onSchedule={setScheduleTask}
             onDelegate={setDelegateTask}
+            onMoveTo={handleMoveTo}
             onDelete={handleDelete}
             onRestore={handleRestore}
           />
         )}
       </KanbanProvider>
+
+      <div
+        role="group"
+        aria-label={t('matrix.switcherLabel')}
+        className="bg-card border-border grid h-[130px] shrink-0 grid-cols-2 gap-1.5 rounded-xl border p-1.5 shadow-sm md:hidden"
+      >
+        {QUADRANTS.map((meta) => {
+          const isActive = activeQuadrant === meta.id;
+          return (
+            <button
+              key={meta.id}
+              type="button"
+              aria-pressed={isActive}
+              data-quadrant={meta.id}
+              onClick={() => selectActiveQuadrant(meta.id)}
+              className={cn(
+                'focus-visible:ring-ring flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase transition-colors outline-none focus-visible:ring-2',
+                isActive
+                  ? cn('border-border bg-white border dark:bg-card', meta.textClass)
+                  : meta.headerBgClass,
+              )}
+            >
+              <span className="truncate">{t(meta.titleKey)}</span>
+              <span
+                className={cn(
+                  'rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums',
+                  isActive ? 'bg-muted text-foreground' : 'bg-white/20 text-white',
+                )}
+              >
+                {t('matrix.taskCount', { count: grouped[meta.id].length })}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
       <Suspense fallback={null}>
         {scheduleTask ? (

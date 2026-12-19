@@ -38,6 +38,8 @@
     "focusAction": "Focus",
     "scheduleAction": "Schedule…",
     "delegateAction": "Delegate…",
+    "moveToAction": "Move to",
+    "switcherLabel": "Switch quadrant",
     "deleteAction": "Delete",
     "delegatedBadge": "to {{email}}",
     "scheduleTitle": "Schedule task",
