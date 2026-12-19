@@ -33,6 +33,14 @@ export const appRoutes: RouteObject[] = [
         element: lazyElement(() => import('@/features/insights/insights-page'), true),
       },
       {
+        path: 'board',
+        element: lazyElement(() => import('@/features/board/board-page'), true),
+      },
+      {
+        path: 'goals',
+        element: lazyElement(() => import('@/features/goals/goals-page'), true),
+      },
+      {
         path: 'focus/:taskId',
         element: lazyElement(() => import('@/features/focus/focus-page'), true),
       },
