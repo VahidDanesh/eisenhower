@@ -5,6 +5,13 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch I: APPROVED (2026-12-19, PR #13)
+The reminders link fix (`93a81cd`) and the rename (`fc2896a`) are both checked. The rename touched 24 files and is a pure rename: `git grep -i waymark` (outside supervision) and `wm_` both come back empty, and `waymark-logo` is now `app-logo`. On the preview, `<title>`, the manifest `name`/`short_name` and the push title all read "Eisenhower". CI is green, with 95 tests and 16 rules tests passing.
+
+After merge, the supervisor redeploys the API and runs the reminders cron once by hand with the human's device. **Next: batch J** (spec below), on branch `batch/J`.
+
+---
+
 ## Batch J spec: make the UI look like the original (start after batch I is merged)
 **The human's decision (2026-12-19):** this is a personal project that won't be sold, and they want the UI to look and feel like the original eisenhower.me. Take your time on this one. Compare your screens side by side with the references until they look close, at both 1440×900 and 375×812.
 
