@@ -1,0 +1,112 @@
+import {
+  createTaskInputSchema,
+  taskSchema,
+  updateTaskInputSchema,
+  type CreateTaskInput,
+  type Task,
+  type UpdateTaskInput,
+} from '@app/shared';
+import {
+  collection,
+  doc,
+  query,
+  serverTimestamp,
+  Timestamp,
+  where,
+  type DocumentData,
+  type Firestore,
+} from 'firebase/firestore';
+
+export function tasksQueryKey(uid: string) {
+  return ['tasks', uid] as const;
+}
+
+export function tasksCollection(db: Firestore, uid: string) {
+  return collection(db, 'users', uid, 'tasks');
+}
+
+export function taskDocRef(db: Firestore, uid: string, taskId: string) {
+  return doc(db, 'users', uid, 'tasks', taskId);
+}
+
+export function openTasksQuery(db: Firestore, uid: string) {
+  return query(tasksCollection(db, uid), where('completedAt', '==', null));
+}
+
+function toDateOrNull(value: unknown): Date | null {
+  if (value instanceof Timestamp) return value.toDate();
+  if (value instanceof Date) return value;
+  return null;
+}
+
+export function parseTaskDoc(id: string, data: DocumentData): Task | null {
+  const delegatedRaw = data.delegatedTo;
+  const delegatedAt =
+    delegatedRaw && typeof delegatedRaw === 'object' && 'at' in delegatedRaw
+      ? toDateOrNull(delegatedRaw.at)
+      : null;
+
+  const candidate = {
+    id,
+    title: data.title,
+    quadrant: data.quadrant ?? null,
+    rank: data.rank,
+    boardRank: data.boardRank ?? data.rank,
+    statusId: data.statusId ?? null,
+    labelIds: Array.isArray(data.labelIds) ? data.labelIds : [],
+    goalId: data.goalId ?? null,
+    description: typeof data.description === 'string' ? data.description : '',
+    dueDate: data.dueDate ?? null,
+    delegatedTo:
+      delegatedRaw &&
+      typeof delegatedRaw === 'object' &&
+      typeof delegatedRaw.email === 'string' &&
+      delegatedAt
+        ? { email: delegatedRaw.email, at: delegatedAt }
+        : null,
+    completedAt: toDateOrNull(data.completedAt),
+    createdAt: toDateOrNull(data.createdAt),
+    updatedAt: toDateOrNull(data.updatedAt),
+    source: data.source ?? 'app',
+  };
+
+  const result = taskSchema.safeParse(candidate);
+  return result.success ? result.data : null;
+}
+
+export function sortTasksByRank(tasks: Task[]): Task[] {
+  return [...tasks].sort((a, b) => a.rank.localeCompare(b.rank));
+}
+
+export function buildTaskCreateDoc(input: CreateTaskInput) {
+  const parsed = createTaskInputSchema.parse(input);
+  return {
+    ...parsed,
+    delegatedTo: parsed.delegatedTo
+      ? { email: parsed.delegatedTo.email, at: Timestamp.fromDate(parsed.delegatedTo.at) }
+      : null,
+    completedAt: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+export function buildTaskUpdateDoc(patch: UpdateTaskInput) {
+  const parsed = updateTaskInputSchema.parse(patch);
+  const payload: Record<string, unknown> = {
+    ...parsed,
+    updatedAt: serverTimestamp(),
+  };
+
+  if ('delegatedTo' in parsed) {
+    payload.delegatedTo = parsed.delegatedTo
+      ? { email: parsed.delegatedTo.email, at: Timestamp.fromDate(parsed.delegatedTo.at) }
+      : null;
+  }
+
+  if ('completedAt' in parsed) {
+    payload.completedAt = parsed.completedAt ? Timestamp.fromDate(parsed.completedAt) : null;
+  }
+
+  return payload;
+}

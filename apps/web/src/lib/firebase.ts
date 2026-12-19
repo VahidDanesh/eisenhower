@@ -6,7 +6,13 @@ import {
   type FirebaseOptions,
 } from 'firebase/app';
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
-import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  connectFirestoreEmulator,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 
 type FirebaseEnv = Partial<
   Pick<
@@ -49,7 +55,11 @@ export function getFirebaseServices(): FirebaseServices {
   const config = readFirebaseConfig();
   const app = getApps().length > 0 ? getApp() : initializeApp(config);
   const auth = getAuth(app);
-  const db = getFirestore(app);
+  const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  });
 
   if (shouldUseEmulators(import.meta.env) && !auth.emulatorConfig) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });

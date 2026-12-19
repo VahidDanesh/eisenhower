@@ -13,13 +13,14 @@ import { signInSchema, type SignInValues } from './auth-schemas';
 
 export function SignInPage() {
   const { t } = useTranslation();
-  const { signInWithEmail, signInWithGoogle, continueAsGuest } = useAuth();
+  const { user, signInWithEmail, signInWithGoogle, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [formError, setFormError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<'google' | 'guest' | null>(null);
 
   const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? '/';
+  const isGuest = Boolean(user?.isAnonymous);
 
   const {
     register,
@@ -78,6 +79,21 @@ export function SignInPage() {
           <CardDescription>{t('auth.signInDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
+          {isGuest ? (
+            <div
+              role="status"
+              className="border-quadrant-delegate/40 bg-quadrant-delegate-soft text-foreground rounded-md border px-3 py-2 text-sm"
+            >
+              <p>{t('auth.guestSignInWarning')}</p>
+              <Link
+                to="/sign-up"
+                className="mt-1 inline-block font-medium underline underline-offset-4"
+              >
+                {t('auth.guestSignInUpgradeLink')}
+              </Link>
+            </div>
+          ) : null}
+
           {formError ? (
             <p
               role="alert"
