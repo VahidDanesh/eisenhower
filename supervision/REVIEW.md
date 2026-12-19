@@ -5,6 +5,56 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch J spec: make the UI look like the original (start after batch I is merged)
+**The human's decision (2026-12-19):** this is a personal project that won't be sold, and they want the UI to look and feel like the original eisenhower.me. Take your time on this one. Compare your screens side by side with the references until they look close, at both 1440×900 and 375×812.
+
+**References:** the human's screenshots are in `supervision/reference/` (gitignored; **never commit them**, because the repo is public):
+- `original-matrix.png`
+- `original-completed-popover.png`
+- `original-settings.png`
+- `original-shortcuts.png`
+
+**Allowed and not allowed:**
+- **Allowed:** match the layout, spacing, colors, type style, button shapes and short UI labels from the screenshots.
+- **Not allowed:**
+  - Don't fetch, open or copy their CSS, JS, images, wallpapers or the Eisenhower portrait/flag art.
+  - Don't copy fonts that aren't free. Use similar free fonts via `@fontsource/*`: a slab serif for headings, a friendly sans for body text. Name them in the report.
+  - No ads panel.
+
+**J1: theme tokens.** Most of the look should come from CSS variables in `index.css`, not from per-component styles.
+- Warm cream page background.
+- White quadrant cards with a thin colored left edge.
+- Solid colored quadrant headers: green Do first, blue Schedule, orange Delegate, red Don't do. Each header has a white count pill and a short right-aligned subtitle ("Urgent & important", …).
+- A slab serif for headings.
+- Rounded pill buttons with a soft border.
+- A thin multicolor line under the top bar.
+- Dark mode stays, with the same structure and darker tones.
+
+**J2: top bar.**
+- On the left: the app name "EISENHOWER" in the slab serif.
+- In the middle: a pill segmented control with Now · Matrix · Board · Goals · Calendar. Keep **Now first** (the human's ADHD flow). Locked views keep their small lock icon.
+- On the right: pills for Search · Filter · `N Completed` · Settings.
+
+**J3: matrix.**
+- Each quadrant has an add row at the top ("+ Add an urgent and important task" style placeholders, in our own wording) and the "Show N completed tasks" pill at the bottom.
+- Tasks show as a drag handle, a checkbox, the title, and ⋮.
+- The left collapsed rail is labeled vertically "Quarterly goals & Inbox".
+- Keep our extras in the same style: the Today strip, step badges, and the phone + button.
+
+**J4: Completed popover.** Clicking the `N Completed` pill opens a small "Productivity brief" with completed today, this week and this month. Reuse the existing insights/history data. No new queries if the data is already loaded.
+
+**J5: Settings as a modal.** Replace the page with a modal: tabs on the left (Preferences / Features / Advanced / Account), content on the right, grouped as in the screenshot. Move the existing sections into it, and keep `/settings` as the URL that opens the modal. **No language picker and no background themes**: the human didn't ask for them.
+
+**J6: Shortcuts sheet.** Restyle the existing `shortcuts-dialog.tsx` to match: grouped sections and key caps. Keep our current keys. Don't add new shortcuts.
+
+**Rules:**
+- No new features beyond J4, which shows existing numbers.
+- Keep everything from the human's priorities section (calm, low friction, reduced motion).
+- Budget: ≤ 500 non-test lines, mostly CSS and JSX moves.
+- The report must include 4 screenshots in `supervision/screens/` (matrix and settings, at desktop and phone width), plus 1 of dark mode.
+
+---
+
 ## Batch I follow-up: reminders link fix ✅, then the rename to "Eisenhower"
 **Verdict: CHANGES_REQUESTED (rename only)** (2026-12-19, PR #13). The supervisor checked `93a81cd`: it removes only `webpush.fcmOptions`, adds a test, and CI is green.
 

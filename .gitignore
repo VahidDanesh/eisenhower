@@ -40,3 +40,6 @@ Thumbs.db
 !.env.example
 
 apps/api/api/index.mjs
+
+# Reference screenshots of the original app (not ours; never commit)
+supervision/reference/
