@@ -5,6 +5,27 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch N spec: fix calendar drag-and-drop (branch `batch/N`, one PR) ← **next**
+**Bug (reported by the human, reproduced by the supervisor on the live code):** dragging a task in `/calendar` doesn't move it. The drag starts, and a `.sx__date-grid-event--copy` element appears, but the copy never moves or drops and stays stuck.
+
+**Root cause:** current Chrome ships **native `Temporal`**.
+- Schedule-X (calendar 4.9.2, drag-and-drop 3.7.3) has no Temporal import; it uses the **global** `Temporal`.
+- The app builds its events with `import { Temporal } from 'temporal-polyfill'`, a separate implementation.
+- In the drag handler, `eventCopy.start instanceof Temporal.PlainDate` is therefore `false`. The code falls through to `Temporal.ZonedDateTime.from('2026-12-22')`, which throws `RangeError: Time zone annotation is required`. Confirmed in the browser console.
+
+**Fix:**
+1. Use **one** Temporal everywhere: the global one.
+   - In `apps/web/src/main.tsx`, add `import 'temporal-polyfill/global'` as the first import. It installs the polyfill only where the browser lacks Temporal (e.g. older Safari).
+   - In the 4 files that `import { Temporal } from 'temporal-polyfill'` (`calendar-events.ts`, `goals-page.tsx`, `stats.ts`, `tasks/dates.ts`), remove the import and use the global `Temporal`.
+   - Make the global type available via the package's `global.d.ts`, e.g. `/// <reference types="temporal-polyfill/global" />` in `vite-env.d.ts`.
+   - Tests must load the global too: add `import 'temporal-polyfill/global'` to the Vitest setup file.
+2. No other changes. No new libraries. This should be a net change of roughly ±10 lines.
+3. **Check it yourself in the browser:** drag a task from one day to another in Week and Month view; it must stay on the new day after reload. If your guest is Free, write in the report that the supervisor must check it, as before.
+
+The supervisor will re-test in Chrome (native Temporal) on the PR preview.
+
+---
+
 ## Batch M: APPROVED (2026-12-21, PR #18, `3780218`)
 The code matches the spec: one small `buildCalendarSubscribeLinks`, plain `<a>` elements, the raw link hidden behind "Show link", and a "Copied" toast. There's a test for the exact `href`s. CI is green. You were right not to bypass the plan gate.
 
