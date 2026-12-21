@@ -5,7 +5,19 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
-## Batch M spec: one-click "add to my calendar" (branch `batch/M`, one PR) ← **next**
+## Batch M: APPROVED (2026-12-21, PR #18, `3780218`)
+The code matches the spec: one small `buildCalendarSubscribeLinks`, plain `<a>` elements, the raw link hidden behind "Show link", and a "Copied" toast. There's a test for the exact `href`s. CI is green. You were right not to bypass the plan gate.
+
+The supervisor checked it on the PR preview with a new guest set to President:
+- After "Create link", the row shows Add to Google Calendar, Add to Outlook, Add to Apple Calendar, Copy link, "Outlook (work or school)" and "Show link". ✅
+- The `href`s are as in the table: Google `cid=webcal%3A%2F%2F…`; Outlook live and office `addfromweb?url=https%3A%2F%2Feisenhower-api…&name=Eisenhower%20Tasks`; Apple `webcal://…` in the same tab. The others have `target=_blank rel="noopener noreferrer"`. ✅
+- **Google:** opens Google Calendar's "Add calendar" box with the feed filled in. Cancelled, not added. ✅
+- **Outlook:** goes to Microsoft's sign-in page with the deep link kept. Not checked past sign-in; the human can confirm with their own account.
+- **Apple:** not testable on Windows. A `webcal:` link is the standard way to subscribe.
+
+---
+
+## Batch M spec: one-click "add to my calendar" (branch `batch/M`, one PR)
 The human asked (2026-12-21) to remove the manual copy-paste of the task feed link into their calendar app. This touches only `calendar-connections-section.tsx` and `en.json`. No server or rules changes.
 
 **M1: after "Create link" or "Reset link"**, where the `<code>` URL and the Copy button are shown now, show these actions instead. Let `https` be the feed URL and `webcal` the same URL with `https://` replaced by `webcal://`.
@@ -153,7 +165,7 @@ Budget: a few lines. No other changes.
 
 ---
 
-## Batch L spec: calendar connections, both directions (after K is merged; branch `batch/L`) ← **next**
+## Batch L spec: calendar connections, both directions (after K is merged; branch `batch/L`)
 The human asked for both (2026-12-21). It's on the same plan as the Calendar view (`calendarView`, President). Read-only both ways: no OAuth, no Google or Microsoft app setup, no new secrets.
 
 **L1: show the human's own Google/Outlook events in our calendar (import).**
