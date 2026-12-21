@@ -387,6 +387,7 @@
     "labelsField": "Labels",
     "filterLabel": "Filter by label",
     "filterAll": "All",
+    "filterEmpty": "No labels to filter by yet. Add some in Settings → Features.",
     "deleteItem": "Delete {{name}}"
   },
   "board": {

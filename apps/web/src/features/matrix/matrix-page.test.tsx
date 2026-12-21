@@ -394,6 +394,23 @@ describe('MatrixPage', () => {
     expect(mockUpdateMutate).not.toHaveBeenCalled();
   });
 
+  it('explains an empty filter only after Filter is clicked', async () => {
+    mockLabels = [];
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/no labels to filter by/i)).not.toBeInTheDocument();
+    unmount();
+    render(
+      <MemoryRouter initialEntries={['/?open=filter']}>
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/no labels to filter by/i)).toBeInTheDocument();
+  });
+
   it('consumes ?open=filter and ?open=toggle-filter params and clears them', async () => {
     mockLabels = [{ id: 'l1', name: 'Work', color: '#3b87d6', createdAt: null }];
     function LocationProbe() {

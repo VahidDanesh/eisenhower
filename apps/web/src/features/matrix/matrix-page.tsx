@@ -65,6 +65,7 @@ export function MatrixPage() {
     useTaskMutations();
   const [labelFilterId, setLabelFilterId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(true);
+  const [filterRequested, setFilterRequested] = useState(false);
   const muted = useSoundMuted();
   const [playClear] = useSound('/sounds/clear.wav', { soundEnabled: !muted, volume: 0.25 });
 
@@ -120,7 +121,10 @@ export function MatrixPage() {
     if (open !== 'filter' && open !== 'toggle-filter') return;
     if (handledOpenKeyRef.current === location.key) return;
     handledOpenKeyRef.current = location.key;
-    queueMicrotask(() => setFilterOpen((prev) => (open === 'filter' ? true : !prev)));
+    queueMicrotask(() => {
+      setFilterRequested(true);
+      setFilterOpen((prev) => (open === 'filter' ? true : !prev));
+    });
     const next = new URLSearchParams(searchParams);
     next.delete('open');
     setSearchParams(next, { replace: true });
@@ -330,6 +334,10 @@ export function MatrixPage() {
             </label>
           ))}
         </div>
+      ) : null}
+
+      {filterRequested && labels.length === 0 ? (
+        <p className="text-muted-foreground shrink-0 text-xs">{t('taxonomy.filterEmpty')}</p>
       ) : null}
 
       {filterOpen && labels.length > 0 ? (

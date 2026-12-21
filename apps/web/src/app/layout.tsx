@@ -228,7 +228,7 @@ export function AppLayout() {
           'flex w-full flex-1 flex-col outline-none',
           fullHeightRoute
             ? signedIn
-              ? 'h-[calc(100dvh-6.75rem)] overflow-hidden p-2 md:h-[calc(100dvh-6.25rem)] lg:h-[calc(100dvh-3.75rem)] lg:p-3 lg:pl-10'
+              ? 'h-[calc(100dvh-6.75rem)] flex-none overflow-hidden p-2 md:h-[calc(100dvh-6.25rem)] lg:h-[calc(100dvh-3.75rem)] lg:p-3 lg:pl-10'
               : 'p-2 lg:h-[calc(100dvh-3.75rem)] lg:overflow-hidden lg:p-3'
             : 'mx-auto max-w-6xl px-4 py-8 sm:px-6',
         )}
