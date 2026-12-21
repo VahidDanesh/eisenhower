@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isAllowedCorsOrigin } from './app';
 import { buildTasksIcs, normalizeAllowedFeedUrl, parseIcsEvents } from './calendar-feeds';
 
 describe('calendar-feeds', () => {
@@ -52,5 +53,73 @@ describe('calendar-feeds', () => {
     expect(output).toContain('https://eisenhower-planning.web.app/now?task=t1');
     expect(output).not.toContain('Done task');
     expect(output).not.toContain('No due date');
+  });
+
+  it('replaces moved recurring occurrences using RECURRENCE-ID overrides', () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'UID:series-1',
+      'DTSTART:20261201T090000Z',
+      'DTEND:20261201T093000Z',
+      'RRULE:FREQ=DAILY;COUNT=3',
+      'SUMMARY:Standup',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:series-1',
+      'RECURRENCE-ID:20261202T090000Z',
+      'DTSTART:20261202T140000Z',
+      'DTEND:20261202T143000Z',
+      'SUMMARY:Standup (moved)',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    const events = parseIcsEvents(
+      ics,
+      '2026-12-01T00:00:00Z',
+      '2026-12-04T00:00:00Z',
+      'calendar.google.com',
+    );
+    expect(events).toHaveLength(3);
+    const dec2 = events.filter((e) => e.start.startsWith('2026-12-02'));
+    expect(dec2).toHaveLength(1);
+    expect(dec2[0].start).toBe('2026-12-02T14:00:00.000Z');
+    expect(dec2[0].title).toBe('Standup (moved)');
+  });
+
+  it('caps total recurrence iterations for old high-frequency rules', () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'UID:old-daily',
+      'DTSTART:20000101T090000Z',
+      'DTEND:20000101T093000Z',
+      'RRULE:FREQ=DAILY',
+      'SUMMARY:Ancient daily',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const events = parseIcsEvents(
+      ics,
+      '2026-12-01T00:00:00Z',
+      '2026-12-05T00:00:00Z',
+      'calendar.google.com',
+    );
+    expect(events).toHaveLength(0);
+  });
+
+  it('allows only configured origin and exact Firebase preview origins for CORS', () => {
+    const prod = 'https://eisenhower-planning.web.app';
+    expect(isAllowedCorsOrigin(prod, prod)).toBe(true);
+    expect(isAllowedCorsOrigin('https://eisenhower-planning--batch-l-abc123.web.app', prod)).toBe(
+      true,
+    );
+    expect(isAllowedCorsOrigin('https://evil.web.app', prod)).toBe(false);
+    expect(isAllowedCorsOrigin('https://eisenhower-planning--x.web.app.evil.com', prod)).toBe(
+      false,
+    );
   });
 });

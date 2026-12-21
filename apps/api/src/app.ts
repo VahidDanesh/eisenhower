@@ -30,10 +30,21 @@ const anyObj = z.record(z.string(), z.unknown());
 
 export const app = new OpenAPIHono<Env>();
 
+const PREVIEW_ORIGIN_RE = /^https:\/\/eisenhower-planning--[a-z0-9-]+\.web\.app$/;
+
+export function isAllowedCorsOrigin(
+  origin: string,
+  configured = process.env.ALLOWED_ORIGIN,
+): boolean {
+  if (!origin) return false;
+  if (PREVIEW_ORIGIN_RE.test(origin)) return true;
+  return Boolean(configured && origin === configured);
+}
+
 app.use(
   '*',
   cors({
-    origin: process.env.ALLOWED_ORIGIN || '*',
+    origin: (origin) => (isAllowedCorsOrigin(origin) ? origin : null),
     allowHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'],
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   }),

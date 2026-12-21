@@ -12,6 +12,8 @@ const ALLOWED_HOSTS = new Set([
 ]);
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_RANGE_MS = 120 * 86_400_000;
+const MAX_OCCURRENCES = 500;
+const MAX_ITERATIONS = 5000;
 const APP_ORIGIN = 'https://eisenhower-planning.web.app';
 
 export interface ExternalCalendarEvent {
@@ -48,18 +50,33 @@ export function parseIcsEvents(icsText: string, fromIso: string, toIso: string, 
   const endBound = Math.min(Date.parse(toIso), startBound + MAX_RANGE_MS);
   if (!Number.isFinite(startBound) || !Number.isFinite(endBound)) return [];
   const out: ExternalCalendarEvent[] = [];
-  const push = (id: string, ev: ICAL.Event, s: ICAL.Time, e: ICAL.Time) =>
+  const push = (id: string, title: string, s: ICAL.Time, e: ICAL.Time) =>
     out.push({
       id,
-      title: ev.summary || '(No title)',
+      title: title || '(No title)',
       start: fmtTime(s),
       end: fmtTime(e),
       allDay: s.isDate,
       source,
     });
 
-  for (const vevent of new ICAL.Component(ICAL.parse(icsText)).getAllSubcomponents('vevent')) {
-    const ev = new ICAL.Event(vevent);
+  const all = new ICAL.Component(ICAL.parse(icsText))
+    .getAllSubcomponents('vevent')
+    .map((v) => new ICAL.Event(v));
+  const parents = new Map<string, ICAL.Event>();
+  const exceptions: ICAL.Event[] = [];
+  for (const ev of all) {
+    if (ev.isRecurrenceException()) exceptions.push(ev);
+    else if (ev.uid) parents.set(ev.uid, ev);
+  }
+  const events: ICAL.Event[] = all.filter((ev) => !ev.isRecurrenceException());
+  for (const ex of exceptions) {
+    const parent = parents.get(ex.uid);
+    if (parent) parent.relateException(ex);
+    else events.push(ex);
+  }
+
+  for (const ev of events) {
     if (!ev.isRecurring()) {
       if (
         ev.endDate.toJSDate().getTime() >= startBound &&
@@ -67,7 +84,7 @@ export function parseIcsEvents(icsText: string, fromIso: string, toIso: string, 
       ) {
         push(
           ev.uid || `${source}:${ev.startDate.toJSDate().getTime()}`,
-          ev,
+          ev.summary,
           ev.startDate,
           ev.endDate,
         );
@@ -75,12 +92,17 @@ export function parseIcsEvents(icsText: string, fromIso: string, toIso: string, 
       continue;
     }
     const iter = ev.iterator();
-    for (let next = iter.next(), seen = 0; next && seen < 500; next = iter.next()) {
-      if (next.toJSDate().getTime() > endBound) break;
-      const end = next.clone();
-      end.addDuration(ev.duration);
-      if (end.toJSDate().getTime() >= startBound) {
-        push(`${ev.uid}:${next.toString()}`, ev, next, end);
+    for (
+      let next = iter.next(), seen = 0, steps = 0;
+      next && seen < MAX_OCCURRENCES && steps < MAX_ITERATIONS;
+      next = iter.next(), steps += 1
+    ) {
+      const occ = ev.getOccurrenceDetails(next);
+      const startMs = occ.startDate.toJSDate().getTime();
+      const endMs = occ.endDate.toJSDate().getTime();
+      if (next.toJSDate().getTime() > endBound && startMs > endBound) break;
+      if (endMs >= startBound && startMs <= endBound) {
+        push(`${ev.uid}:${next.toString()}`, occ.item.summary, occ.startDate, occ.endDate);
         seen += 1;
       }
     }
