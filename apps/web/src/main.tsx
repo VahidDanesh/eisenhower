@@ -1,3 +1,4 @@
+import 'temporal-polyfill/global';
 import '@fontsource/arvo/400.css';
 import '@fontsource/arvo/700.css';
 import '@fontsource/work-sans/400.css';
