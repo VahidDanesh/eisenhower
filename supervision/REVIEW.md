@@ -5,7 +5,17 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
-## Batch K spec: small fixes (branch `batch/K`, one PR) ← **next**
+## Batch K: APPROVED (2026-12-21, PR #15)
+The code change is exactly as asked: `isolate` on the calendar wrapper, `defaultMonth` on the picker, and the "Dark mode" label, plus 1 test. CI is green. The builder sent no screenshots for fixes 1 and 3, so the supervisor checked both live on the preview as a guest set to President:
+- **Fix 1:** the Completed popover opens fully above the week header.
+- **Fix 3:** opening a task from the calendar puts Task details and its overlay above the header.
+- **Fix 4:** the picker opens on January 2027 with the 15th selected.
+
+Next time, include the screenshots the spec asks for. **Next: batch L** (spec below), after this is merged.
+
+---
+
+## Batch K spec: small fixes (branch `batch/K`, one PR)
 Reported by the human on the live site (2026-12-21):
 
 1. **The Completed popover goes under the calendar header.** On `/calendar`, the "Productivity brief" dropdown is cut by the Schedule-X week header (MON 21 … SUN 27) and its sticky layers. The dropdown is a Radix portal with `z-50`, and the calendar's own z-indexes end up above it.
@@ -20,7 +30,7 @@ Budget: a few lines. No other changes.
 
 ---
 
-## Batch L spec: calendar connections, both directions (after K is merged; branch `batch/L`)
+## Batch L spec: calendar connections, both directions (after K is merged; branch `batch/L`) ← **next**
 The human asked for both (2026-12-21). It's on the same plan as the Calendar view (`calendarView`, President). Read-only both ways: no OAuth, no Google or Microsoft app setup, no new secrets.
 
 **L1: show the human's own Google/Outlook events in our calendar (import).**
