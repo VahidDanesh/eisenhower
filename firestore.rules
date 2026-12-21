@@ -341,6 +341,17 @@ service cloud.firestore {
         request.resource.data.createdAt == request.time;
     }
 
+    match /users/{uid}/private/calendar {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) &&
+        hasOnlyAllowedFields(['feedUrls']) &&
+        hasRequiredFields(['feedUrls']) &&
+        request.resource.data.feedUrls is list &&
+        request.resource.data.feedUrls.size() <= 3 &&
+        (request.resource.data.feedUrls.size() == 0 ||
+          isValidString(request.resource.data.feedUrls[0], 1, 2048));
+    }
+
     match /users/{uid}/labels/{labelId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) &&

@@ -17,6 +17,8 @@
     "firebase-admin": "14.7.0",
     "fractional-indexing": "4.0.0",
     "hono": "5.0.3",
+    "ical-generator": "11.1.5",
+    "ical.js": "2.2.1",
     "mcp-handler": "2.6.0",
     "zod": "4.6.7"
   },

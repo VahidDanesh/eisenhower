@@ -248,6 +248,12 @@ importers:
       hono:
         specifier: 5.0.3
         version: 5.0.3
+      ical-generator:
+        specifier: 11.1.5
+        version: 11.1.5(@types/node@24.10.1)
+      ical.js:
+        specifier: 2.2.1
+        version: 2.2.1
       mcp-handler:
         specifier: 2.6.0
         version: 2.6.0(@modelcontextprotocol/server@2.6.0)(@opentelemetry/api@1.10.0)
@@ -4134,6 +4140,42 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  ical-generator@11.1.5:
+    resolution: {integrity: sha512-CWwZwkHyPQsXUzQBG7u5969UQ6f/rtzneMY1zBTW8kfcYunTRMELlMij0dodjsv1S7KpJ+BBVq3YcmokJ/xEtA==}
+    engines: {node: 22 || >=24.0.0}
+    peerDependencies:
+      '@touch4it/ical-timezones': '>=1.6.0'
+      '@types/luxon': '>= 1.26.0'
+      '@types/mocha': '>= 8.2.1'
+      '@types/node': '*'
+      dayjs: '>= 1.10.0'
+      luxon: '>= 1.26.0'
+      moment: '>= 2.29.0'
+      moment-timezone: '>= 0.5.33'
+      rrule: '>= 2.6.8'
+    peerDependenciesMeta:
+      '@touch4it/ical-timezones':
+        optional: true
+      '@types/luxon':
+        optional: true
+      '@types/mocha':
+        optional: true
+      '@types/node':
+        optional: true
+      dayjs:
+        optional: true
+      luxon:
+        optional: true
+      moment:
+        optional: true
+      moment-timezone:
+        optional: true
+      rrule:
+        optional: true
+
+  ical.js@2.2.1:
+    resolution: {integrity: sha512-yK/UlPbEs316igb/tjRgbFA8ZV75rCsBJp/hWOatpyaPNlgw0dGDmU+FoicOcwX4xXkeXOkYiOmCqNPFpNPkQg==}
 
   idb@7.1.1:
     resolution: {integrity: sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==}
@@ -9877,6 +9919,12 @@ snapshots:
   i18next@27.2.13(typescript@6.0.3):
     optionalDependencies:
       typescript: 6.0.3
+
+  ical-generator@11.1.5(@types/node@24.10.1):
+    optionalDependencies:
+      '@types/node': 24.10.1
+
+  ical.js@2.2.1: {}
 
   idb@7.1.1: {}
 

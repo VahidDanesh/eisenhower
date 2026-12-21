@@ -493,4 +493,21 @@ describe('firestore.rules — focusSessions and stats', () => {
     );
     await assertFails(updateDoc(taskRef, { remindAt: 'bad-type', updatedAt: serverTimestamp() }));
   });
+
+  it('allows owner-only private/calendar feedUrls (max 3) and keeps calendarFeeds closed', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore();
+    const bobDb = testEnv.authenticatedContext('bob').firestore();
+    const calRef = doc(aliceDb, 'users/alice/private/calendar');
+
+    await assertSucceeds(setDoc(calRef, { feedUrls: ['https://calendar.google.com/a.ics'] }));
+    await assertSucceeds(getDoc(calRef));
+    await assertFails(getDoc(doc(bobDb, 'users/alice/private/calendar')));
+    await assertFails(setDoc(doc(bobDb, 'users/alice/private/calendar'), { feedUrls: [] }));
+    await assertFails(setDoc(calRef, { feedUrls: ['a', 'b', 'c', 'd'] }));
+    await assertFails(setDoc(calRef, { feedUrls: [], extra: 1 }));
+    await assertSucceeds(deleteDoc(calRef));
+
+    await assertFails(getDoc(doc(aliceDb, 'calendarFeeds/deadbeef')));
+    await assertFails(setDoc(doc(aliceDb, 'calendarFeeds/deadbeef'), { uid: 'alice' }));
+  });
 });
