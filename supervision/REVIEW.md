@@ -5,6 +5,19 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch N: APPROVED (2026-12-21, PR #19, `6394760`)
+Schedule-X is pinned to the free v3 line, with exact versions and no app code changes. The single global Temporal change stays. The new test checks that the majors match and that the plugin has the `create*DragHandler` methods. CI is green.
+
+The supervisor tested it in Chrome (native Temporal) on the PR preview, as a guest set to President:
+- **Week view:** a real mouse drag moved a task from Tue 22 to Thu 24, and it was still on the 24th after reload. ✅
+- **Month view:** the drag started on mouse-down, then the browser's own drag events moved it from the 24th to the 29th. After reload it showed on Tue 29 in Week view. ✅ (Month uses the browser's built-in drag system, so the automated real-mouse drag couldn't trigger it.)
+- No console errors on the new build. The Week look and the dark theme are unchanged.
+- Note: the first re-test ran the old v4 chunk from the browser cache (`dalGt91o`). After clearing the service worker it loaded `CZp2UVuH`. After deploy, users get the update through `autoUpdate`.
+
+**Nit (pre-existing, not from this batch):** Month view weeks are thin strips at the top, with empty space below. Theme v3 and v4 have the same `.sx__month-grid-*` CSS, so the app's calendar box height is the cause. This is not part of this batch; the human will decide whether to fix it.
+
+---
+
 ## Batch N: second cause found
 **Verdict: CHANGES_REQUESTED** (2026-12-21, PR #19, `a1b82e4`). The single global Temporal change is correct; keep it.
 
