@@ -500,7 +500,14 @@
     "exportHint": "Google may take a few hours to show changes.",
     "createLink": "Create link",
     "resetLink": "Reset link",
-    "copyLink": "Copy calendar link",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "addGoogle": "Add to Google Calendar",
+    "addOutlook": "Add to Outlook",
+    "addOutlookWork": "Outlook (work or school)",
+    "addApple": "Add to Apple Calendar",
+    "showLink": "Show link",
+    "hideLink": "Hide link",
     "linkError": "Could not create calendar link",
     "loadFailed": "Couldn't load your other calendar"
   }

@@ -4,7 +4,7 @@ import { CalendarSync, Copy, Link2, Plus, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/auth-context';
 import { Gate } from '@/features/billing/gate';
@@ -19,15 +19,29 @@ const hostOf = (raw: string) => {
   }
 };
 
+function buildCalendarSubscribeLinks(feedUrl: string) {
+  const webcal = feedUrl.replace(/^https:\/\//i, 'webcal://');
+  const outlookUrl = encodeURIComponent(feedUrl);
+  const name = encodeURIComponent('Eisenhower Tasks');
+  return {
+    google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`,
+    outlook: `https://outlook.live.com/calendar/0/addfromweb?url=${outlookUrl}&name=${name}`,
+    outlookWork: `https://outlook.office.com/calendar/0/addfromweb?url=${outlookUrl}&name=${name}`,
+    apple: webcal,
+  };
+}
+
 export function CalendarConnectionsSection() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
   const [draft, setDraft] = useState('');
   const [feedLink, setFeedLink] = useState<string | null>(null);
+  const [showLink, setShowLink] = useState(false);
   const [busy, setBusy] = useState(false);
   const base = apiUrl();
   const key = ['calendarFeeds', user?.uid ?? '__signed_out__'];
+  const links = feedLink ? buildCalendarSubscribeLinks(feedLink) : null;
 
   const { data: feedUrls = [] } = useQuery<string[]>({
     queryKey: key,
@@ -72,6 +86,7 @@ export function CalendarConnectionsSection() {
       });
       if (!res.ok) throw new Error();
       setFeedLink(((await res.json()) as { url: string }).url);
+      setShowLink(false);
     } catch {
       toast.error(t('calendarSync.linkError'));
     } finally {
@@ -146,18 +161,60 @@ export function CalendarConnectionsSection() {
           </div>
           {!base ? (
             <p className="text-muted-foreground pl-7 text-xs">{t('apiTokens.unconfigured')}</p>
-          ) : feedLink ? (
-            <div className="bg-muted ml-7 flex items-center gap-2 rounded-md border p-2 text-xs">
-              <code className="min-w-0 flex-1 truncate">{feedLink}</code>
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="outline"
-                aria-label={t('calendarSync.copyLink')}
-                onClick={() => void navigator.clipboard?.writeText(feedLink)}
-              >
-                <Copy aria-hidden="true" className="size-3" />
-              </Button>
+          ) : feedLink && links ? (
+            <div className="ml-7 space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    [links.google, 'calendarSync.addGoogle', true],
+                    [links.outlook, 'calendarSync.addOutlook', true],
+                    [links.apple, 'calendarSync.addApple', false],
+                  ] as const
+                ).map(([href, label, external]) => (
+                  <a
+                    key={label}
+                    href={href}
+                    {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    {t(label)}
+                  </a>
+                ))}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(feedLink);
+                    toast.success(t('calendarSync.copied'));
+                  }}
+                >
+                  <Copy aria-hidden="true" className="size-3.5" />
+                  {t('calendarSync.copyLink')}
+                </Button>
+              </div>
+              <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <a
+                  href={links.outlookWork}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-foreground underline-offset-2 hover:underline"
+                >
+                  {t('calendarSync.addOutlookWork')}
+                </a>
+                <button
+                  type="button"
+                  className="hover:text-foreground underline-offset-2 hover:underline"
+                  onClick={() => setShowLink((v) => !v)}
+                >
+                  {t(showLink ? 'calendarSync.hideLink' : 'calendarSync.showLink')}
+                </button>
+              </div>
+              {showLink ? (
+                <code className="bg-muted block truncate rounded-md border px-2.5 py-1.5 text-xs">
+                  {feedLink}
+                </code>
+              ) : null}
             </div>
           ) : null}
         </div>
