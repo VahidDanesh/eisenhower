@@ -5,7 +5,7 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
-## Batch O spec: calendar fills the page, date picker not cut off, Board stacks on phones (branch `batch/O`, one PR) ← **next**
+## Batch O spec: calendar layout, stacked Board on phones, and full UI review fixes (branch `batch/O`, one PR) ← **next**
 **Reported by the human with a screenshot (live, light theme, Month view, January 2027):**
 1. The Month grid takes only about 420 px at the top, and the rest of the bordered calendar box is empty.
 2. The **Date** picker dropdown is cut off at the bottom edge of that short grid; the last weeks of the month are hidden.
@@ -31,9 +31,49 @@ The builder does open change requests first, then reports again on the same step
    - Tailwind classes only, e.g. `flex-col md:flex-row` and `w-full md:w-72`, in `board-page.tsx`.
    - Dragging a card to another column and the column collapse button must still work when stacked. The collapse button is the most useful on phones, since collapsed columns shrink to a single header line.
 
-**Rules:** CSS and class changes only, no new libraries, about 30 lines in total. Week view (time grid scroll), dark theme, the task popover and the details sheet from batch K must look as before.
+### Full UI review (supervisor, 2026-12-21, desktop 1440 px and phone width, light and dark)
+The human asked for every UI flaw on PC and mobile to be fixed **and tested by the builder directly**. Items 5–14 come from that review, each with what was seen.
 
-**Report:** before/after screenshots of Month view and the open date picker, and of the Board at 375 px. If your guest is Free and can't open `/calendar`, write that, and the supervisor will check.
+5. **Header Search and Filter.**
+   - a. **Filter never opens from another page.** Clicking Filter on `/board` switches to `/` and no panel appears. `layout.tsx:54` `openOnMatrix` navigates, then dispatches a window event after `setTimeout(…, 60)`, before the lazy Matrix page has mounted, so the event is lost. Replace this with something that can't race: e.g. navigate to `/?open=filter` (or `search`), have the Matrix page open the panel from `useSearchParams`, then clear the param. Search and Filter must open on the **first** click from every page.
+   - b. Search ("Focus a task") also jumps to the Matrix. If its dialog doesn't need the Matrix, open it over the **current** page.
+   - c. Search is hidden below `md` and Filter below `xl`, so phones and laptops under 1280 px have **no** Search or Filter button. Make both reachable at every width, e.g. icon-only below their breakpoint, as Settings already does.
+6. **Tap targets on phones.** The main nav icons are 28×28 px and the header buttons are 32 px tall. Make them at least **40×40 px** below `md`, and make sure the header still fits at 375 px.
+7. **Long task titles break Matrix rows.** At 1424 px, a 100-character title made its row 798 px wide in a quadrant about 690 px wide, so the due-date badge and ⋮ menu were off-screen. Use `min-w-0` with `line-clamp-2` (or `truncate`) on the title, and `shrink-0` on the badge and menu. Check all 4 quadrants, the phone quadrant view and the Inbox panel.
+8. **The Dark mode switch is wrong.** With the default `system` theme and a dark OS, the app is dark but the switch shows **off** (`settings-page.tsx:107` only checks `theme === 'dark'`). The switch must show what's on screen (on = dark is in effect). Toggling sets an explicit light or dark, as now. No new controls.
+9. **Calendar List view times.** All-day tasks show "12:00 AM / 12:00 AM". They should show nothing, or "All day". Use a Schedule-X v3 option if one exists; otherwise make the smallest CSS or config change. Say which in the report.
+10. **Calendar default view.** Tasks are all-day, so Week view's hourly grid is always empty. Default to **Month** from `md` up, and keep today's default below `md`.
+11. **Contrast of the quadrant colours.** White header text measured against the header background:
+    - Do first: light 2.48:1, dark 3.35:1;
+    - Delegate: light 2.08:1, dark 2.94:1;
+    - (Schedule and Don't do pass.)
+    Titles need **at least 3:1**, and the small subtitle ("Urgent & important") and count badge need **at least 4.5:1**, in both themes. Use darker text on those two, or slightly deeper shades, keeping the look close. Apply the same tokens wherever these colours carry text: phone quadrant tabs and calendar event chips.
+12. **Consistency.**
+    - a. The Inbox panel shows dates as `2026-12-29`; everywhere else shows `Dec 29`. Use the same formatter.
+    - b. The Task details due-date picker starts weeks on **Sunday**; the calendar and its picker start on **Monday**. Set the picker to Monday (`weekStartsOn={1}`).
+    - c. The Status select says **"None (Inbox)"**, which mixes it up with the Inbox, the tasks with no quadrant. Use "No status", as the Board column does.
+13. **Phone Matrix quadrant tabs.** The **active** tab is drawn dark and outlined while the inactive ones are bright and filled, so it reads backwards. Make the active tab clearly the strongest (filled plus a ring), with the inactive ones muted.
+14. **Phone task details.** Opening Details focuses and selects the title, so the keyboard pops up and covers half the sheet. Don't autofocus when `(pointer: coarse)`.
+
+**Rules (whole batch):**
+- CSS, class and small logic changes only. No new libraries.
+- Budget: **about 150 lines** of non-test code; give the count per item.
+- Don't change anything not listed, and don't copy a pattern: reuse it.
+- Week view (time grid scroll), dark theme, the task popover and the details sheet from batch K must look as before.
+- Add unit tests only where there's logic: 5a and 8.
+
+### Test it yourself in a browser, every item (required)
+Your guest on previews is Free, so test locally, where you control the plan. This needs no human accounts:
+1. `firebase emulators:start --only auth,firestore --project eisenhower-planning`, then `pnpm dev`. Dev uses the emulators unless `VITE_USE_EMULATORS=false`.
+2. In the app, Continue as guest. In the Emulator UI (`http://localhost:4000`) → Firestore, add `entitlements/{yourUid}` with `plan: "president"`. Add about 8 tasks across all quadrants and the Inbox, one with a 100+ character title, some with due dates, and the default board statuses.
+3. Check **every item 1–14** at **375, 768, 1280 and 1440 px** (DevTools device mode), in **light and dark**.
+
+**Report:**
+- A table with one row per item: the widths checked, pass or fail, and the screenshot file name.
+- Put screenshots in `supervision/reports/O-shots/`: before and after for items 1, 2, 4, 6, 7, 11 and 13.
+- Don't mark an item passed unless you saw it in the browser.
+
+The supervisor will re-check every item on the PR preview.
 
 ---
 
