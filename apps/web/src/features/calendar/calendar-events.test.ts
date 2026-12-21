@@ -92,4 +92,39 @@ describe('mapExternalEvents', () => {
     expect(mapped.events[0].id).toBe('ext_1');
     expect(mapped.byId.get('ext_1')?.title).toBe('Valid');
   });
+
+  it('subtracts one day from exclusive all-day DTEND without going before start', () => {
+    const mapped = mapExternalEvents([
+      {
+        id: 'xmas@google.com',
+        title: 'Christmas Day',
+        start: '2026-12-25',
+        end: '2026-12-26',
+        allDay: true,
+        source: 'calendar.google.com',
+      },
+      {
+        id: 'same@google.com',
+        title: 'Same day',
+        start: '2026-12-25',
+        end: '2026-12-25',
+        allDay: true,
+        source: 'calendar.google.com',
+      },
+      {
+        id: 'span@google.com',
+        title: 'Two-day event',
+        start: '2026-12-24',
+        end: '2026-12-26',
+        allDay: true,
+        source: 'calendar.google.com',
+      },
+    ]);
+    expect(mapped.events[0].start.toString()).toBe('2026-12-25');
+    expect(mapped.events[0].end.toString()).toBe('2026-12-25');
+    expect(mapped.events[1].start.toString()).toBe('2026-12-25');
+    expect(mapped.events[1].end.toString()).toBe('2026-12-25');
+    expect(mapped.events[2].start.toString()).toBe('2026-12-24');
+    expect(mapped.events[2].end.toString()).toBe('2026-12-25');
+  });
 });

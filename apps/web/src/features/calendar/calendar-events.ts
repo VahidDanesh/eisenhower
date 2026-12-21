@@ -29,11 +29,21 @@ export function mapExternalEvents(raw: ExternalEventDto[]): {
   raw.forEach((ev, index) => {
     try {
       const safeId = `${EXTERNAL_EVENT_PREFIX}${index}`;
+      const start = toSxTime(ev.start, ev.allDay);
+      let end = toSxTime(ev.end, ev.allDay);
+      if (
+        ev.allDay &&
+        start instanceof Temporal.PlainDate &&
+        end instanceof Temporal.PlainDate &&
+        Temporal.PlainDate.compare(end, start) > 0
+      ) {
+        end = end.subtract({ days: 1 });
+      }
       events.push({
         id: safeId,
         title: ev.title,
-        start: toSxTime(ev.start, ev.allDay),
-        end: toSxTime(ev.end, ev.allDay),
+        start,
+        end,
         calendarId: 'external',
         _options: { disableDND: true, disableResize: true },
       });
