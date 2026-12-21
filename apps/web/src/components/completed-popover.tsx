@@ -35,7 +35,7 @@ export function CompletedPopover() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="bg-card border-border hover:bg-accent data-[state=open]:bg-primary data-[state=open]:text-primary-foreground data-[state=open]:border-primary focus-visible:ring-ring group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+          className="bg-card border-border hover:bg-accent data-[state=open]:bg-primary data-[state=open]:text-primary-foreground data-[state=open]:border-primary focus-visible:ring-ring group inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 md:h-8 md:min-w-0"
         >
           <BarChart2 aria-hidden="true" className="size-3.5 opacity-80" />
           <span className="bg-muted text-foreground group-data-[state=open]:bg-primary-foreground/20 group-data-[state=open]:text-primary-foreground rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums">

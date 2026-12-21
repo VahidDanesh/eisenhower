@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Gate } from '@/features/billing/gate';
 import { QUADRANTS, nextRankForQuadrant, type GroupedTasks } from '@/features/matrix/quadrants';
+import { formatPlainDate } from '@/features/tasks/dates';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { cn } from '@/lib/utils';
 
@@ -94,7 +95,7 @@ export function InboxPanel({ tasks, grouped }: InboxPanelProps) {
               ) : null}
               {parsed.dueDate ? (
                 <Badge variant="outline" className="text-[10px]">
-                  {parsed.dueDate}
+                  {formatPlainDate(parsed.dueDate)}
                 </Badge>
               ) : null}
               {parsed.labelIds.map((label) => (
@@ -136,7 +137,7 @@ export function InboxPanel({ tasks, grouped }: InboxPanelProps) {
                 <div className="flex flex-wrap items-center gap-1 pl-6">
                   {task.dueDate ? (
                     <Badge variant="outline" className="text-[10px]">
-                      {task.dueDate}
+                      {formatPlainDate(task.dueDate)}
                     </Badge>
                   ) : null}
                   {task.labelIds.map((label) => (

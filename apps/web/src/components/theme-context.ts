@@ -9,6 +9,10 @@ export interface ThemeContextValue {
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+export function isDarkEffective(theme: Theme, prefersDark: boolean): boolean {
+  return theme === 'dark' || (theme === 'system' && prefersDark);
+}
+
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error('useTheme must be used within ThemeProvider');

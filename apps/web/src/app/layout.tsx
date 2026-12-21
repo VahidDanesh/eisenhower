@@ -11,6 +11,8 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router';
 import { AppLogo } from '@/components/app-logo';
@@ -19,8 +21,13 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/auth-context';
 import { useEntitlement } from '@/features/billing/use-entitlements';
 import { QuickCapture } from '@/features/inbox/quick-capture';
+import { ShortcutsDialog } from '@/features/matrix/shortcuts-dialog';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { cn } from '@/lib/utils';
+
+const CommandPalette = lazy(() =>
+  import('@/features/matrix/command-palette').then((mod) => ({ default: mod.CommandPalette })),
+);
 
 const VIEW_ITEMS = [
   { key: 'nav.now', to: '/now', icon: Sparkles },
@@ -31,13 +38,15 @@ const VIEW_ITEMS = [
 ] as const;
 
 const PILL_BTN =
-  'bg-card border-border text-foreground hover:bg-accent focus-visible:ring-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2';
+  'bg-card border-border text-foreground hover:bg-accent focus-visible:ring-ring inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 md:h-8 md:px-3';
 
 export function AppLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-  const { isFromCache, hasPendingWrites } = useTasks();
+  const { tasks, isFromCache, hasPendingWrites } = useTasks();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const unlocked: Record<string, boolean> = {
     board: useEntitlement('board'),
     goalsView: useEntitlement('goalsView'),
@@ -52,9 +61,11 @@ export function AppLayout() {
   const isSettings = Boolean(useMatch('/settings'));
   const signedIn = !loading && Boolean(user);
 
-  const openOnMatrix = (eventName: string) => {
-    if (!isMatrix) navigate('/');
-    setTimeout(() => window.dispatchEvent(new Event(eventName)), isMatrix ? 0 : 60);
+  useHotkeys('mod+k', () => signedIn && setPaletteOpen((prev) => !prev), { preventDefault: true });
+  useHotkeys('shift+/', () => signedIn && setShortcutsOpen(true), { preventDefault: true });
+
+  const openFilter = () => {
+    navigate(isMatrix ? '/?open=toggle-filter' : '/?open=filter', { replace: isMatrix });
   };
 
   const renderLinks = (iconOnly: boolean) =>
@@ -62,7 +73,7 @@ export function AppLayout() {
       const Icon = item.icon;
       const isAllowed = !('feature' in item) || unlocked[item.feature];
       const base = iconOnly
-        ? 'inline-flex size-7 items-center justify-center rounded-full'
+        ? 'inline-flex size-10 items-center justify-center rounded-full md:size-7'
         : 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap';
       if (!isAllowed) {
         return (
@@ -155,30 +166,32 @@ export function AppLayout() {
               <>
                 <button
                   type="button"
-                  onClick={() => openOnMatrix('eisenhower:open-search')}
+                  onClick={() => setPaletteOpen(true)}
                   aria-label={t('nav.search')}
-                  className={cn(PILL_BTN, 'hidden md:inline-flex')}
+                  className={cn(PILL_BTN, 'min-w-10 md:min-w-0')}
                 >
-                  <Search aria-hidden="true" className="size-3.5 opacity-80" />
-                  <span>{t('nav.search')}</span>
+                  <Search aria-hidden="true" className="size-4 opacity-80 md:size-3.5" />
+                  <span className="hidden md:inline">{t('nav.search')}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => openOnMatrix('eisenhower:toggle-filter')}
+                  onClick={openFilter}
                   aria-label={t('nav.filter')}
-                  className={cn(PILL_BTN, 'hidden xl:inline-flex')}
+                  className={cn(PILL_BTN, 'min-w-10 md:min-w-0')}
                 >
-                  <ListFilter aria-hidden="true" className="size-3.5 opacity-80" />
-                  <span>{t('nav.filter')}</span>
-                  {!canFilter ? <Lock aria-hidden="true" className="size-2.5 opacity-60" /> : null}
+                  <ListFilter aria-hidden="true" className="size-4 opacity-80 md:size-3.5" />
+                  <span className="hidden xl:inline">{t('nav.filter')}</span>
+                  {!canFilter ? (
+                    <Lock aria-hidden="true" className="hidden size-2.5 opacity-60 xl:inline" />
+                  ) : null}
                 </button>
                 <CompletedPopover />
                 <Link
                   to="/settings"
                   aria-label={t('settings.title')}
-                  className={cn(PILL_BTN, 'px-2.5 sm:px-3')}
+                  className={cn(PILL_BTN, 'min-w-10 md:min-w-0')}
                 >
-                  <Settings aria-hidden="true" className="size-3.5 opacity-80" />
+                  <Settings aria-hidden="true" className="size-4 opacity-80 md:size-3.5" />
                   <span className="hidden sm:inline">{t('settings.title')}</span>
                 </Link>
               </>
@@ -200,7 +213,7 @@ export function AppLayout() {
       {signedIn && (fullHeightRoute || isGoals || isNow) ? (
         <nav
           aria-label={t('nav.viewsLabel')}
-          className="bg-background flex h-10 shrink-0 items-center justify-center lg:hidden"
+          className="bg-background flex h-12 shrink-0 items-center justify-center md:h-10 lg:hidden"
         >
           <div className="bg-secondary/90 border-border/70 flex items-center gap-0.5 rounded-full border p-0.5">
             {renderLinks(true)}
@@ -215,7 +228,7 @@ export function AppLayout() {
           'flex w-full flex-1 flex-col outline-none',
           fullHeightRoute
             ? signedIn
-              ? 'h-[calc(100dvh-6.25rem)] overflow-hidden p-2 lg:h-[calc(100dvh-3.75rem)] lg:p-3 lg:pl-10'
+              ? 'h-[calc(100dvh-6.75rem)] overflow-hidden p-2 md:h-[calc(100dvh-6.25rem)] lg:h-[calc(100dvh-3.75rem)] lg:p-3 lg:pl-10'
               : 'p-2 lg:h-[calc(100dvh-3.75rem)] lg:overflow-hidden lg:p-3'
             : 'mx-auto max-w-6xl px-4 py-8 sm:px-6',
         )}
@@ -223,6 +236,21 @@ export function AppLayout() {
         <Outlet />
       </main>
       {signedIn ? <QuickCapture isMatrix={isMatrix} /> : null}
+      {signedIn ? (
+        <>
+          <Suspense fallback={null}>
+            {paletteOpen ? (
+              <CommandPalette
+                open={paletteOpen}
+                onOpenChange={setPaletteOpen}
+                tasks={tasks}
+                onOpenShortcuts={() => setShortcutsOpen(true)}
+              />
+            ) : null}
+          </Suspense>
+          <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+        </>
+      ) : null}
     </div>
   );
 }

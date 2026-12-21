@@ -1,6 +1,6 @@
 import { todayDateKey, type Task } from '@app/shared';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { MatrixPage } from './matrix-page';
@@ -18,6 +18,7 @@ let mockCapturedOnDragEnd:
   ((event: { active: { id: string }; over: { id: string } | null }) => void) | null = null;
 let mockTasks: Task[] = [];
 let mockCompletedTasks: Task[] = [];
+let mockLabels: Array<{ id: string; name: string; color: string; createdAt: Date | null }> = [];
 
 vi.mock('canvas-confetti', () => ({ default: (...args: unknown[]) => mockConfetti(...args) }));
 vi.mock('use-sound', () => ({ default: () => [mockPlayClear, {}] }));
@@ -53,7 +54,12 @@ vi.mock('@/features/tasks/use-completed-tasks', () => ({
 }));
 
 vi.mock('@/features/tasks/use-taxonomy', () => ({
-  useLabels: () => ({ labels: [], addLabel: vi.fn(), updateLabel: vi.fn(), deleteLabel: vi.fn() }),
+  useLabels: () => ({
+    labels: mockLabels,
+    addLabel: vi.fn(),
+    updateLabel: vi.fn(),
+    deleteLabel: vi.fn(),
+  }),
   useStatuses: () => ({
     statuses: [],
     seedDefaultStatuses: vi.fn(),
@@ -386,5 +392,36 @@ describe('MatrixPage', () => {
     fireEvent.focus(screen.getByText('Fourth task').closest('[data-task-id]')!);
     fireEvent.keyDown(document.body, { key: 't' });
     expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
+  it('consumes ?open=filter and ?open=toggle-filter params and clears them', async () => {
+    mockLabels = [{ id: 'l1', name: 'Work', color: '#3b87d6', createdAt: null }];
+    function LocationProbe() {
+      const loc = useLocation();
+      return <div data-testid="loc">{loc.search}</div>;
+    }
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/?open=filter']}>
+        <LocationProbe />
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('loc')).toHaveTextContent('');
+    });
+    expect(screen.getByRole('group', { name: /filter by label/i })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/?open=toggle-filter']}>
+        <LocationProbe />
+        <MatrixPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole('group', { name: /filter by label/i })).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId('loc')).toHaveTextContent('');
+    mockLabels = [];
   });
 });

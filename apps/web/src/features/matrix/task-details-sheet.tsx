@@ -192,6 +192,7 @@ function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
             </div>
             <Calendar
               mode="single"
+              weekStartsOn={1}
               defaultMonth={task.dueDate ? plainDateToDate(task.dueDate) : undefined}
               selected={dueDate ? plainDateToDate(dueDate) : undefined}
               onSelect={(date) => {
@@ -354,7 +355,15 @@ export function TaskDetailsSheet({ task, onOpenChange, onSave }: TaskDetailsShee
 
   return (
     <Sheet open={Boolean(task)} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-full flex-col overflow-y-auto sm:max-w-md">
+      <SheetContent
+        side="right"
+        onOpenAutoFocus={(event) => {
+          if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
+            event.preventDefault();
+          }
+        }}
+        className="flex w-full flex-col overflow-y-auto sm:max-w-md"
+      >
         <SheetHeader>
           <SheetTitle>{t('details.title')}</SheetTitle>
           <SheetDescription>{t('details.description')}</SheetDescription>

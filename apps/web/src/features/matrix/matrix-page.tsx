@@ -11,7 +11,7 @@ import { ChevronRight, Inbox, Sun } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import useSound from 'use-sound';
 import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
@@ -25,11 +25,7 @@ import { computeTaskMove } from './dnd';
 import { QuadrantCard, type MatrixKanbanItem } from './quadrant-card';
 import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrants';
 import { moveSelectionIndex } from './shortcuts';
-import { ShortcutsDialog } from './shortcuts-dialog';
 
-const CommandPalette = lazy(() =>
-  import('./command-palette').then((mod) => ({ default: mod.CommandPalette })),
-);
 const DelegateDialog = lazy(() =>
   import('./delegate-dialog').then((mod) => ({ default: mod.DelegateDialog })),
 );
@@ -60,6 +56,9 @@ function loadActiveQuadrant(): QuadrantId {
 export function MatrixPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const handledOpenKeyRef = useRef<string | null>(null);
   const { tasks, isLoading, error } = useTasks();
   const { labels } = useLabels();
   const { createTask, restoreDeletedTask, updateTask, moveTask, completeTask, deleteTask } =
@@ -73,8 +72,6 @@ export function MatrixPage() {
   const [delegateTask, setDelegateTask] = useState<Task | null>(null);
   const [detailsTask, setDetailsTask] = useState<Task | null>(null);
   const [inboxOpen, setInboxOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [activeQuadrant, setActiveQuadrant] = useState<QuadrantId>(loadActiveQuadrant);
   const [editTrigger, setEditTrigger] = useState<{ taskId: string; seq: number } | null>(null);
@@ -115,25 +112,20 @@ export function MatrixPage() {
     [orderedTasks],
   );
 
-  const overlayOpen = Boolean(
-    scheduleTask || delegateTask || detailsTask || inboxOpen || shortcutsOpen || paletteOpen,
-  );
+  const overlayOpen = Boolean(scheduleTask || delegateTask || detailsTask || inboxOpen);
   const hotkeyOpts = { enabled: !overlayOpen, preventDefault: true };
 
-  useHotkeys('mod+k', () => setPaletteOpen((prev) => !prev), { preventDefault: true });
-
   useEffect(() => {
-    const onSearch = () => setPaletteOpen(true);
-    const onFilter = () => setFilterOpen((prev) => !prev);
-    window.addEventListener('eisenhower:open-search', onSearch);
-    window.addEventListener('eisenhower:toggle-filter', onFilter);
-    return () => {
-      window.removeEventListener('eisenhower:open-search', onSearch);
-      window.removeEventListener('eisenhower:toggle-filter', onFilter);
-    };
-  }, []);
+    const open = searchParams.get('open');
+    if (open !== 'filter' && open !== 'toggle-filter') return;
+    if (handledOpenKeyRef.current === location.key) return;
+    handledOpenKeyRef.current = location.key;
+    queueMicrotask(() => setFilterOpen((prev) => (open === 'filter' ? true : !prev)));
+    const next = new URLSearchParams(searchParams);
+    next.delete('open');
+    setSearchParams(next, { replace: true });
+  }, [location.key, searchParams, setSearchParams]);
   useHotkeys('i', () => setInboxOpen(true), hotkeyOpts);
-  useHotkeys('shift+/', () => setShortcutsOpen(true), { preventDefault: true });
   useHotkeys(
     'n',
     () => {
@@ -434,15 +426,17 @@ export function MatrixPage() {
               className={cn(
                 'focus-visible:ring-ring flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase transition-colors outline-none focus-visible:ring-2',
                 isActive
-                  ? cn('border-border bg-white border dark:bg-card', meta.textClass)
-                  : meta.headerBgClass,
+                  ? cn('ring-foreground/70 ring-2 ring-inset', meta.headerBgClass)
+                  : 'bg-secondary text-secondary-foreground',
               )}
             >
               <span className="truncate">{t(meta.titleKey)}</span>
               <span
                 className={cn(
-                  'rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums',
-                  isActive ? cn('bg-muted', meta.textClass) : cn('bg-white/95', meta.textClass),
+                  'rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                  isActive
+                    ? cn('bg-white', meta.textClass)
+                    : 'bg-background/80 text-muted-foreground',
                 )}
               >
                 {t('matrix.taskCount', { count: grouped[meta.id].length })}
@@ -505,16 +499,7 @@ export function MatrixPage() {
             }
           />
         ) : null}
-        {paletteOpen ? (
-          <CommandPalette
-            open={paletteOpen}
-            onOpenChange={setPaletteOpen}
-            tasks={orderedTasks}
-            onOpenShortcuts={() => setShortcutsOpen(true)}
-          />
-        ) : null}
       </Suspense>
-      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </section>
   );
 }

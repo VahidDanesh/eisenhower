@@ -141,7 +141,7 @@ export function TaskRow({
       onFocus={() => onSelect?.(task.id)}
       onClick={() => onSelect?.(task.id)}
       className={cn(
-        'group hover:bg-muted/40 flex min-h-10 items-center gap-2 px-2 py-1.5 transition-colors',
+        'group hover:bg-muted/40 flex min-h-10 min-w-0 items-center gap-2 overflow-hidden px-2 py-1.5 transition-colors',
         selected && 'bg-accent/50 ring-ring/40 ring-1 ring-inset',
       )}
     >

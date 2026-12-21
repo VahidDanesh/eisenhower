@@ -101,9 +101,7 @@ export function QuadrantCard({
             {t('matrix.taskCount', { count: tasks.length })}
           </span>
         </div>
-        <span className="truncate text-[13px] font-medium text-white/90">
-          {t(meta.subtitleKey)}
-        </span>
+        <span className="truncate text-[13px] font-medium opacity-90">{t(meta.subtitleKey)}</span>
       </KanbanHeader>
 
       <form

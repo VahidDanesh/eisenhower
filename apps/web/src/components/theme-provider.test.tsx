@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isDarkEffective } from './theme-context';
 import { ThemeProvider } from './theme-provider';
 
 describe('ThemeProvider', () => {
@@ -41,5 +42,12 @@ describe('ThemeProvider', () => {
     );
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(window.localStorage.getItem('eisenhower.themeAllowed')).toBe('1');
+  });
+
+  it('resolves effective dark mode for system, light, and dark themes', () => {
+    expect(isDarkEffective('system', true)).toBe(true);
+    expect(isDarkEffective('system', false)).toBe(false);
+    expect(isDarkEffective('dark', false)).toBe(true);
+    expect(isDarkEffective('light', true)).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { useTheme } from '@/components/theme-context';
+import { isDarkEffective, useTheme } from '@/components/theme-context';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/auth-context';
 import { PlanSelector, UpgradeDialog } from '@/features/billing/gate';
@@ -80,6 +80,12 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { plan } = useEntitlements();
   const canDarkMode = useEntitlement('darkMode');
+  const darkActive =
+    canDarkMode &&
+    isDarkEffective(
+      theme,
+      typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches,
+    );
   const muted = useSoundMuted();
   const fileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<SettingsTab>('preferences');
@@ -104,7 +110,7 @@ export function SettingsPage() {
   }, [navigate]);
 
   function handleDarkToggle() {
-    const next = theme === 'dark' ? 'light' : 'dark';
+    const next = darkActive ? 'light' : 'dark';
     setTheme(next);
     if (!user) return;
     const { db } = getFirebaseServices();
@@ -217,7 +223,7 @@ export function SettingsPage() {
                   </div>
                   {canDarkMode ? (
                     <ToggleSwitch
-                      checked={theme === 'dark'}
+                      checked={darkActive}
                       label={t('settings.themeDark')}
                       onClick={handleDarkToggle}
                     />
