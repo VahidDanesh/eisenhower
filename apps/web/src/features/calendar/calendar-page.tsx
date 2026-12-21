@@ -125,7 +125,7 @@ function CalendarView() {
 
   return (
     <>
-      <div className="sx-react-calendar-wrapper min-h-0 flex-1 overflow-auto rounded-lg border [&_.sx-calendar]:h-full [&_.sx-calendar]:min-h-[560px]">
+      <div className="sx-react-calendar-wrapper isolate min-h-0 flex-1 overflow-auto rounded-lg border [&_.sx-calendar]:h-full [&_.sx-calendar]:min-h-[560px]">
         <ScheduleXCalendar calendarApp={calendar} />
       </div>
 

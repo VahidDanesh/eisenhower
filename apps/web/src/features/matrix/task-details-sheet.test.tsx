@@ -59,4 +59,15 @@ describe('TaskDetailsSheet autosave', () => {
       ],
     });
   });
+
+  it('opens the due-date calendar on the task due month', () => {
+    render(
+      <TaskDetailsSheet
+        task={{ ...sampleTask, dueDate: '2027-01-15' }}
+        onOpenChange={vi.fn()}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/January 2027/i)).toBeInTheDocument();
+  });
 });
