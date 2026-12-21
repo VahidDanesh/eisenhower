@@ -13,6 +13,8 @@ Reported by the human on the live site (2026-12-21):
    - **Check** that the calendar's own event popups still open above the grid. Also check the other top-bar menus (Search, Filter, the account menu) over the calendar.
    - **Add** a screenshot with the popover open over the calendar.
 2. **Nit carried over from J:** the settings label "Dark" should read "Dark mode".
+3. **Same cause, second symptom:** opening Task details from the calendar shows the week header (days and the all-day task row) painted **over** the dimmed overlay and the details sheet. Fix 1 should also fix this. Add a screenshot with Task details open on `/calendar`.
+4. **The due-date picker opens on the wrong month.** For a task due 2027-01-15, Task details shows December 2026, so the selected day isn't visible. In `task-details-sheet.tsx`, pass `defaultMonth={selected date}` to `<Calendar>` (react-day-picker built-in).
 
 Budget: a few lines. No other changes.
 
