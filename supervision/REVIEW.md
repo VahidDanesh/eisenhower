@@ -5,6 +5,19 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch K spec: small fixes (branch `batch/K`, one PR) ← **next**
+Reported by the human on the live site (2026-12-21):
+
+1. **The Completed popover goes under the calendar header.** On `/calendar`, the "Productivity brief" dropdown is cut by the Schedule-X week header (MON 21 … SUN 27) and its sticky layers. The dropdown is a Radix portal with `z-50`, and the calendar's own z-indexes end up above it.
+   - **Fix:** add `isolation: isolate` (Tailwind `isolate`) to the wrapper around the Schedule-X calendar, so its z-indexes stay inside its own box. Don't raise z-index numbers.
+   - **Check** that the calendar's own event popups still open above the grid. Also check the other top-bar menus (Search, Filter, the account menu) over the calendar.
+   - **Add** a screenshot with the popover open over the calendar.
+2. **Nit carried over from J:** the settings label "Dark" should read "Dark mode".
+
+Budget: a few lines. No other changes.
+
+---
+
 ## Batch J fixes: APPROVED (2026-12-19, PR #14)
 The supervisor checked `3497ddf` (+198/−94) and all 6 fixes are done.
 - **Live test:** completing a task moved the pill from 2 to 3 instantly, with no reload.
