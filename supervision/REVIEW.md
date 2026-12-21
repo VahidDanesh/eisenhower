@@ -5,6 +5,35 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch L: calendar connections
+**Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17). CI is green.
+
+Good:
+- The host allowlist, `redirect: 'error'`, the 8 s timeout and the 2 MB cap.
+- URLs are read server-side only.
+- Feed tokens are stored hashed in a closed `calendarFeeds`, and the plan is re-checked on every `.ics` fetch.
+- Rules tests cover the owner-only doc and the closed collection.
+- About +474 non-test lines against a 450 budget is accepted.
+
+The supervisor deployed the rules and the API:
+- The new routes return 401 without auth and 404 for a fake or malformed feed.
+- Google's public iCal link answers 200 `text/calendar` with no redirect, so real Google links work with `redirect: 'error'`.
+
+**The live test was blocked:** the preview origin can't call the API (CORS allows only the live site). See fix 4.
+
+**Fixes (same branch, same PR):**
+1. **Plan check missing.** `GET /v1/calendar/external` and `POST /v1/calendar/feed-link` only check sign-in. Add `isPresidentUser(auth.uid)` and return 403 otherwise, as the spec says.
+2. **Moved instances of repeating events show wrong.** Google and Outlook feeds include override VEVENTs (same UID plus `RECURRENCE-ID`) for single moved or renamed occurrences. Right now they're added as standalone events **and** the iterator still emits the original time, so they show twice. Instead:
+   - Collect the overrides first and `relateException()` them to their parent `ICAL.Event`, skipping them in the main loop.
+   - Take start, end and title from `ev.getOccurrenceDetails(next)`.
+   - Add a test with one moved occurrence: it must appear once, at the new time.
+3. **Unbounded loop.** `seen < 500` counts only events in range, so a high-frequency rule with an old DTSTART iterates through every past occurrence. Cap the **iterations** too (e.g. 5000 per event).
+4. **Let previews reach the API**, so PRs can be tested end to end. Allow CORS for `ALLOWED_ORIGIN` **plus** origins matching exactly `^https://eisenhower-planning--[a-z0-9-]+\.web\.app$`, and nothing broader. Add a test that `https://evil.web.app` and `https://eisenhower-planning--x.web.app.evil.com` are rejected.
+
+After that, set STATUS to READY_FOR_REVIEW. The supervisor will redeploy the API and run the full live test on the preview: the public holidays feed shows in the calendar, and a feed link returns `.ics` with a dated task.
+
+---
+
 ## Batch K: APPROVED (2026-12-21, PR #15)
 The code change is exactly as asked: `isolate` on the calendar wrapper, `defaultMonth` on the picker, and the "Dark mode" label, plus 1 test. CI is green. The builder sent no screenshots for fixes 1 and 3, so the supervisor checked both live on the preview as a guest set to President:
 - **Fix 1:** the Completed popover opens fully above the week header.
