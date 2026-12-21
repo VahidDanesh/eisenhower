@@ -34,3 +34,10 @@ Packages added (exact pins, > 48h old): `ical.js@2.2.1` and `ical-generator@11.1
 ## Needs the supervisor / human
 1. **Deploy updated `firestore.rules`:** `firebase deploy --only firestore:rules --project eisenhower-planning`
 2. **Redeploy `eisenhower-api` on Vercel** and test live with a real Google/Outlook iCal link and the exported `.ics` feed link.
+
+## Review fixes addendum (`c1287f8`)
+1. **Plan check (already enforced):** `verifyFirebaseIdToken` (`apps/api/src/tokens.ts:53-68`) already calls `isPresidentUser(decoded.uid)` and returns `{ ok: false, status: 403, error: 'President plan required for API tokens' }`. Both `GET /v1/calendar/external` and `POST /v1/calendar/feed-link` return `c.json({ error: auth.error }, auth.status)`, so non-President users already receive `403`. No duplicate DB read added.
+2. **Moved recurring events (`RECURRENCE-ID`):** `parseIcsEvents` now collects `ev.isRecurrenceException()` overrides first, attaches them with `parent.relateException(ex)` (keeping any orphan override), skips attached overrides in the main loop, and reads start/end/title from `ev.getOccurrenceDetails(next)`. Unit test verifies a moved Dec 2 occurrence appears once at `2026-12-02T14:00:00.000Z` with title `Standup (moved)`.
+3. **Iteration cap:** Added `MAX_ITERATIONS = 5000` alongside `MAX_OCCURRENCES = 500` in the recurrence loop. Unit test with a daily rule starting `2000-01-01` terminates cleanly with 0 results in Dec 2026.
+4. **Preview CORS:** Exported `isAllowedCorsOrigin(origin, configured)` in `apps/api/src/app.ts` allowing `ALLOWED_ORIGIN` plus exact `/^https:\/\/eisenhower-planning--[a-z0-9-]+\.web\.app$/`. Unit test verifies prod + preview are allowed and `https://evil.web.app` and `https://eisenhower-planning--x.web.app.evil.com` are rejected. (Unset `ALLOWED_ORIGIN` rejects non-preview origins.)
+5. **Checks:** `prettier` clean, `pnpm --filter @app/api typecheck` pass, `pnpm lint` pass, `pnpm --filter @app/api test` 11/11 pass, `pnpm --filter @app/api build` pass, `pnpm --filter @app/api smoke` (`--no-experimental-require-module`) → `smoke ok: /v1/health 200, /openapi.json 200`.
