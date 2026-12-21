@@ -5,7 +5,7 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
-## Batch O spec: calendar fills the page; date picker not cut off (branch `batch/O`, one PR) ← **next**
+## Batch O spec: calendar fills the page, date picker not cut off, Board stacks on phones (branch `batch/O`, one PR) ← **next**
 **Reported by the human with a screenshot (live, light theme, Month view, January 2027):**
 1. The Month grid takes only about 420 px at the top, and the rest of the bordered calendar box is empty.
 2. The **Date** picker dropdown is cut off at the bottom edge of that short grid; the last weeks of the month are hidden.
@@ -24,9 +24,16 @@ The builder does open change requests first, then reports again on the same step
    - If it's still clipped, allow it to overflow with the smallest change: e.g. `overflow: visible` on `.sx__calendar`, with `.sx__view-container` keeping its own scroll. Keep the rounded corners and the `isolate` from batch K.
 3. If Schedule-X v3 has a built-in way, make the picker open on the **selected** date's month. If there isn't one, don't hand-write one; just say so in the report.
 
-**Rules:** CSS and class changes only, no new libraries, about 20 lines. Week view (time grid scroll), dark theme, the task popover and the details sheet from batch K must look as before.
+4. **Board on phones: stack the columns.** Added by the human, from a phone screenshot: at 375 px the Board shows one column and part of the next, with a sideways scrollbar.
+   - Below the `md` breakpoint, show the columns **one below the other**, full width, with the page scrolling down and no sideways scroll.
+   - Each column's height fits its cards; an empty column shows just its header and the empty area.
+   - From `md` up, keep today's side-by-side layout.
+   - Tailwind classes only, e.g. `flex-col md:flex-row` and `w-full md:w-72`, in `board-page.tsx`.
+   - Dragging a card to another column and the column collapse button must still work when stacked. The collapse button is the most useful on phones, since collapsed columns shrink to a single header line.
 
-**Report:** before/after screenshots of Month view and the open date picker. If your guest is Free and can't open `/calendar`, write that, and the supervisor will check.
+**Rules:** CSS and class changes only, no new libraries, about 30 lines in total. Week view (time grid scroll), dark theme, the task popover and the details sheet from batch K must look as before.
+
+**Report:** before/after screenshots of Month view and the open date picker, and of the Board at 375 px. If your guest is Free and can't open `/calendar`, write that, and the supervisor will check.
 
 ---
 
