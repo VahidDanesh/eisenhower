@@ -1,7 +1,7 @@
 # Batch M report — one-click add to calendar
 
 Branch: `batch/M` (code commit: `3780218`).
-Non-test diff (`d61b4b6..3780218`, excl. tests & supervision docs): **+87 / -14 (+73 net lines)** across `calendar-connections-section.tsx` and `en.json` only (no server, rules, or library changes).
+Non-test diff (`d61b4b6..3780218`, excl. tests & supervision docs): **+78 / -14 (+64 net lines)** across `calendar-connections-section.tsx` and `en.json` only (no server, rules, or library changes).
 
 ## Summary of changes
 - **`apps/web/src/features/settings/calendar-connections-section.tsx`**
