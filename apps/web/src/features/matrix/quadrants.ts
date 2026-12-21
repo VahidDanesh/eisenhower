@@ -17,8 +17,8 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     titleKey: 'matrix.quadrants.doFirst.title',
     subtitleKey: 'matrix.quadrants.doFirst.subtitle',
     placeholderKey: 'matrix.quadrants.doFirst.placeholder',
-    headerBgClass: 'bg-quadrant-do-first text-white',
-    textClass: 'text-quadrant-do-first',
+    headerBgClass: 'bg-quadrant-do-first text-quadrant-do-first-fg',
+    textClass: 'text-quadrant-do-first-text',
     borderLeftClass: 'border-l-[3px] border-l-quadrant-do-first',
   },
   {
@@ -26,8 +26,8 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     titleKey: 'matrix.quadrants.schedule.title',
     subtitleKey: 'matrix.quadrants.schedule.subtitle',
     placeholderKey: 'matrix.quadrants.schedule.placeholder',
-    headerBgClass: 'bg-quadrant-schedule text-white',
-    textClass: 'text-quadrant-schedule',
+    headerBgClass: 'bg-quadrant-schedule text-quadrant-schedule-fg',
+    textClass: 'text-quadrant-schedule-text',
     borderLeftClass: 'border-l-[3px] border-l-quadrant-schedule',
   },
   {
@@ -35,8 +35,8 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     titleKey: 'matrix.quadrants.delegate.title',
     subtitleKey: 'matrix.quadrants.delegate.subtitle',
     placeholderKey: 'matrix.quadrants.delegate.placeholder',
-    headerBgClass: 'bg-quadrant-delegate text-white',
-    textClass: 'text-quadrant-delegate',
+    headerBgClass: 'bg-quadrant-delegate text-quadrant-delegate-fg',
+    textClass: 'text-quadrant-delegate-text',
     borderLeftClass: 'border-l-[3px] border-l-quadrant-delegate',
   },
   {
@@ -44,8 +44,8 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     titleKey: 'matrix.quadrants.dontDo.title',
     subtitleKey: 'matrix.quadrants.dontDo.subtitle',
     placeholderKey: 'matrix.quadrants.dontDo.placeholder',
-    headerBgClass: 'bg-quadrant-dont-do text-white',
-    textClass: 'text-quadrant-dont-do',
+    headerBgClass: 'bg-quadrant-dont-do text-quadrant-dont-do-fg',
+    textClass: 'text-quadrant-dont-do-text',
     borderLeftClass: 'border-l-[3px] border-l-quadrant-dont-do',
   },
 ];

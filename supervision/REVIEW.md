@@ -5,6 +5,92 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch O: APPROVED with supervisor fixes (2026-12-21, PR #20, `0f3f391` + follow-up commit)
+Good work on 5a–14: clean code, within budget, useful tests. At the human's request the supervisor fixed the leftovers directly, because it was cheaper than another round.
+
+**The report marked items 1 and 2 PASS, but its own screenshots showed they weren't.** Compare the screenshot with the request before marking PASS.
+- **Item 1:** the calendar stopped at its 640 px minimum with empty space below. `<main>` had both a fixed height and `flex-1`, so the fixed height was ignored and `height: 100%` had nothing to resolve against. Added `flex-none` in `layout.tsx`. Now 786 px tall with 138 px weeks at 1440x900. This also removed the double scrollbar on phones.
+- **Item 2:** the picker was cut off on the left at 375 px. Its width is now capped to the screen, and it only scrolls when needed.
+- **Item 5a (the supervisor's report was incomplete):** with no labels, Filter showed nothing at all. It now says "No labels to filter by yet. Add some in Settings → Features." Test added.
+
+Checked by the supervisor locally (emulators, President guest) at 1440 and 375 px: calendar height and picker, List "All day", Month drag, stacked Board, Search over the Board, Filter from the Board, long titles, Dark mode switch, contrast colours, Monday weeks, "No status", phone tabs, and item 14 with a coarse pointer (no autofocus). Tests 82/82, typecheck and lint pass.
+
+Item 3 stays as it is: Schedule-X v3 has no built-in option.
+
+---
+
+## Batch O spec: calendar layout, stacked Board on phones, and full UI review fixes (branch `batch/O`, one PR)
+**Reported by the human with a screenshot (live, light theme, Month view, January 2027):**
+1. The Month grid takes only about 420 px at the top, and the rest of the bordered calendar box is empty.
+2. The **Date** picker dropdown is cut off at the bottom edge of that short grid; the last weeks of the month are hidden.
+3. The picker opens on **December 2026** while the field shows `1/4/2027`.
+
+**Cause of 1 and 2 (found by the supervisor):**
+- `calendar-page.tsx:192` stretches the calendar with `[&_.sx-calendar]:h-full [&_.sx-calendar]:min-h-[560px]`. **No `.sx-calendar` element exists**: Schedule-X v3 uses `.sx__calendar-wrapper` (height: 100%) and `.sx__calendar`, so those rules do nothing.
+- The calendar is only as tall as its content, and `.sx__calendar { overflow: hidden }` (theme CSS) clips the picker popup at that short edge.
+
+**Fix:**
+1. Make the calendar fill the wrapper.
+   - Make every element between the wrapper div and `.sx__calendar-wrapper` `h-full`, including the element `ScheduleXCalendar` renders, and target the real class names.
+   - Keep a sensible minimum: Month view weeks must be at least about 90 px tall, and the page may scroll on short screens rather than squash.
+2. The date picker must be fully visible when it opens, in Month, Week and List view, on desktop and at 375 px wide.
+   - Fix 1 may be enough, since the picker then has room inside `.sx__calendar`.
+   - If it's still clipped, allow it to overflow with the smallest change: e.g. `overflow: visible` on `.sx__calendar`, with `.sx__view-container` keeping its own scroll. Keep the rounded corners and the `isolate` from batch K.
+3. If Schedule-X v3 has a built-in way, make the picker open on the **selected** date's month. If there isn't one, don't hand-write one; just say so in the report.
+
+4. **Board on phones: stack the columns.** Added by the human, from a phone screenshot: at 375 px the Board shows one column and part of the next, with a sideways scrollbar.
+   - Below the `md` breakpoint, show the columns **one below the other**, full width, with the page scrolling down and no sideways scroll.
+   - Each column's height fits its cards; an empty column shows just its header and the empty area.
+   - From `md` up, keep today's side-by-side layout.
+   - Tailwind classes only, e.g. `flex-col md:flex-row` and `w-full md:w-72`, in `board-page.tsx`.
+   - Dragging a card to another column and the column collapse button must still work when stacked. The collapse button is the most useful on phones, since collapsed columns shrink to a single header line.
+
+### Full UI review (supervisor, 2026-12-21, desktop 1440 px and phone width, light and dark)
+The human asked for every UI flaw on PC and mobile to be fixed **and tested by the builder directly**. Items 5–14 come from that review, each with what was seen.
+
+5. **Header Search and Filter.**
+   - a. **Filter never opens from another page.** Clicking Filter on `/board` switches to `/` and no panel appears. `layout.tsx:55` `openOnMatrix` navigates, then dispatches a window event after `setTimeout(…, 60)`, before the lazy Matrix page has mounted, so the event is lost. Replace this with something that can't race: e.g. navigate to `/?open=filter` (or `search`), have the Matrix page open the panel from `useSearchParams`, then clear the param. Search and Filter must open on the **first** click from every page.
+   - b. Search ("Focus a task") also jumps to the Matrix. If its dialog doesn't need the Matrix, open it over the **current** page.
+   - c. Search is hidden below `md` and Filter below `xl`, so phones and laptops under 1280 px have **no** Search or Filter button. Make both reachable at every width, e.g. icon-only below their breakpoint, as Settings already does.
+6. **Tap targets on phones.** The main nav icons are 28×28 px and the header buttons are 32 px tall. Make them at least **40×40 px** below `md`, and make sure the header still fits at 375 px.
+7. **Long task titles break Matrix rows.** At 1424 px, a 100-character title made its row 798 px wide in a quadrant about 690 px wide, so the due-date badge and ⋮ menu were off-screen. Use `min-w-0` with `line-clamp-2` (or `truncate`) on the title, and `shrink-0` on the badge and menu. Check all 4 quadrants, the phone quadrant view and the Inbox panel.
+8. **The Dark mode switch is wrong.** With the default `system` theme and a dark OS, the app is dark but the switch shows **off** (`settings-page.tsx:107` only checks `theme === 'dark'`). The switch must show what's on screen (on = dark is in effect). Toggling sets an explicit light or dark, as now. No new controls.
+9. **Calendar List view times.** All-day tasks show "12:00 AM / 12:00 AM". They should show nothing, or "All day". Use a Schedule-X v3 option if one exists; otherwise make the smallest CSS or config change. Say which in the report.
+10. **Calendar default view.** Tasks are all-day, so Week view's hourly grid is always empty. Default to **Month** from `md` up, and keep today's default below `md`.
+11. **Contrast of the quadrant colours.** White header text measured against the header background:
+    - Do first: light 2.48:1, dark 3.35:1;
+    - Delegate: light 2.08:1, dark 2.94:1;
+    - (Schedule and Don't do pass.)
+    Titles need **at least 3:1**, and the small subtitle ("Urgent & important") and count badge need **at least 4.5:1**, in both themes. Use darker text on those two, or slightly deeper shades, keeping the look close. Apply the same tokens wherever these colours carry text: phone quadrant tabs and calendar event chips.
+12. **Consistency.**
+    - a. The Inbox panel shows dates as `2026-12-29`; everywhere else shows `Dec 29`. Use the same formatter.
+    - b. The Task details due-date picker starts weeks on **Sunday**; the calendar and its picker start on **Monday**. Set the picker to Monday (`weekStartsOn={1}`).
+    - c. The Status select says **"None (Inbox)"**, which mixes it up with the Inbox, the tasks with no quadrant. Use "No status", as the Board column does.
+13. **Phone Matrix quadrant tabs.** The **active** tab is drawn dark and outlined while the inactive ones are bright and filled, so it reads backwards. Make the active tab clearly the strongest (filled plus a ring), with the inactive ones muted.
+14. **Phone task details.** Opening Details focuses and selects the title, so the keyboard pops up and covers half the sheet. Don't autofocus when `(pointer: coarse)`.
+
+**Rules (whole batch):**
+- CSS, class and small logic changes only. No new libraries.
+- Budget: **about 150 lines** of non-test code; give the count per item.
+- Don't change anything not listed, and don't copy a pattern: reuse it.
+- Week view (time grid scroll), dark theme, the task popover and the details sheet from batch K must look as before.
+- Add unit tests only where there's logic: 5a and 8.
+
+### Test it yourself in a browser, every item (required)
+Your guest on previews is Free, so test locally, where you control the plan. This needs no human accounts:
+1. `firebase emulators:start --only auth,firestore --project eisenhower-planning`, then `pnpm dev`. Dev uses the emulators unless `VITE_USE_EMULATORS=false`.
+2. In the app, Continue as guest. In the Emulator UI (`http://localhost:4000`) → Firestore, add `entitlements/{yourUid}` with `plan: "president"`. Add about 8 tasks across all quadrants and the Inbox, one with a 100+ character title, some with due dates, and the default board statuses.
+3. Check **every item 1–14** at **375, 768, 1280 and 1440 px** (DevTools device mode), in **light and dark**.
+
+**Report:**
+- A table with one row per item: the widths checked, pass or fail, and the screenshot file name.
+- Put screenshots in `supervision/reports/O-shots/`: before and after for items 1, 2, 4, 6, 7, 11 and 13.
+- Don't mark an item passed unless you saw it in the browser.
+
+The supervisor will re-check every item on the PR preview.
+
+---
+
 ## Batch N: APPROVED (2026-12-21, PR #19, `6394760`)
 Schedule-X is pinned to the free v3 line, with exact versions and no app code changes. The single global Temporal change stays. The new test checks that the majors match and that the plugin has the `create*DragHandler` methods. CI is green.
 

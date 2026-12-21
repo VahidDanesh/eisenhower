@@ -117,12 +117,12 @@ export function BoardPage() {
             </Button>
           </div>
         ) : (
-          <div className="min-h-0 flex-1 overflow-x-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto md:overflow-x-auto md:overflow-y-hidden">
             <KanbanProvider<BoardItem, (typeof columns)[number]>
               columns={columns}
               data={kanbanData}
               onDragEnd={handleDragEnd}
-              className="flex h-full min-h-0 gap-3"
+              className="flex flex-col gap-3 md:h-full md:min-h-0 md:flex-row"
             >
               {(col) => {
                 const isCollapsed = Boolean(collapsed[col.id]);
@@ -133,8 +133,8 @@ export function BoardPage() {
                     key={col.id}
                     id={col.id}
                     className={cn(
-                      'bg-card flex h-full min-h-0 shrink-0 flex-col overflow-hidden rounded-lg border shadow-none transition-all',
-                      isCollapsed ? 'w-14' : 'w-72',
+                      'bg-card flex min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-lg border shadow-none transition-all md:h-full',
+                      isCollapsed ? 'md:w-14' : 'md:w-72',
                     )}
                   >
                     <KanbanHeader
@@ -145,7 +145,11 @@ export function BoardPage() {
                         <span className="truncate text-xs font-semibold tracking-wide uppercase">
                           {col.name} ({colTasks.length})
                         </span>
-                      ) : null}
+                      ) : (
+                        <span className="truncate text-xs font-semibold tracking-wide uppercase md:hidden">
+                          {col.name} ({colTasks.length})
+                        </span>
+                      )}
                       <div className="flex items-center gap-0.5">
                         {!col.isInbox && !isCollapsed ? (
                           <>
@@ -189,7 +193,7 @@ export function BoardPage() {
                     </KanbanHeader>
 
                     {!isCollapsed ? (
-                      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                      <div className="p-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
                         <KanbanCards<BoardItem> id={col.id} className="flex flex-col gap-2">
                           {(item) => (
                             <KanbanCard<BoardItem>

@@ -33,12 +33,20 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-quadrant-do-first: var(--quadrant-do-first);
+  --color-quadrant-do-first-fg: var(--quadrant-do-first-fg);
+  --color-quadrant-do-first-text: var(--quadrant-do-first-text);
   --color-quadrant-do-first-soft: var(--quadrant-do-first-soft);
   --color-quadrant-schedule: var(--quadrant-schedule);
+  --color-quadrant-schedule-fg: var(--quadrant-schedule-fg);
+  --color-quadrant-schedule-text: var(--quadrant-schedule-text);
   --color-quadrant-schedule-soft: var(--quadrant-schedule-soft);
   --color-quadrant-delegate: var(--quadrant-delegate);
+  --color-quadrant-delegate-fg: var(--quadrant-delegate-fg);
+  --color-quadrant-delegate-text: var(--quadrant-delegate-text);
   --color-quadrant-delegate-soft: var(--quadrant-delegate-soft);
   --color-quadrant-dont-do: var(--quadrant-dont-do);
+  --color-quadrant-dont-do-fg: var(--quadrant-dont-do-fg);
+  --color-quadrant-dont-do-text: var(--quadrant-dont-do-text);
   --color-quadrant-dont-do-soft: var(--quadrant-dont-do-soft);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -76,12 +84,20 @@
   --input: #d9d1c2;
   --ring: #81573b;
   --quadrant-do-first: #7fb42e;
+  --quadrant-do-first-fg: #1c2b08;
+  --quadrant-do-first-text: #365314;
   --quadrant-do-first-soft: #f2f8e8;
-  --quadrant-schedule: #3b87d6;
+  --quadrant-schedule: #2b70b8;
+  --quadrant-schedule-fg: #ffffff;
+  --quadrant-schedule-text: #1e4f85;
   --quadrant-schedule-soft: #ebf3fc;
   --quadrant-delegate: #f3a327;
+  --quadrant-delegate-fg: #2e1800;
+  --quadrant-delegate-text: #78350f;
   --quadrant-delegate-soft: #fef5e5;
   --quadrant-dont-do: #c41e18;
+  --quadrant-dont-do-fg: #ffffff;
+  --quadrant-dont-do-text: #991b1b;
   --quadrant-dont-do-soft: #fceae9;
   --chart-1: #3b87d6;
   --chart-2: #7fb42e;
@@ -118,12 +134,20 @@
   --input: rgb(255 248 235 / 16%);
   --ring: #c99a74;
   --quadrant-do-first: #6b9a24;
+  --quadrant-do-first-fg: #121c04;
+  --quadrant-do-first-text: #365314;
   --quadrant-do-first-soft: #263118;
   --quadrant-schedule: #3174b9;
+  --quadrant-schedule-fg: #ffffff;
+  --quadrant-schedule-text: #1e4f85;
   --quadrant-schedule-soft: #1a2838;
   --quadrant-delegate: #cf8718;
+  --quadrant-delegate-fg: #1f1100;
+  --quadrant-delegate-text: #78350f;
   --quadrant-delegate-soft: #362815;
   --quadrant-dont-do: #ad2621;
+  --quadrant-dont-do-fg: #ffffff;
+  --quadrant-dont-do-text: #991b1b;
   --quadrant-dont-do-soft: #341b1a;
   --chart-1: #5ca0e6;
   --chart-2: #8fc43e;
@@ -163,4 +187,35 @@
     var(--quadrant-delegate) 50% 75%,
     var(--quadrant-dont-do) 75% 100%
   );
+}
+
+.eisenhower-calendar > .sx-react-calendar-wrapper,
+.eisenhower-calendar .sx__calendar-wrapper {
+  height: 100%;
+}
+.eisenhower-calendar .sx__calendar {
+  height: 100%;
+  min-height: 640px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+}
+.eisenhower-calendar .sx__view-container {
+  overflow-y: auto;
+}
+.eisenhower-calendar .sx__month-grid-week {
+  min-height: 90px;
+}
+.eisenhower-calendar .sx__date-picker-popup {
+  width: min(20.75rem, calc(100vw - 5rem));
+  overflow: auto;
+}
+
+.sx__list-event.sx-all-day .sx__list-event-times > * {
+  display: none;
+}
+.sx__list-event.sx-all-day .sx__list-event-times::after {
+  content: 'All day';
+  font-size: var(--sx-font-extra-small);
+  color: var(--sx-color-neutral);
 }

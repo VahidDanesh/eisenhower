@@ -43,22 +43,22 @@ const CALENDARS = {
   doFirst: {
     colorName: 'doFirst',
     lightColors: { main: '#7fb42e', container: '#f2f8e8', onContainer: '#365314' },
-    darkColors: { main: '#8fc43e', container: '#263118', onContainer: '#ecfccb' },
+    darkColors: { main: '#6b9a24', container: '#263118', onContainer: '#d9f99d' },
   },
   schedule: {
     colorName: 'schedule',
-    lightColors: { main: '#3b87d6', container: '#ebf3fc', onContainer: '#1e3a5f' },
-    darkColors: { main: '#5ca0e6', container: '#1a2838', onContainer: '#dbeafe' },
+    lightColors: { main: '#2b70b8', container: '#ebf3fc', onContainer: '#1e4f85' },
+    darkColors: { main: '#3174b9', container: '#1a2838', onContainer: '#dbeafe' },
   },
   delegate: {
     colorName: 'delegate',
     lightColors: { main: '#f3a327', container: '#fef5e5', onContainer: '#78350f' },
-    darkColors: { main: '#f5b349', container: '#362815', onContainer: '#fef3c7' },
+    darkColors: { main: '#cf8718', container: '#362815', onContainer: '#fef3c7' },
   },
   dontDo: {
     colorName: 'dontDo',
-    lightColors: { main: '#c41e18', container: '#fceae9', onContainer: '#7f1d1d' },
-    darkColors: { main: '#df544f', container: '#341b1a', onContainer: '#fee2e2' },
+    lightColors: { main: '#c41e18', container: '#fceae9', onContainer: '#991b1b' },
+    darkColors: { main: '#ad2621', container: '#341b1a', onContainer: '#fee2e2' },
   },
   inbox: {
     colorName: 'inbox',
@@ -125,8 +125,17 @@ function CalendarView() {
     extByIdRef.current = mappedExt.byId;
   }, [mappedExt]);
 
+  const defaultView = useMemo(
+    () =>
+      typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
+        ? 'month-grid'
+        : undefined,
+    [],
+  );
+
   const calendar = useCalendarApp({
     views: [createViewMonthGrid(), createViewWeek(), createViewList()],
+    defaultView,
     calendars: CALENDARS,
     events: [],
     isDark,
@@ -189,7 +198,7 @@ function CalendarView() {
         <p className="text-muted-foreground shrink-0 text-xs">{t('calendarSync.loadFailed')}</p>
       ) : null}
 
-      <div className="sx-react-calendar-wrapper isolate min-h-0 flex-1 overflow-auto rounded-lg border [&_.sx-calendar]:h-full [&_.sx-calendar]:min-h-[560px]">
+      <div className="eisenhower-calendar isolate min-h-0 flex-1 overflow-auto rounded-lg border">
         <ScheduleXCalendar calendarApp={calendar} />
       </div>
 

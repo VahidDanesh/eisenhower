@@ -34,7 +34,11 @@ export function mapExternalEvents(raw: ExternalEventDto[]): {
         start: toSxTime(ev.start, ev.allDay),
         end: toSxTime(ev.end, ev.allDay),
         calendarId: 'external',
-        _options: { disableDND: true, disableResize: true },
+        _options: {
+          disableDND: true,
+          disableResize: true,
+          ...(ev.allDay ? { additionalClasses: ['sx-all-day'] } : {}),
+        },
       });
       byId.set(safeId, ev);
     } catch {
@@ -55,6 +59,7 @@ export function tasksToCalendarEvents(tasks: Task[]): CalendarEventExternal[] {
         start: date,
         end: date,
         calendarId: task.quadrant ?? 'inbox',
+        _options: { additionalClasses: ['sx-all-day'] },
       };
     });
 }
