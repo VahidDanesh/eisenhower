@@ -5,7 +5,32 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
-## Batch N spec: fix calendar drag-and-drop (branch `batch/N`, one PR) ← **next**
+## Batch N: second cause found
+**Verdict: CHANGES_REQUESTED** (2026-12-21, PR #19, `a1b82e4`). The single global Temporal change is correct; keep it.
+
+**Re-test on the PR preview** (Chrome, guest set to President, a task on Tue 22): dragging still fails, now with a new error:
+`Uncaught TypeError: r.config.plugins.dragAndDrop.startDateGridDrag is not a function`
+
+**Cause:** `@schedule-x/calendar` 4.x calls `plugins.dragAndDrop.startDateGridDrag`, `startMonthGridDrag` and `startTimeGridDrag`. The free `@schedule-x/drag-and-drop` 3.7.3 only has `createDateGridDragHandler` and similar methods.
+- In v4, Schedule-X moved drag-and-drop to its paid Premium plugin (`@sx-premium/drag-and-drop`), so the free plugin stops at 3.7.3 and never works with calendar v4.
+- Drag has never worked since step 3.4. Unit tests can't catch this; only a real drag in the browser can.
+
+**Fix (same branch and PR):**
+1. Pin the free, matching v3 line, with exact versions:
+   - `@schedule-x/calendar`, `@schedule-x/events-service` and `@schedule-x/theme-default` at `3.7.3`;
+   - `@schedule-x/react` at `3.7.0`;
+   - keep `@schedule-x/drag-and-drop` at `3.7.3`.
+   - Update the import of the theme CSS if its path differs.
+2. Fix any v4-only API the app uses so it compiles and behaves the same: views, `isDark`, `calendars` colors, `_options.disableDND`, callbacks and the events service. Change nothing else.
+3. Keep the global Temporal change: v3 also reads the global `Temporal`.
+4. Add a **browser-free check** that would have caught this: a test asserting the plugin object passed to the calendar has the methods the installed calendar calls. Or simply assert the installed calendar and drag-and-drop **major versions match**. One small test is enough.
+5. Report: the line count, and confirm the Week and Month views, the external events, the task click and the dark theme still look the same.
+
+The supervisor will re-test a real drag in Week and Month view, and that the task stays on its new day after reload.
+
+---
+
+## Batch N spec: fix calendar drag-and-drop (branch `batch/N`, one PR)
 **Bug (reported by the human, reproduced by the supervisor on the live code):** dragging a task in `/calendar` doesn't move it. The drag starts, and a `.sx__date-grid-event--copy` element appears, but the copy never moves or drops and stays stuck.
 
 **Root cause:** current Chrome ships **native `Temporal`**.
