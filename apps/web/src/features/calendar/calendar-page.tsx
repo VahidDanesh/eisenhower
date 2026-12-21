@@ -8,7 +8,6 @@ import { ScheduleXCalendar, useCalendarApp } from '@schedule-x/react';
 import '@schedule-x/theme-default/dist/index.css';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Temporal } from 'temporal-polyfill';
 import { useTheme } from '@/components/theme-context';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,22 +25,19 @@ import { groupTasksByQuadrant, nextRankForQuadrant } from '@/features/matrix/qua
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { readFirebaseConfig } from '@/lib/firebase';
-import { eventStartToPlainDate, tasksToCalendarEvents } from './calendar-events';
+import {
+  EXTERNAL_EVENT_PREFIX,
+  eventStartToPlainDate,
+  mapExternalEvents,
+  tasksToCalendarEvents,
+  type ExternalEventDto,
+} from './calendar-events';
 
 const TaskDetailsSheet = lazy(() =>
   import('@/features/matrix/task-details-sheet').then((m) => ({ default: m.TaskDetailsSheet })),
 );
 
 const apiUrl = () => (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
-
-interface ExternalEventDto {
-  id: string;
-  title: string;
-  start: string;
-  end: string;
-  allDay: boolean;
-  source: string;
-}
 
 const CALENDARS = {
   doFirst: {
@@ -76,11 +72,6 @@ const CALENDARS = {
   },
 };
 
-function toSxTime(raw: string, allDay: boolean) {
-  if (allDay) return Temporal.PlainDate.from(raw.slice(0, 10));
-  return Temporal.Instant.from(raw).toZonedDateTimeISO(Temporal.Now.timeZoneId());
-}
-
 function CalendarView() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -96,10 +87,11 @@ function CalendarView() {
   const { createTask, updateTask } = useTaskMutations();
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [selectedExt, setSelectedExt] = useState<ExternalEventDto | null>(null);
+  const [failedExtData, setFailedExtData] = useState<unknown>(null);
   const [quickAddDate, setQuickAddDate] = useState<string | null>(null);
   const [quickTitle, setQuickTitle] = useState('');
   const tasksRef = useRef(tasks);
-  const extRef = useRef<ExternalEventDto[]>([]);
+  const extByIdRef = useRef<Map<string, ExternalEventDto>>(new Map());
   const base = apiUrl();
 
   const extQuery = useQuery<{ events: ExternalEventDto[]; failed: boolean }>({
@@ -119,27 +111,19 @@ function CalendarView() {
     },
   });
 
+  const extData = extQuery.data;
+  const extRenderFailed = Boolean(extData && failedExtData === extData);
+  const eventsService = useMemo(() => createEventsServicePlugin(), []);
+  const dndPlugin = useMemo(() => createDragAndDropPlugin(), []);
+  const taskEvents = useMemo(() => tasksToCalendarEvents(tasks), [tasks]);
+  const mappedExt = useMemo(() => mapExternalEvents(extData?.events ?? []), [extData]);
+
   useEffect(() => {
     tasksRef.current = tasks;
   }, [tasks]);
   useEffect(() => {
-    extRef.current = extQuery.data?.events ?? [];
-  }, [extQuery.data]);
-
-  const eventsService = useMemo(() => createEventsServicePlugin(), []);
-  const dndPlugin = useMemo(() => createDragAndDropPlugin(), []);
-  const events = useMemo(() => {
-    const taskEvents = tasksToCalendarEvents(tasks);
-    const extEvents = (extQuery.data?.events ?? []).map((ev) => ({
-      id: `ext:${ev.id}`,
-      title: ev.title,
-      start: toSxTime(ev.start, ev.allDay),
-      end: toSxTime(ev.end, ev.allDay),
-      calendarId: 'external',
-      _options: { disableDND: true, disableResize: true },
-    }));
-    return [...taskEvents, ...extEvents];
-  }, [tasks, extQuery.data]);
+    extByIdRef.current = mappedExt.byId;
+  }, [mappedExt]);
 
   const calendar = useCalendarApp({
     views: [createViewMonthGrid(), createViewWeek(), createViewList()],
@@ -149,14 +133,14 @@ function CalendarView() {
     plugins: [eventsService, dndPlugin],
     callbacks: {
       onEventUpdate: (updated) => {
-        if (String(updated.id).startsWith('ext:')) return;
+        if (String(updated.id).startsWith(EXTERNAL_EVENT_PREFIX)) return;
         const dueDate = eventStartToPlainDate(updated.start);
         updateTask.mutate({ taskId: String(updated.id), patch: { dueDate } });
       },
       onEventClick: (event) => {
         const id = String(event.id);
-        if (id.startsWith('ext:')) {
-          const found = extRef.current.find((ev) => `ext:${ev.id}` === id);
+        if (id.startsWith(EXTERNAL_EVENT_PREFIX)) {
+          const found = extByIdRef.current.get(id);
           if (found) setSelectedExt(found);
           return;
         }
@@ -171,8 +155,17 @@ function CalendarView() {
   });
 
   useEffect(() => {
-    eventsService.set(events);
-  }, [eventsService, events]);
+    if (!mappedExt.events.length) {
+      eventsService.set(taskEvents);
+      return;
+    }
+    try {
+      eventsService.set([...taskEvents, ...mappedExt.events]);
+    } catch {
+      eventsService.set(taskEvents);
+      queueMicrotask(() => setFailedExtData(extData));
+    }
+  }, [eventsService, taskEvents, mappedExt, extData]);
   useEffect(() => {
     calendar?.setTheme(isDark ? 'dark' : 'light');
   }, [calendar, isDark]);
@@ -192,7 +185,7 @@ function CalendarView() {
 
   return (
     <>
-      {extQuery.isError || extQuery.data?.failed ? (
+      {extQuery.isError || extQuery.data?.failed || mappedExt.failed || extRenderFailed ? (
         <p className="text-muted-foreground shrink-0 text-xs">{t('calendarSync.loadFailed')}</p>
       ) : null}
 

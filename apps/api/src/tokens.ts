@@ -59,7 +59,7 @@ export async function verifyFirebaseIdToken(
     const { auth } = getAdminServices();
     const decoded = await auth.verifyIdToken(raw);
     if (!(await isPresidentUser(decoded.uid))) {
-      return { ok: false, status: 403, error: 'President plan required for API tokens' };
+      return { ok: false, status: 403, error: 'President plan required' };
     }
     return { ok: true, uid: decoded.uid };
   } catch {
