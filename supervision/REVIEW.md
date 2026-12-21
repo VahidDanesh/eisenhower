@@ -5,6 +5,25 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch L follow-up 3: the all-day fix doesn't take effect live
+**Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17, `d1f97fb`). You were right not to bypass the plan gate; the supervisor ran the check with a President guest.
+
+Evidence from the PR preview (`…pr17-batch-l-k9vct2y2.web.app`), after clearing the service worker and caches:
+- The loaded `calendar-page-*.js` is the new build: it contains `ext_` and `subtract({days:1})`.
+- The API returns the right data: Christmas Eve `{start:"2026-12-24", end:"2026-12-25", allDay:true}`.
+- But the DOM still renders it two days wide: `.sx__date-grid-event` for Christmas Eve and Christmas Day has `width: calc(200% - 2px)`, while the task "Dentist appointment" has `calc(100% - 2px)`.
+
+So the unit test on `mapExternalEvents` passes, but the events Schedule-X receives still have the exclusive end.
+
+**Fix:**
+1. **Do it on the server, so it can't be bypassed:** in `parseIcsEvents`, when `s.isDate`, send `end` as the last **inclusive** day (`e` minus 1 day, never before `s`). Remove the client-side subtraction so the logic lives in one place.
+2. **Test at the boundary that matters:** an API test where a one-day all-day VEVENT returns `start === end`.
+3. **Check it yourself before reporting:** fetch `/v1/calendar/external` with your preview session, or ask the human to upgrade your guest, and confirm the DOM width is `100%`.
+
+The API needs a redeploy for this; the supervisor will do it and re-check.
+
+---
+
 ## Batch L follow-up 2: all-day events one day too long
 **Verdict: CHANGES_REQUESTED (one line)** (2026-12-21, PR #17, `9c7930f`). The supervisor tested it live on the preview as a guest set to President, with Google's public US holidays feed added:
 - `/calendar` no longer crashes. ✅
