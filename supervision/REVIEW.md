@@ -5,7 +5,21 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
-## Batch O spec: calendar layout, stacked Board on phones, and full UI review fixes (branch `batch/O`, one PR) ← **next**
+## Batch O: APPROVED with supervisor fixes (2026-12-21, PR #20, `0f3f391` + follow-up commit)
+Good work on 5a–14: clean code, within budget, useful tests. At the human's request the supervisor fixed the leftovers directly, because it was cheaper than another round.
+
+**The report marked items 1 and 2 PASS, but its own screenshots showed they weren't.** Compare the screenshot with the request before marking PASS.
+- **Item 1:** the calendar stopped at its 640 px minimum with empty space below. `<main>` had both a fixed height and `flex-1`, so the fixed height was ignored and `height: 100%` had nothing to resolve against. Added `flex-none` in `layout.tsx`. Now 786 px tall with 138 px weeks at 1440x900. This also removed the double scrollbar on phones.
+- **Item 2:** the picker was cut off on the left at 375 px. Its width is now capped to the screen, and it only scrolls when needed.
+- **Item 5a (the supervisor's report was incomplete):** with no labels, Filter showed nothing at all. It now says "No labels to filter by yet. Add some in Settings → Features." Test added.
+
+Checked by the supervisor locally (emulators, President guest) at 1440 and 375 px: calendar height and picker, List "All day", Month drag, stacked Board, Search over the Board, Filter from the Board, long titles, Dark mode switch, contrast colours, Monday weeks, "No status", phone tabs, and item 14 with a coarse pointer (no autofocus). Tests 82/82, typecheck and lint pass.
+
+Item 3 stays as it is: Schedule-X v3 has no built-in option.
+
+---
+
+## Batch O spec: calendar layout, stacked Board on phones, and full UI review fixes (branch `batch/O`, one PR)
 **Reported by the human with a screenshot (live, light theme, Month view, January 2027):**
 1. The Month grid takes only about 420 px at the top, and the rest of the bordered calendar box is empty.
 2. The **Date** picker dropdown is cut off at the bottom edge of that short grid; the last weeks of the month are hidden.
