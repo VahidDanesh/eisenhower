@@ -5,6 +5,21 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch L: APPROVED (2026-12-21, PR #17, `6497894`)
+The all-day end is now made inclusive on the server, in `parseIcsEvents`, and the client copy was removed, so the logic lives in one place. There's an API test. The supervisor redeployed the API and re-checked the PR preview as a guest set to President: Christmas Eve, Christmas Day and the guest's task each render at `width: calc(100% - 2px)`, one day each. ✅
+
+Everything verified live across the follow-ups:
+- import of Google's public holidays feed;
+- a read-only card on click;
+- no crash on Google UIDs;
+- `.ics` export with a dated all-day task and the `/now?task=` link;
+- CORS limited to the live site and this project's preview origins;
+- 401 without auth, and 404 for a fake feed.
+
+Rules and API are deployed. After merge, the human pastes their own private Google iCal link in Settings → Advanced, and can subscribe to the export link in Google Calendar ("From URL").
+
+---
+
 ## Batch L follow-up 3: the all-day fix doesn't take effect live
 **Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17, `d1f97fb`). You were right not to bypass the plan gate; the supervisor ran the check with a President guest.
 
