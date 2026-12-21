@@ -122,4 +122,51 @@ describe('calendar-feeds', () => {
       false,
     );
   });
+
+  it('converts exclusive all-day DTEND to inclusive end date without going before start', () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'UID:xmas-eve@google.com',
+      'DTSTART;VALUE=DATE:20261224',
+      'DTEND;VALUE=DATE:20261225',
+      'SUMMARY:Christmas Eve',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:nye@google.com',
+      'DTSTART;VALUE=DATE:20261231',
+      'DTEND;VALUE=DATE:20270101',
+      'SUMMARY:New Year Eve',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:two-day@google.com',
+      'DTSTART;VALUE=DATE:20261220',
+      'DTEND;VALUE=DATE:20261222',
+      'SUMMARY:Two-day',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:same-day@google.com',
+      'DTSTART;VALUE=DATE:20261225',
+      'DTEND;VALUE=DATE:20261225',
+      'SUMMARY:Zero-span',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const events = parseIcsEvents(
+      ics,
+      '2026-12-01T00:00:00Z',
+      '2027-01-05T00:00:00Z',
+      'calendar.google.com',
+    );
+    const byTitle = new Map(events.map((e) => [e.title, e]));
+    expect(byTitle.get('Christmas Eve')?.start).toBe('2026-12-24');
+    expect(byTitle.get('Christmas Eve')?.end).toBe('2026-12-24');
+    expect(byTitle.get('New Year Eve')?.start).toBe('2026-12-31');
+    expect(byTitle.get('New Year Eve')?.end).toBe('2026-12-31');
+    expect(byTitle.get('Two-day')?.start).toBe('2026-12-20');
+    expect(byTitle.get('Two-day')?.end).toBe('2026-12-21');
+    expect(byTitle.get('Zero-span')?.start).toBe('2026-12-25');
+    expect(byTitle.get('Zero-span')?.end).toBe('2026-12-25');
+  });
 });

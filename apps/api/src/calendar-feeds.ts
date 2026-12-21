@@ -50,15 +50,22 @@ export function parseIcsEvents(icsText: string, fromIso: string, toIso: string, 
   const endBound = Math.min(Date.parse(toIso), startBound + MAX_RANGE_MS);
   if (!Number.isFinite(startBound) || !Number.isFinite(endBound)) return [];
   const out: ExternalCalendarEvent[] = [];
-  const push = (id: string, title: string, s: ICAL.Time, e: ICAL.Time) =>
+  const push = (id: string, title: string, s: ICAL.Time, e: ICAL.Time) => {
+    let end = e;
+    if (s.isDate && e.compare(s) > 0) {
+      end = e.clone();
+      end.adjust(-1, 0, 0, 0);
+      if (end.compare(s) < 0) end = s;
+    }
     out.push({
       id,
       title: title || '(No title)',
       start: fmtTime(s),
-      end: fmtTime(e),
+      end: fmtTime(end),
       allDay: s.isDate,
       source,
     });
+  };
 
   const all = new ICAL.Component(ICAL.parse(icsText))
     .getAllSubcomponents('vevent')
