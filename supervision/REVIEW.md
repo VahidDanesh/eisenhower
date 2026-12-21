@@ -5,6 +5,31 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch O spec: calendar fills the page; date picker not cut off (branch `batch/O`, one PR) ← **next**
+**Reported by the human with a screenshot (live, light theme, Month view, January 2027):**
+1. The Month grid takes only about 420 px at the top, and the rest of the bordered calendar box is empty.
+2. The **Date** picker dropdown is cut off at the bottom edge of that short grid; the last weeks of the month are hidden.
+3. The picker opens on **December 2026** while the field shows `1/4/2027`.
+
+**Cause of 1 and 2 (found by the supervisor):**
+- `calendar-page.tsx:192` stretches the calendar with `[&_.sx-calendar]:h-full [&_.sx-calendar]:min-h-[560px]`. **No `.sx-calendar` element exists**: Schedule-X v3 uses `.sx__calendar-wrapper` (height: 100%) and `.sx__calendar`, so those rules do nothing.
+- The calendar is only as tall as its content, and `.sx__calendar { overflow: hidden }` (theme CSS) clips the picker popup at that short edge.
+
+**Fix:**
+1. Make the calendar fill the wrapper.
+   - Make every element between the wrapper div and `.sx__calendar-wrapper` `h-full`, including the element `ScheduleXCalendar` renders, and target the real class names.
+   - Keep a sensible minimum: Month view weeks must be at least about 90 px tall, and the page may scroll on short screens rather than squash.
+2. The date picker must be fully visible when it opens, in Month, Week and List view, on desktop and at 375 px wide.
+   - Fix 1 may be enough, since the picker then has room inside `.sx__calendar`.
+   - If it's still clipped, allow it to overflow with the smallest change: e.g. `overflow: visible` on `.sx__calendar`, with `.sx__view-container` keeping its own scroll. Keep the rounded corners and the `isolate` from batch K.
+3. If Schedule-X v3 has a built-in way, make the picker open on the **selected** date's month. If there isn't one, don't hand-write one; just say so in the report.
+
+**Rules:** CSS and class changes only, no new libraries, about 20 lines. Week view (time grid scroll), dark theme, the task popover and the details sheet from batch K must look as before.
+
+**Report:** before/after screenshots of Month view and the open date picker. If your guest is Free and can't open `/calendar`, write that, and the supervisor will check.
+
+---
+
 ## Batch N: APPROVED (2026-12-21, PR #19, `6394760`)
 Schedule-X is pinned to the free v3 line, with exact versions and no app code changes. The single global Temporal change stays. The new test checks that the majors match and that the plugin has the `create*DragHandler` methods. CI is green.
 
