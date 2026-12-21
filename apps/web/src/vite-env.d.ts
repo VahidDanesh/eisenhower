@@ -1,5 +1,11 @@
 /// <reference types="vite/client" />
 
+declare const Temporal: typeof import('temporal-polyfill').Temporal;
+declare namespace Temporal {
+  export type PlainDate = import('temporal-polyfill').Temporal.PlainDate;
+  export type ZonedDateTime = import('temporal-polyfill').Temporal.ZonedDateTime;
+}
+
 interface ImportMetaEnv {
   readonly VITE_FIREBASE_API_KEY: string;
   readonly VITE_FIREBASE_AUTH_DOMAIN: string;

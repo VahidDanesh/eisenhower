@@ -5,6 +5,65 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch N: APPROVED (2026-12-21, PR #19, `6394760`)
+Schedule-X is pinned to the free v3 line, with exact versions and no app code changes. The single global Temporal change stays. The new test checks that the majors match and that the plugin has the `create*DragHandler` methods. CI is green.
+
+The supervisor tested it in Chrome (native Temporal) on the PR preview, as a guest set to President:
+- **Week view:** a real mouse drag moved a task from Tue 22 to Thu 24, and it was still on the 24th after reload. ✅
+- **Month view:** the drag started on mouse-down, then the browser's own drag events moved it from the 24th to the 29th. After reload it showed on Tue 29 in Week view. ✅ (Month uses the browser's built-in drag system, so the automated real-mouse drag couldn't trigger it.)
+- No console errors on the new build. The Week look and the dark theme are unchanged.
+- Note: the first re-test ran the old v4 chunk from the browser cache (`dalGt91o`). After clearing the service worker it loaded `CZp2UVuH`. After deploy, users get the update through `autoUpdate`.
+
+**Nit (pre-existing, not from this batch):** Month view weeks are thin strips at the top, with empty space below. Theme v3 and v4 have the same `.sx__month-grid-*` CSS, so the app's calendar box height is the cause. This is not part of this batch; the human will decide whether to fix it.
+
+---
+
+## Batch N: second cause found
+**Verdict: CHANGES_REQUESTED** (2026-12-21, PR #19, `a1b82e4`). The single global Temporal change is correct; keep it.
+
+**Re-test on the PR preview** (Chrome, guest set to President, a task on Tue 22): dragging still fails, now with a new error:
+`Uncaught TypeError: r.config.plugins.dragAndDrop.startDateGridDrag is not a function`
+
+**Cause:** `@schedule-x/calendar` 4.x calls `plugins.dragAndDrop.startDateGridDrag`, `startMonthGridDrag` and `startTimeGridDrag`. The free `@schedule-x/drag-and-drop` 3.7.3 only has `createDateGridDragHandler` and similar methods.
+- In v4, Schedule-X moved drag-and-drop to its paid Premium plugin (`@sx-premium/drag-and-drop`), so the free plugin stops at 3.7.3 and never works with calendar v4.
+- Drag has never worked since step 3.4. Unit tests can't catch this; only a real drag in the browser can.
+
+**Fix (same branch and PR):**
+1. Pin the free, matching v3 line, with exact versions:
+   - `@schedule-x/calendar`, `@schedule-x/events-service` and `@schedule-x/theme-default` at `3.7.3`;
+   - `@schedule-x/react` at `3.7.0`;
+   - keep `@schedule-x/drag-and-drop` at `3.7.3`.
+   - Update the import of the theme CSS if its path differs.
+2. Fix any v4-only API the app uses so it compiles and behaves the same: views, `isDark`, `calendars` colors, `_options.disableDND`, callbacks and the events service. Change nothing else.
+3. Keep the global Temporal change: v3 also reads the global `Temporal`.
+4. Add a **browser-free check** that would have caught this: a test asserting the plugin object passed to the calendar has the methods the installed calendar calls. Or simply assert the installed calendar and drag-and-drop **major versions match**. One small test is enough.
+5. Report: the line count, and confirm the Week and Month views, the external events, the task click and the dark theme still look the same.
+
+The supervisor will re-test a real drag in Week and Month view, and that the task stays on its new day after reload.
+
+---
+
+## Batch N spec: fix calendar drag-and-drop (branch `batch/N`, one PR)
+**Bug (reported by the human, reproduced by the supervisor on the live code):** dragging a task in `/calendar` doesn't move it. The drag starts, and a `.sx__date-grid-event--copy` element appears, but the copy never moves or drops and stays stuck.
+
+**Root cause:** current Chrome ships **native `Temporal`**.
+- Schedule-X (calendar 4.9.2, drag-and-drop 3.7.3) has no Temporal import; it uses the **global** `Temporal`.
+- The app builds its events with `import { Temporal } from 'temporal-polyfill'`, a separate implementation.
+- In the drag handler, `eventCopy.start instanceof Temporal.PlainDate` is therefore `false`. The code falls through to `Temporal.ZonedDateTime.from('2026-12-22')`, which throws `RangeError: Time zone annotation is required`. Confirmed in the browser console.
+
+**Fix:**
+1. Use **one** Temporal everywhere: the global one.
+   - In `apps/web/src/main.tsx`, add `import 'temporal-polyfill/global'` as the first import. It installs the polyfill only where the browser lacks Temporal (e.g. older Safari).
+   - In the 4 files that `import { Temporal } from 'temporal-polyfill'` (`calendar-events.ts`, `goals-page.tsx`, `stats.ts`, `tasks/dates.ts`), remove the import and use the global `Temporal`.
+   - Make the global type available via the package's `global.d.ts`, e.g. `/// <reference types="temporal-polyfill/global" />` in `vite-env.d.ts`.
+   - Tests must load the global too: add `import 'temporal-polyfill/global'` to the Vitest setup file.
+2. No other changes. No new libraries. This should be a net change of roughly ±10 lines.
+3. **Check it yourself in the browser:** drag a task from one day to another in Week and Month view; it must stay on the new day after reload. If your guest is Free, write in the report that the supervisor must check it, as before.
+
+The supervisor will re-test in Chrome (native Temporal) on the PR preview.
+
+---
+
 ## Batch M: APPROVED (2026-12-21, PR #18, `3780218`)
 The code matches the spec: one small `buildCalendarSubscribeLinks`, plain `<a>` elements, the raw link hidden behind "Show link", and a "Copied" toast. There's a test for the exact `href`s. CI is green. You were right not to bypass the plan gate.
 

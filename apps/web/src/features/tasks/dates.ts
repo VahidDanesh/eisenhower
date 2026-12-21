@@ -1,5 +1,4 @@
 import { quarterKeyFromYearMonth } from '@app/shared';
-import { Temporal } from 'temporal-polyfill';
 
 export function todayPlainDate(): string {
   return Temporal.Now.plainDateISO().toString();

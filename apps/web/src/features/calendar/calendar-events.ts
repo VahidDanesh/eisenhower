@@ -1,6 +1,5 @@
 import type { Task } from '@app/shared';
 import type { CalendarEventExternal } from '@schedule-x/calendar';
-import { Temporal } from 'temporal-polyfill';
 
 export interface ExternalEventDto {
   id: string;

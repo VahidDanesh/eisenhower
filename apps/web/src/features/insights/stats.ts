@@ -1,5 +1,4 @@
 import type { QuadrantId } from '@app/shared';
-import { Temporal } from 'temporal-polyfill';
 
 export interface DailyStats {
   created?: number;
