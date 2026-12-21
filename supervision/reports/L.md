@@ -1,0 +1,36 @@
+# Batch L report — calendar connections (import & export feeds)
+
+Branch: `batch/L` (latest Batch L code commit: `be0c5dd`).
+Non-test diff (`0b19f05..be0c5dd`, excl. lockfile, tests, supervision docs): **+480 / -12 (+468 net lines)** — slightly over the ≤ 450 target (+18 lines). Note: supervisor commit `5f78152` (`docs: add README...`) landed on `batch/L` and was left untouched.
+Packages added (exact pins, > 48h old): `ical.js@2.2.1` and `ical-generator@11.1.5` in `@app/api`.
+
+## Summary of changes (`ef89039`, `be0c5dd`)
+- **Rules & privacy**
+  - Added `/users/{uid}/private/calendar` in `firestore.rules`: owner-only read/delete, create/update requires `hasOnly(['feedUrls'])`, list size ≤ 3, string length ≤ 2048. `calendarFeeds/{hash}` remains closed by default deny.
+  - Added `users/{uid}/private/calendar` cleanup to `deleteUserAccountData` (`backup.ts`).
+  - Added rules test in `firestore.rules.test.ts` verifying owner-only `private/calendar` (max 3, no extra fields) and closed `calendarFeeds`.
+- **L1 — External iCal import (`apps/api/src/calendar-feeds.ts`, `app.ts`, `calendar-page.tsx`)**
+  - `GET /v1/calendar/external?from=&to=`: `verifyFirebaseIdToken` (ID token + President check), reads `feedUrls` from Firestore server-side (never from client; never logged).
+  - Strict SSRF host allowlist (`calendar.google.com`, `outlook.live.com`, `outlook.office365.com`, `outlook.office.com`), `webcal://` -> `https://`, HTTPS only, no credentials, `redirect: 'error'`, 8 s timeout, 2 MB max body.
+  - Parses and expands repeating `RRULE` events with **`ical.js`** within a 120-day max range; returns `{ events, failed }` with `Cache-Control: private, max-age=300`.
+  - Web renders external events in a muted-gray Schedule-X `external` calendar (`staleTime: 5 min`), read-only (`disableDND`, `disableResize`), clicking shows a title + time dialog (never `TaskDetailsSheet`). Feed failures display one calm muted line (`Couldn't load your other calendar`), never an error toast.
+- **L2 — Task ICS export (`apps/api/src/calendar-feeds.ts`, `app.ts`, `calendar-connections-section.tsx`)**
+  - `POST /v1/calendar/feed-link`: `verifyFirebaseIdToken` + President check; reuses existing `generateApiToken` and `hashApiToken`, rotates any previous link for `uid`, writes `calendarFeeds/{hash} = { uid, createdAt }`, returns full URL.
+  - `GET /v1/calendar/feed/:token.ics`: public secret-token endpoint, hashes token, re-checks `isPresidentUser(uid)` (404 otherwise), builds ICS with **`ical-generator`** for unfinished tasks with `dueDate` (`UID: <taskId>@eisenhower`, `SUMMARY`, all-day `start`, `URL: https://eisenhower-planning.web.app/now?task=<id>`), `Content-Type: text/calendar; charset=utf-8`, `Cache-Control: max-age=900`.
+- **Settings → Advanced (`calendar-connections-section.tsx`)**
+  - Flat rows matching Batch J's Settings style inside `<Gate feature="calendarView">`: **"Your other calendars"** (paste up to 3 links, Google/Outlook hint, remove `×`, displays hostname only) and **"Add your tasks to your calendar app"** (`Create link` / `Reset link`, Copy button, `"Google may take a few hours to show changes."`).
+
+## Verification
+- `pnpm -r typecheck`: pass (shared, api, web).
+- `pnpm lint`: pass (0 errors, 0 warnings).
+- `pnpm -r test` **with `apps/web/.env.local` moved away** (restored after): pass — shared 18/18, api 8/8 (incl. SSRF allowlist, `RRULE` expansion, completed task omission), web 75/75 (**101 total**).
+- `pnpm build`: pass.
+- `pnpm --filter @app/api smoke` (`--no-experimental-require-module`): `smoke ok: /v1/health 200, /openapi.json 200`.
+- `firebase deploy --only firestore:rules --dry-run`: `Dry run complete!`.
+- `pnpm test:rules` (Java 21): **17/17 passed**.
+- Preview channel: `https://eisenhower-planning--batch-l-ky199b7q.web.app` (zero console errors, zero HTTP 4xx/5xx).
+  - Screenshot: `supervision/screens/batch-l-settings-advanced.png` (1440×900; Free guest shows the `Calendar view` President gate).
+
+## Needs the supervisor / human
+1. **Deploy updated `firestore.rules`:** `firebase deploy --only firestore:rules --project eisenhower-planning`
+2. **Redeploy `eisenhower-api` on Vercel** and test live with a real Google/Outlook iCal link and the exported `.ics` feed link.
