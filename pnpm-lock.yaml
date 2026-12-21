@@ -298,20 +298,20 @@ importers:
         specifier: 7.0.22
         version: 7.0.22(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
       '@schedule-x/calendar':
-        specifier: 4.9.2
-        version: 4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)
+        specifier: 3.7.3
+        version: 3.7.3(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)
       '@schedule-x/drag-and-drop':
         specifier: 3.7.3
         version: 3.7.3
       '@schedule-x/events-service':
-        specifier: 4.9.2
-        version: 4.9.2
+        specifier: 3.7.3
+        version: 3.7.3
       '@schedule-x/react':
-        specifier: 4.1.0
-        version: 4.1.0(@schedule-x/calendar@4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 3.7.0
+        version: 3.7.0(@schedule-x/calendar@3.7.3(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@schedule-x/theme-default':
-        specifier: 4.9.2
-        version: 4.9.2
+        specifier: 3.7.3
+        version: 3.7.3
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
@@ -2911,28 +2911,28 @@ packages:
     resolution: {integrity: sha512-v2o8UbLkD6lg72IQU5K92vv0Jm/lfrx+qm2Vs34bMUETJysqMxWPvh76I93NRJOrw1jJYkPrUkIFiTyyLIP0BA==}
     engines: {node: '>=20'}
 
-  '@schedule-x/calendar@4.9.2':
-    resolution: {integrity: sha512-PLWU6D24s4XGCbdbyu9zSyk4FkoBrEwD4el4x2MM2/Rld4ctW5CEGbJM0L+pX8pDNmuhwRUFVEUQl0IJU8n77A==}
+  '@schedule-x/calendar@3.7.3':
+    resolution: {integrity: sha512-plVdesJSaz5I2ukAoIqgC6Dro4UkbQZvMll2OEdoSURgUX9Hk5abCHV4S2O/+8oRvmEX4wXQeHIapYYIY8/GIg==}
     peerDependencies:
       '@preact/signals': ^2.0.2
       preact: ^10.19.2
-      temporal-polyfill: 0.3.2
+      temporal-polyfill: 0.3.0
 
   '@schedule-x/drag-and-drop@3.7.3':
     resolution: {integrity: sha512-nHwZKzdIKWNTdT5BEXy4vLlHOmOH3C3M744QUIU0EOXPAFZQR1bBTviGs2NhmvaLiGstnVx2/TZtdhocy60hgg==}
 
-  '@schedule-x/events-service@4.9.2':
-    resolution: {integrity: sha512-rYpSAHON9GpvQwamNsnZsaFC00nk5qrsncUdtLlK558DU/lVFZu7LpVQgWQwLlQNjgJ1Eu4jaReZnQwjKDFNzQ==}
+  '@schedule-x/events-service@3.7.3':
+    resolution: {integrity: sha512-MxfKuyzK+2TeQ/CmvaXx/jO8yjegD6JZ7b2q1NIm7tH59GKDfWI+h87vTZ0yPfINoAMXRfxaKKLXXxfYWsL+ug==}
 
-  '@schedule-x/react@4.1.0':
-    resolution: {integrity: sha512-l2hn1kdTModk4Lbt+nEr/VAcuNMA+w+hAAtgz8VLOj5UeieM7PWoK+cDapzPHCjUKisCSPd8QZfAX966Ma82kQ==}
+  '@schedule-x/react@3.7.0':
+    resolution: {integrity: sha512-2D7eZYVPXpwElu/uLn1pQKhHbOrZaSbkjcr2EKsd5MdBw0zZnutsVp1H3TH+ArlMsnA1W7oztmljoNYh58IWyQ==}
     peerDependencies:
-      '@schedule-x/calendar': ^3.1.0 || ^4.0.0
+      '@schedule-x/calendar': ^3.1.0
       react: ^16.7.0 || ^17 || ^18 || ^19
       react-dom: ^16.7.0 || ^17 || ^18 || ^19
 
-  '@schedule-x/theme-default@4.9.2':
-    resolution: {integrity: sha512-upBgC+46I+kYoCgvENMfS7nV7XXdMpd7h5BuJ3l8jc3ycNQnCZBOlCUEAZEw6csQaxOUDSl2FmT9B2DeiIQk2A==}
+  '@schedule-x/theme-default@3.7.3':
+    resolution: {integrity: sha512-suJs+AyQT6OhTq7e752Psg5IwaGE4EzPOSBhp7L8e9FgmluxOvnzlfbWod2i9mfYAsdkzX+WMIlCfBFkRu1o1A==}
 
   '@sec-ant/readable-stream@0.4.1':
     resolution: {integrity: sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg==}
@@ -8500,7 +8500,7 @@ snapshots:
 
   '@scalar/validation@0.6.11': {}
 
-  '@schedule-x/calendar@4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)':
+  '@schedule-x/calendar@3.7.3(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)':
     dependencies:
       '@preact/signals': 2.12.0(preact@10.29.8)
       preact: 10.29.8
@@ -8508,15 +8508,15 @@ snapshots:
 
   '@schedule-x/drag-and-drop@3.7.3': {}
 
-  '@schedule-x/events-service@4.9.2': {}
+  '@schedule-x/events-service@3.7.3': {}
 
-  '@schedule-x/react@4.1.0(@schedule-x/calendar@4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@schedule-x/react@3.7.0(@schedule-x/calendar@3.7.3(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@schedule-x/calendar': 4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)
+      '@schedule-x/calendar': 3.7.3(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@schedule-x/theme-default@4.9.2': {}
+  '@schedule-x/theme-default@3.7.3': {}
 
   '@sec-ant/readable-stream@0.4.1': {}
 

@@ -1,8 +1,9 @@
-import 'temporal-polyfill/global';
 import type { Task } from '@app/shared';
 import { createCalendar, createViewMonthGrid } from '@schedule-x/calendar';
+import { createDragAndDropPlugin } from '@schedule-x/drag-and-drop';
 import { createEventsServicePlugin } from '@schedule-x/events-service';
 import { describe, expect, it } from 'vitest';
+import webPkg from '../../../package.json';
 import { mapExternalEvents, tasksToCalendarEvents } from './calendar-events';
 
 const base: Omit<Task, 'id' | 'title' | 'dueDate' | 'quadrant'> = {
@@ -91,5 +92,19 @@ describe('mapExternalEvents', () => {
     expect(mapped.events).toHaveLength(1);
     expect(mapped.events[0].id).toBe('ext_1');
     expect(mapped.byId.get('ext_1')?.title).toBe('Valid');
+  });
+
+  it('uses compatible Schedule-X calendar and drag-and-drop plugin versions and methods', () => {
+    const deps = webPkg.dependencies;
+    const major = (v: string) => v.replace(/^[\^~]/, '').split('.')[0];
+    expect(major(deps['@schedule-x/calendar'])).toBe(major(deps['@schedule-x/drag-and-drop']));
+    expect(major(deps['@schedule-x/calendar'])).toBe(major(deps['@schedule-x/events-service']));
+    expect(major(deps['@schedule-x/calendar'])).toBe(major(deps['@schedule-x/react']));
+    expect(major(deps['@schedule-x/calendar'])).toBe(major(deps['@schedule-x/theme-default']));
+
+    const dnd = createDragAndDropPlugin() as unknown as Record<string, unknown>;
+    expect(typeof dnd.createDateGridDragHandler).toBe('function');
+    expect(typeof dnd.createMonthGridDragHandler).toBe('function');
+    expect(typeof dnd.createTimeGridDragHandler).toBe('function');
   });
 });
