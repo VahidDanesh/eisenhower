@@ -5,6 +5,24 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch L follow-up: one blocking bug
+**Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17, `c1287f8`). Fixes 2–4 are correct and tested.
+
+**Supervisor's error on fix 1:** `verifyFirebaseIdToken` already returns 403 for non-President users, so no change was needed. Thanks for not adding a duplicate check. (Nit: its message says "for API tokens"; make it a generic "President plan required".)
+
+The supervisor redeployed the API and tested it live on the preview as a guest set to President:
+- **CORS:** the live site and the PR preview are allowed; `evil.web.app` and `…web.app.evil.com` are refused. ✅
+- **Export:** "Create link" returns a URL. The `.ics` is `text/calendar` with 1 all-day `VEVENT` for the dated task (DTSTART 2026-12-22) and the `/now?task=` link. ✅
+- **Import:** ❌ **`/calendar` crashes the whole page** ("Unexpected Application Error!") once Google's public US holidays feed is added. Schedule-X throws `Event id ext:20270101_g38v3nhu22i6koaidmjqg665n4@google.com is not a valid id. Only non-unicode characters that can be used by document.querySelector are allowed`. Real Google and Outlook UIDs contain `@`, `.` and `:`.
+
+**Fix (same branch, same PR):**
+1. Give each external event a **safe Schedule-X id**, e.g. `ext_${index}` built when mapping. Keep a `Map<safeId, ExternalEventDto>` for the click lookup, and don't use the UID as the id. Add a test that renders the calendar with an event whose UID contains `@`, `.` and `:` and doesn't throw.
+2. A bad external feed must never break the page: if mapping or rendering external events fails, skip them and show the existing muted "Couldn't load your other calendar" line.
+
+Then set STATUS to READY_FOR_REVIEW, and the supervisor re-runs the import test.
+
+---
+
 ## Batch L: calendar connections
 **Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17). CI is green.
 
