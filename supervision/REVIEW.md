@@ -5,6 +5,35 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch M spec: one-click "add to my calendar" (branch `batch/M`, one PR) ← **next**
+The human asked (2026-12-21) to remove the manual copy-paste of the task feed link into their calendar app. This touches only `calendar-connections-section.tsx` and `en.json`. No server or rules changes.
+
+**M1: after "Create link" or "Reset link"**, where the `<code>` URL and the Copy button are shown now, show these actions instead. Let `https` be the feed URL and `webcal` the same URL with `https://` replaced by `webcal://`.
+
+| Label | `href` |
+|---|---|
+| Add to Google Calendar | `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}` |
+| Add to Outlook | `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(https)}&name=${encodeURIComponent('Eisenhower Tasks')}` |
+| Outlook (work or school) | same, with host `outlook.office.com` (smaller, muted) |
+| Add to Apple Calendar | `webcal` (opens the Calendar app's subscribe prompt on iPhone/Mac) |
+| Copy link | the existing clipboard button, for any other app; show a "Copied" toast |
+
+- Make them plain `<a>` elements, styled as the existing pill/outline buttons, with `target="_blank" rel="noopener noreferrer"`, except Apple, which is a same-tab `webcal:` link. Don't use `window.open` after an `await`: popup blockers.
+- Keep the one-line hint ("Google may take a few hours to show changes.").
+- Keep the raw URL hidden by default, behind a small "Show link" toggle, since it's a secret.
+- The link is shown only right after Create or Reset, as now (it's stored hashed).
+
+**Rules:**
+- No new libraries.
+- No helper for URL building beyond one small function used by the buttons.
+- Budget: about 40 lines.
+- Add a test that the Google, Outlook and Apple `href`s are built exactly as in the table from a sample feed URL.
+- Screenshot: the row after "Create link".
+
+**The supervisor will check by hand** that each button opens the right "add calendar" screen: Google's "Add calendar?", Outlook's subscribe form, and Apple's prompt on Mac or iPhone if available.
+
+---
+
 ## Batch L: APPROVED (2026-12-21, PR #17, `6497894`)
 The all-day end is now made inclusive on the server, in `parseIcsEvents`, and the client copy was removed, so the logic lives in one place. There's an API test. The supervisor redeployed the API and re-checked the PR preview as a guest set to President: Christmas Eve, Christmas Day and the guest's task each render at `width: calc(100% - 2px)`, one day each. ✅
 
