@@ -192,6 +192,7 @@ function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
             </div>
             <Calendar
               mode="single"
+              defaultMonth={task.dueDate ? plainDateToDate(task.dueDate) : undefined}
               selected={dueDate ? plainDateToDate(dueDate) : undefined}
               onSelect={(date) => {
                 const next = date ? dateToPlainDate(date) : null;
