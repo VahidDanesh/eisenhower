@@ -5,6 +5,19 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch L follow-up 2: all-day events one day too long
+**Verdict: CHANGES_REQUESTED (one line)** (2026-12-21, PR #17, `9c7930f`). The supervisor tested it live on the preview as a guest set to President, with Google's public US holidays feed added:
+- `/calendar` no longer crashes. ✅
+- Holidays show in muted gray next to the guest's own task. ✅
+- Clicking one opens a small read-only card with the title and date. ✅
+- The `ext_<index>` ids, the `byId` map and the guarded mapping are all good.
+
+**Bug:** every all-day external event covers **2 days**. Christmas Eve spans Thu 24 to Fri 25, and Christmas Day spans Fri 25 to Sat 26. In iCal, an all-day `DTEND` is **exclusive** (it's the next day), but Schedule-X treats `end` as inclusive.
+
+**Fix:** for all-day events, subtract one day from the end, e.g. `end.subtract({ days: 1 })` in `toSxTime`, or on the server. Never go before the start. Add a test that a one-day all-day event has `start === end`. Then set STATUS to READY_FOR_REVIEW; a screenshot of the holidays week is enough.
+
+---
+
 ## Batch L follow-up: one blocking bug
 **Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17, `c1287f8`). Fixes 2–4 are correct and tested.
 
