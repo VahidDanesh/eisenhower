@@ -20,6 +20,48 @@ Budget: a few lines. No other changes.
 
 ---
 
+## Batch L spec: calendar connections, both directions (after K is merged; branch `batch/L`)
+The human asked for both (2026-12-21). It's on the same plan as the Calendar view (`calendarView`, President). Read-only both ways: no OAuth, no Google or Microsoft app setup, no new secrets.
+
+**L1: show the human's own Google/Outlook events in our calendar (import).**
+- **Settings, Advanced tab: a "Your other calendars" row.** Paste up to 3 private iCal links. Show a one-line hint for where to find them: Google gives the "Secret address in iCal format", Outlook gives "Publish calendar → ICS". Remove with ×.
+- **Storage:** `users/{uid}/private/calendar` holds `{ feedUrls: string[] }`. The rules allow only the owner, `hasOnly(['feedUrls'])`, size ≤ 3, and each URL a string ≤ 2048 characters. The URLs are secrets, so never log them.
+- **API `GET /v1/calendar/external?from=&to=`:**
+  - Auth: `verifyFirebaseIdToken`, plus the plan check.
+  - Read the URLs **from Firestore on the server**; the client never sends a URL.
+  - **Hosts are allowlisted** against SSRF: `calendar.google.com`, `outlook.live.com`, `outlook.office365.com`, `outlook.office.com`. Use https only (turn `webcal://` into `https://`).
+  - Each fetch has an 8 s timeout and a 2 MB limit.
+  - Parse with **`ical.js`**, which handles repeating events and time zones, so don't hand-roll that. Expand events into the requested range, capped at 120 days.
+  - Return `[{ id, title, start, end, allDay, source }]`.
+  - Send `Cache-Control: private, max-age=300`.
+- **Web:** TanStack Query with `staleTime` 5 min. Show the events as a separate Schedule-X calendar in muted gray. They are **read-only**: no drag, no details sheet; clicking one shows just its title and time. If a feed fails, show one calm muted line ("Couldn't load your other calendar"), never an error toast.
+
+**L2: show our tasks in Google/Outlook (export).**
+- **Settings, Advanced tab: an "Add your tasks to your calendar app" row** with a "Create link" button.
+  - `POST /v1/calendar/feed-link` (ID-token auth plus the plan check) creates a token with the **existing** `generateApiToken` and `hashApiToken`. It stores `calendarFeeds/{hash} = { uid, createdAt }` (closed to clients, like `apiTokens`), replaces any earlier link the user had, and returns the full URL.
+  - Show the URL once with a Copy button and a hint: "Google may take a few hours to show changes." "Reset link" revokes the old one.
+- **`GET /v1/calendar/feed/:token.ics`:**
+  - Public; the token is the secret. Look up the hash, then re-check the plan; 404 if either fails.
+  - Build the file with **`ical-generator`**.
+  - Contents: unfinished tasks that have a `dueDate`, each as an all-day event.
+    - `UID` = `<taskId>@eisenhower`
+    - `SUMMARY` = title
+    - `URL` = `https://eisenhower-planning.web.app/now?task=<id>`
+  - `Content-Type: text/calendar`, `Cache-Control: max-age=900`.
+
+**Rules:**
+- Reuse the existing token helpers and the existing settings row component; don't add a second one.
+- Add tests:
+  - the allowlist rejects other hosts;
+  - a repeating event expands;
+  - the feed omits completed tasks;
+  - the rules allow only the owner on `private/calendar` and keep `calendarFeeds` closed.
+- Budget: ≤ 450 non-test lines.
+- Libraries: `ical.js` and `ical-generator`, pinned. Nothing else.
+- Needs the human: nothing. The supervisor deploys the rules and the API, then tests with the human's real Google link.
+
+---
+
 ## Batch J fixes: APPROVED (2026-12-19, PR #14)
 The supervisor checked `3497ddf` (+198/−94) and all 6 fixes are done.
 - **Live test:** completing a task moved the pill from 2 to 3 instantly, with no reload.
