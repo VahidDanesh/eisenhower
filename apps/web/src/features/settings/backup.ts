@@ -179,7 +179,7 @@ export async function deleteUserAccountData(user: User, password?: string): Prom
   ] as const) {
     refs.push(...(await getDocs(collection(db, 'users', user.uid, name))).docs.map((d) => d.ref));
   }
-  refs.push(doc(db, 'users', user.uid));
+  refs.push(doc(db, 'users', user.uid, 'private', 'calendar'), doc(db, 'users', user.uid));
   await commitInBatches(refs.map((ref) => (b) => b.delete(ref)));
   await deleteUser(user);
 }

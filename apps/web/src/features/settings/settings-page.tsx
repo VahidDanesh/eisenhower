@@ -25,6 +25,7 @@ import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 import { ApiTokensSection } from './api-tokens-section';
 import { exportUserData, importUserData } from './backup';
+import { CalendarConnectionsSection } from './calendar-connections-section';
 import { RemindersSection } from './reminders-section';
 import { TaxonomySection } from './taxonomy-section';
 
@@ -301,6 +302,7 @@ export function SettingsPage() {
 
             {tab === 'advanced' ? (
               <div className="space-y-6 pt-2">
+                <CalendarConnectionsSection />
                 <ApiTokensSection />
                 <div className="space-y-3">
                   <h3 className="font-sans text-sm font-semibold">{t('settings.dataHeading')}</h3>

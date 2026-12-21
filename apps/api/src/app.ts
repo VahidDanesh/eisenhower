@@ -3,6 +3,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
 import type { MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
+import { createOrRotateFeedLink, getFeedIcsForToken, loadExternalEvents } from './calendar-feeds';
 import { createUserMcpHandler } from './mcp';
 import { sendDueReminders, verifyCronSecret } from './reminders';
 import {
@@ -29,10 +30,21 @@ const anyObj = z.record(z.string(), z.unknown());
 
 export const app = new OpenAPIHono<Env>();
 
+const PREVIEW_ORIGIN_RE = /^https:\/\/eisenhower-planning--[a-z0-9-]+\.web\.app$/;
+
+export function isAllowedCorsOrigin(
+  origin: string,
+  configured = process.env.ALLOWED_ORIGIN,
+): boolean {
+  if (!origin) return false;
+  if (PREVIEW_ORIGIN_RE.test(origin)) return true;
+  return Boolean(configured && origin === configured);
+}
+
 app.use(
   '*',
   cors({
-    origin: process.env.ALLOWED_ORIGIN || '*',
+    origin: (origin) => (isAllowedCorsOrigin(origin) ? origin : null),
     allowHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'],
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   }),
@@ -215,6 +227,34 @@ app.openapi(
 );
 
 app.all('/mcp', async (c) => createUserMcpHandler(c.get('uid'))(c.req.raw));
+
+app.get('/v1/calendar/external', async (c) => {
+  const auth = await verifyFirebaseIdToken(c.req.header('Authorization'));
+  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  const from = c.req.query('from') ?? new Date().toISOString();
+  const to = c.req.query('to') ?? new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
+  const result = await loadExternalEvents(auth.uid, from, to);
+  c.header('Cache-Control', 'private, max-age=300');
+  return c.json(result, 200);
+});
+
+app.post('/v1/calendar/feed-link', async (c) => {
+  const auth = await verifyFirebaseIdToken(c.req.header('Authorization'));
+  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  const url = await createOrRotateFeedLink(auth.uid, new URL(c.req.url).origin);
+  return c.json({ url }, 201);
+});
+
+app.get('/v1/calendar/feed/:file', async (c) => {
+  const file = c.req.param('file');
+  if (!file.endsWith('.ics')) return c.json({ error: 'Not found' }, 404);
+  const ics = await getFeedIcsForToken(file.slice(0, -4));
+  if (!ics) return c.json({ error: 'Not found' }, 404);
+  return c.body(ics, 200, {
+    'Content-Type': 'text/calendar; charset=utf-8',
+    'Cache-Control': 'max-age=900',
+  });
+});
 
 app.post('/v1/cron/reminders', async (c) => {
   const expected = process.env.CRON_SECRET;

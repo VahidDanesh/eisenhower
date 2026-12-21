@@ -489,5 +489,19 @@
     "navigation": "Navigation",
     "move": "Move tasks",
     "createEdit": "Create & edit"
+  },
+  "calendarSync": {
+    "importTitle": "Your other calendars",
+    "importHint": "Google: Secret address in iCal format · Outlook: Publish calendar → ICS",
+    "importPlaceholder": "https://calendar.google.com/…/basic.ics",
+    "removeFeed": "Remove calendar {{index}}",
+    "saveError": "Could not save calendar links",
+    "exportTitle": "Add your tasks to your calendar app",
+    "exportHint": "Google may take a few hours to show changes.",
+    "createLink": "Create link",
+    "resetLink": "Reset link",
+    "copyLink": "Copy calendar link",
+    "linkError": "Could not create calendar link",
+    "loadFailed": "Couldn't load your other calendar"
   }
 }

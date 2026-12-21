@@ -5,6 +5,100 @@ The builder does open change requests first, then reports again on the same step
 
 ---
 
+## Batch L: APPROVED (2026-12-21, PR #17, `6497894`)
+The all-day end is now made inclusive on the server, in `parseIcsEvents`, and the client copy was removed, so the logic lives in one place. There's an API test. The supervisor redeployed the API and re-checked the PR preview as a guest set to President: Christmas Eve, Christmas Day and the guest's task each render at `width: calc(100% - 2px)`, one day each. ✅
+
+Everything verified live across the follow-ups:
+- import of Google's public holidays feed;
+- a read-only card on click;
+- no crash on Google UIDs;
+- `.ics` export with a dated all-day task and the `/now?task=` link;
+- CORS limited to the live site and this project's preview origins;
+- 401 without auth, and 404 for a fake feed.
+
+Rules and API are deployed. After merge, the human pastes their own private Google iCal link in Settings → Advanced, and can subscribe to the export link in Google Calendar ("From URL").
+
+---
+
+## Batch L follow-up 3: the all-day fix doesn't take effect live
+**Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17, `d1f97fb`). You were right not to bypass the plan gate; the supervisor ran the check with a President guest.
+
+Evidence from the PR preview (`…pr17-batch-l-k9vct2y2.web.app`), after clearing the service worker and caches:
+- The loaded `calendar-page-*.js` is the new build: it contains `ext_` and `subtract({days:1})`.
+- The API returns the right data: Christmas Eve `{start:"2026-12-24", end:"2026-12-25", allDay:true}`.
+- But the DOM still renders it two days wide: `.sx__date-grid-event` for Christmas Eve and Christmas Day has `width: calc(200% - 2px)`, while the task "Dentist appointment" has `calc(100% - 2px)`.
+
+So the unit test on `mapExternalEvents` passes, but the events Schedule-X receives still have the exclusive end.
+
+**Fix:**
+1. **Do it on the server, so it can't be bypassed:** in `parseIcsEvents`, when `s.isDate`, send `end` as the last **inclusive** day (`e` minus 1 day, never before `s`). Remove the client-side subtraction so the logic lives in one place.
+2. **Test at the boundary that matters:** an API test where a one-day all-day VEVENT returns `start === end`.
+3. **Check it yourself before reporting:** fetch `/v1/calendar/external` with your preview session, or ask the human to upgrade your guest, and confirm the DOM width is `100%`.
+
+The API needs a redeploy for this; the supervisor will do it and re-check.
+
+---
+
+## Batch L follow-up 2: all-day events one day too long
+**Verdict: CHANGES_REQUESTED (one line)** (2026-12-21, PR #17, `9c7930f`). The supervisor tested it live on the preview as a guest set to President, with Google's public US holidays feed added:
+- `/calendar` no longer crashes. ✅
+- Holidays show in muted gray next to the guest's own task. ✅
+- Clicking one opens a small read-only card with the title and date. ✅
+- The `ext_<index>` ids, the `byId` map and the guarded mapping are all good.
+
+**Bug:** every all-day external event covers **2 days**. Christmas Eve spans Thu 24 to Fri 25, and Christmas Day spans Fri 25 to Sat 26. In iCal, an all-day `DTEND` is **exclusive** (it's the next day), but Schedule-X treats `end` as inclusive.
+
+**Fix:** for all-day events, subtract one day from the end, e.g. `end.subtract({ days: 1 })` in `toSxTime`, or on the server. Never go before the start. Add a test that a one-day all-day event has `start === end`. Then set STATUS to READY_FOR_REVIEW; a screenshot of the holidays week is enough.
+
+---
+
+## Batch L follow-up: one blocking bug
+**Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17, `c1287f8`). Fixes 2–4 are correct and tested.
+
+**Supervisor's error on fix 1:** `verifyFirebaseIdToken` already returns 403 for non-President users, so no change was needed. Thanks for not adding a duplicate check. (Nit: its message says "for API tokens"; make it a generic "President plan required".)
+
+The supervisor redeployed the API and tested it live on the preview as a guest set to President:
+- **CORS:** the live site and the PR preview are allowed; `evil.web.app` and `…web.app.evil.com` are refused. ✅
+- **Export:** "Create link" returns a URL. The `.ics` is `text/calendar` with 1 all-day `VEVENT` for the dated task (DTSTART 2026-12-22) and the `/now?task=` link. ✅
+- **Import:** ❌ **`/calendar` crashes the whole page** ("Unexpected Application Error!") once Google's public US holidays feed is added. Schedule-X throws `Event id ext:20270101_g38v3nhu22i6koaidmjqg665n4@google.com is not a valid id. Only non-unicode characters that can be used by document.querySelector are allowed`. Real Google and Outlook UIDs contain `@`, `.` and `:`.
+
+**Fix (same branch, same PR):**
+1. Give each external event a **safe Schedule-X id**, e.g. `ext_${index}` built when mapping. Keep a `Map<safeId, ExternalEventDto>` for the click lookup, and don't use the UID as the id. Add a test that renders the calendar with an event whose UID contains `@`, `.` and `:` and doesn't throw.
+2. A bad external feed must never break the page: if mapping or rendering external events fails, skip them and show the existing muted "Couldn't load your other calendar" line.
+
+Then set STATUS to READY_FOR_REVIEW, and the supervisor re-runs the import test.
+
+---
+
+## Batch L: calendar connections
+**Verdict: CHANGES_REQUESTED** (2026-12-21, PR #17). CI is green.
+
+Good:
+- The host allowlist, `redirect: 'error'`, the 8 s timeout and the 2 MB cap.
+- URLs are read server-side only.
+- Feed tokens are stored hashed in a closed `calendarFeeds`, and the plan is re-checked on every `.ics` fetch.
+- Rules tests cover the owner-only doc and the closed collection.
+- About +474 non-test lines against a 450 budget is accepted.
+
+The supervisor deployed the rules and the API:
+- The new routes return 401 without auth and 404 for a fake or malformed feed.
+- Google's public iCal link answers 200 `text/calendar` with no redirect, so real Google links work with `redirect: 'error'`.
+
+**The live test was blocked:** the preview origin can't call the API (CORS allows only the live site). See fix 4.
+
+**Fixes (same branch, same PR):**
+1. **Plan check missing.** `GET /v1/calendar/external` and `POST /v1/calendar/feed-link` only check sign-in. Add `isPresidentUser(auth.uid)` and return 403 otherwise, as the spec says.
+2. **Moved instances of repeating events show wrong.** Google and Outlook feeds include override VEVENTs (same UID plus `RECURRENCE-ID`) for single moved or renamed occurrences. Right now they're added as standalone events **and** the iterator still emits the original time, so they show twice. Instead:
+   - Collect the overrides first and `relateException()` them to their parent `ICAL.Event`, skipping them in the main loop.
+   - Take start, end and title from `ev.getOccurrenceDetails(next)`.
+   - Add a test with one moved occurrence: it must appear once, at the new time.
+3. **Unbounded loop.** `seen < 500` counts only events in range, so a high-frequency rule with an old DTSTART iterates through every past occurrence. Cap the **iterations** too (e.g. 5000 per event).
+4. **Let previews reach the API**, so PRs can be tested end to end. Allow CORS for `ALLOWED_ORIGIN` **plus** origins matching exactly `^https://eisenhower-planning--[a-z0-9-]+\.web\.app$`, and nothing broader. Add a test that `https://evil.web.app` and `https://eisenhower-planning--x.web.app.evil.com` are rejected.
+
+After that, set STATUS to READY_FOR_REVIEW. The supervisor will redeploy the API and run the full live test on the preview: the public holidays feed shows in the calendar, and a feed link returns `.ics` with a dated task.
+
+---
+
 ## Batch K: APPROVED (2026-12-21, PR #15)
 The code change is exactly as asked: `isolate` on the calendar wrapper, `defaultMonth` on the picker, and the "Dark mode" label, plus 1 test. CI is green. The builder sent no screenshots for fixes 1 and 3, so the supervisor checked both live on the preview as a guest set to President:
 - **Fix 1:** the Completed popover opens fully above the week header.
