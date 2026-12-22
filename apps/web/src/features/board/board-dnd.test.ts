@@ -1,6 +1,6 @@
 import type { Task, TaskStatus } from '@app/shared';
 import { describe, expect, it } from 'vitest';
-import { INBOX_COLUMN_ID, computeBoardMove } from './board-dnd';
+import { INBOX_COLUMN_ID, computeBoardMove, groupTasksByStatus } from './board-dnd';
 
 const statuses: TaskStatus[] = [
   { id: 'todo', name: 'To do', color: '#475569', rank: 'a0', kind: 'todo' },
@@ -45,5 +45,19 @@ describe('computeBoardMove', () => {
     const move = computeBoardMove(tasks, statuses, 't2', INBOX_COLUMN_ID);
     expect(move?.statusId).toBeNull();
     expect(move?.shouldComplete).toBeNull();
+  });
+
+  it.each([
+    ['t3', 't2', ['t1', 't3', 't2', 't4']],
+    ['t1', 't2', ['t2', 't1', 't3', 't4']],
+    ['t1', 't4', ['t2', 't3', 't4', 't1']],
+  ])('drops %s where %s is when cards share a boardRank', (activeId, overId, expected) => {
+    const equal = ['t1', 't2', 't3'].map((id) => makeTask(id, 'todo', 'a0'));
+    const all = [...equal, makeTask('t4', 'todo', 'a1')];
+    const ranks = new Map(
+      computeBoardMove(all, statuses, activeId, overId)!.ranks.map((r) => [r.taskId, r.rank]),
+    );
+    const moved = all.map((t) => ({ ...t, boardRank: ranks.get(t.id) ?? t.boardRank }));
+    expect(groupTasksByStatus(moved, statuses).todo.map((t) => t.id)).toEqual(expected);
   });
 });
