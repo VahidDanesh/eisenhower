@@ -1,4 +1,4 @@
-import { createTaskInputSchema, quadrantIdSchema, updateTaskInputSchema } from '@app/shared';
+import { quadrantIdSchema, quarterKeySchema } from '@app/shared';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
 import type { MiddlewareHandler } from 'hono';
@@ -10,11 +10,13 @@ import {
   completeTask,
   createTask,
   deleteTask,
+  listCompletedTasks,
   listGoals,
   listLabels,
   listTasks,
   updateTask,
 } from './service';
+import { completedTasksQuery, createTaskBody, updateTaskBody } from './task-schemas';
 import {
   createApiTokenRecord,
   listApiTokens,
@@ -120,9 +122,24 @@ app.openapi(
 
 app.openapi(
   createRoute({
+    method: 'get',
+    path: '/v1/tasks/completed',
+    request: { query: completedTasksQuery },
+    responses: {
+      200: {
+        description: 'Latest completed tasks, newest first (up to 100)',
+        content: { 'application/json': { schema: z.array(anyObj) } },
+      },
+    },
+  }),
+  async (c) => c.json(await listCompletedTasks(c.get('uid'), c.req.valid('query').since), 200),
+);
+
+app.openapi(
+  createRoute({
     method: 'post',
     path: '/v1/tasks',
-    request: { body: { content: { 'application/json': { schema: createTaskInputSchema } } } },
+    request: { body: { content: { 'application/json': { schema: createTaskBody } } } },
     responses: {
       201: { description: 'Created task', content: { 'application/json': { schema: anyObj } } },
     },
@@ -144,7 +161,7 @@ app.openapi(
     path: '/v1/tasks/{id}',
     request: {
       params: taskIdParam,
-      body: { content: { 'application/json': { schema: updateTaskInputSchema } } },
+      body: { content: { 'application/json': { schema: updateTaskBody } } },
     },
     responses: {
       200: { description: 'Updated task', content: { 'application/json': { schema: anyObj } } },
@@ -207,7 +224,7 @@ app.openapi(
   createRoute({
     method: 'get',
     path: '/v1/goals',
-    request: { query: z.object({ quarter: z.string().optional() }) },
+    request: { query: z.object({ quarter: quarterKeySchema.optional() }) },
     responses: {
       200: { description: 'Goals', content: { 'application/json': { schema: z.array(anyObj) } } },
     },

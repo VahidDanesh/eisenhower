@@ -16,6 +16,7 @@ it('lists every tool with a valid JSON Schema', async () => {
   const { result } = JSON.parse(data!.slice('data: '.length));
   expect(result.tools.map((tool: { name: string }) => tool.name)).toEqual([
     'list_tasks',
+    'list_completed_tasks',
     'create_task',
     'update_task',
     'move_task',
