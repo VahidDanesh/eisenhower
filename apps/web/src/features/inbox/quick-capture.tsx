@@ -12,6 +12,7 @@ import { useEntitlement } from '@/features/billing/use-entitlements';
 import { nextRankForQuadrant } from '@/features/matrix/quadrants';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
+import { useLabels } from '@/features/tasks/use-taxonomy';
 import { cn } from '@/lib/utils';
 
 export function QuickCapture({ isMatrix }: { isMatrix: boolean }) {
@@ -21,6 +22,7 @@ export function QuickCapture({ isMatrix }: { isMatrix: boolean }) {
   const [draft, setDraft] = useState('');
   const { tasks } = useTasks();
   const { createTask } = useTaskMutations();
+  const { labelIdsForTags } = useLabels();
   const canUseInbox = useEntitlement('inbox');
 
   const isOpen = open || searchParams.get('capture') === '1';
@@ -51,7 +53,7 @@ export function QuickCapture({ isMatrix }: { isMatrix: boolean }) {
       quadrant,
       rank: nextRankForQuadrant(targetList),
       dueDate: canUseInbox ? parsed.dueDate : null,
-      labelIds: canUseInbox ? parsed.labelIds : [],
+      labelIds: canUseInbox ? labelIdsForTags(parsed.labelIds) : [],
     });
     setDraft('');
     toast.success(t('capture.savedToast'));
