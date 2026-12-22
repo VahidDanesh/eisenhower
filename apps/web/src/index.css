@@ -84,7 +84,7 @@
   --input: #d9d1c2;
   --ring: #81573b;
   --quadrant-do-first: #7fb42e;
-  --quadrant-do-first-fg: #1c2b08;
+  --quadrant-do-first-fg: #ffffff;
   --quadrant-do-first-text: #365314;
   --quadrant-do-first-soft: #f2f8e8;
   --quadrant-schedule: #2b70b8;
@@ -92,7 +92,7 @@
   --quadrant-schedule-text: #1e4f85;
   --quadrant-schedule-soft: #ebf3fc;
   --quadrant-delegate: #f3a327;
-  --quadrant-delegate-fg: #2e1800;
+  --quadrant-delegate-fg: #ffffff;
   --quadrant-delegate-text: #78350f;
   --quadrant-delegate-soft: #fef5e5;
   --quadrant-dont-do: #c41e18;
@@ -134,7 +134,7 @@
   --input: rgb(255 248 235 / 16%);
   --ring: #c99a74;
   --quadrant-do-first: #6b9a24;
-  --quadrant-do-first-fg: #121c04;
+  --quadrant-do-first-fg: #ffffff;
   --quadrant-do-first-text: #365314;
   --quadrant-do-first-soft: #263118;
   --quadrant-schedule: #3174b9;
@@ -142,7 +142,7 @@
   --quadrant-schedule-text: #1e4f85;
   --quadrant-schedule-soft: #1a2838;
   --quadrant-delegate: #cf8718;
-  --quadrant-delegate-fg: #1f1100;
+  --quadrant-delegate-fg: #ffffff;
   --quadrant-delegate-text: #78350f;
   --quadrant-delegate-soft: #362815;
   --quadrant-dont-do: #ad2621;
