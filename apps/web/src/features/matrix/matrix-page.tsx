@@ -288,8 +288,9 @@ export function MatrixPage() {
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over) return;
-    const move = computeTaskMove(tasks, String(active.id), String(over.id));
-    if (move) moveTask.mutate(move);
+    for (const move of computeTaskMove(tasks, String(active.id), String(over.id))) {
+      moveTask.mutate(move);
+    }
   }
 
   if (isLoading && tasks.length === 0) {

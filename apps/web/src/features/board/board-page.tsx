@@ -89,10 +89,12 @@ export function BoardPage() {
     if (!over) return;
     const move = computeBoardMove(allTasks, statuses, String(active.id), String(over.id));
     if (!move) return;
-    updateTask.mutate({
-      taskId: move.taskId,
-      patch: { statusId: move.statusId, boardRank: move.boardRank },
-    });
+    for (const { taskId, rank } of move.ranks) {
+      updateTask.mutate({
+        taskId,
+        patch: { boardRank: rank, ...(taskId === move.taskId && { statusId: move.statusId }) },
+      });
+    }
     if (move.shouldComplete !== null) {
       const task = allTasks.find((item) => item.id === move.taskId);
       completeTask.mutate({

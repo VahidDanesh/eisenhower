@@ -1,4 +1,5 @@
 import {
+  compareRanks,
   moveTaskInputSchema,
   todayDateKey,
   type CreateTaskInput,
@@ -17,11 +18,18 @@ import {
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
+import { generateKeyBetween } from 'fractional-indexing';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/auth-context';
 import { getFirebaseServices } from '@/lib/firebase';
-import { buildTaskCreateDoc, buildTaskUpdateDoc, taskDocRef, tasksCollection } from './tasks-query';
+import {
+  buildTaskCreateDoc,
+  buildTaskUpdateDoc,
+  taskDocRef,
+  tasksCollection,
+  tasksQueryKey,
+} from './tasks-query';
 import { completedCountQueryKey } from './use-completed-tasks';
 import { goalTotalCountKey } from '@/features/goals/use-goals';
 
@@ -76,7 +84,10 @@ export function useTaskMutations() {
     mutationFn: async (input: CreateTaskInput) => {
       const { uid, db } = ctx();
       const ref = doc(tasksCollection(db, uid));
-      void setDoc(ref, buildTaskCreateDoc(input)).catch(onErr('matrix.addError'));
+      const tasks = queryClient.getQueryData<Task[]>(tasksQueryKey(uid)) ?? [];
+      const firstBoardRank = tasks.map((task) => task.boardRank).sort(compareRanks)[0];
+      const boardRank = generateKeyBetween(null, firstBoardRank);
+      void setDoc(ref, buildTaskCreateDoc({ ...input, boardRank })).catch(onErr('matrix.addError'));
       void setDoc(
         doc(db, 'users', uid, 'stats', todayDateKey()),
         { created: increment(1) },
