@@ -1,32 +1,18 @@
-import {
-  createTaskInputSchema,
-  quadrantIdSchema,
-  quarterKeySchema,
-  updateTaskInputSchema,
-} from '@app/shared';
+import { quadrantIdSchema, quarterKeySchema } from '@app/shared';
 import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
 import {
   completeTask,
   createGoal,
   createTask,
+  listCompletedTasks,
   listGoals,
   listLabels,
   listTasks,
   moveTask,
   updateTask,
 } from './service';
-
-// MCP tool schemas must convert to JSON Schema, which has no Date type. Ranks and source are internal.
-const internalFields = {
-  rank: true,
-  boardRank: true,
-  remindAt: true,
-  remindedAt: true,
-  delegatedTo: true,
-} as const;
-const createTaskFields = createTaskInputSchema.omit({ ...internalFields, source: true });
-const updateTaskFields = updateTaskInputSchema.omit({ ...internalFields, completedAt: true });
+import { completedTasksQuery, createTaskBody, updateTaskBody } from './task-schemas';
 
 const jsonResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
@@ -48,10 +34,19 @@ export function createUserMcpHandler(uid: string) {
       );
 
       server.registerTool(
+        'list_completed_tasks',
+        {
+          description: 'List the latest completed tasks, newest first (up to 100).',
+          inputSchema: completedTasksQuery,
+        },
+        async ({ since }) => jsonResult(await listCompletedTasks(uid, since)),
+      );
+
+      server.registerTool(
         'create_task',
         {
           description: 'Create a new task in a quadrant or inbox.',
-          inputSchema: createTaskFields,
+          inputSchema: createTaskBody,
         },
         async (input) => jsonResult(await createTask(uid, input)),
       );
@@ -60,7 +55,7 @@ export function createUserMcpHandler(uid: string) {
         'update_task',
         {
           description: 'Update fields on an existing task.',
-          inputSchema: z.object({ taskId: z.string().min(1), patch: updateTaskFields }),
+          inputSchema: z.object({ taskId: z.string().min(1), patch: updateTaskBody }),
         },
         async ({ taskId, patch }) => {
           const updated = await updateTask(uid, taskId, patch);

@@ -6,7 +6,12 @@ import {
   type QuadrantId,
   type UpdateTaskInput,
 } from '@app/shared';
-import { FieldValue, Timestamp, type DocumentData } from 'firebase-admin/firestore';
+import {
+  FieldValue,
+  Timestamp,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from 'firebase-admin/firestore';
 import { generateKeyBetween } from 'fractional-indexing';
 import { getAdminServices } from './firebase';
 import { hashApiToken } from './tokens';
@@ -34,47 +39,58 @@ export async function listTasks(uid: string, quadrant?: QuadrantId | 'inbox') {
   return snap.docs.map((d) => serializeDoc(d.id, d.data()));
 }
 
+export async function listCompletedTasks(uid: string, since?: string) {
+  const { db } = getAdminServices();
+  const tasks = db.collection(`users/${uid}/tasks`);
+  const snap = await (
+    since
+      ? tasks.where('completedAt', '>=', new Date(since))
+      : tasks.where('completedAt', '!=', null)
+  )
+    .orderBy('completedAt', 'desc')
+    .limit(100)
+    .get();
+  return snap.docs.map((d) => serializeDoc(d.id, d.data()));
+}
+
+/** Rank that sorts before every given doc. Equal ranks break drag and drop. */
+function topRank(docs: QueryDocumentSnapshot[]) {
+  const ranks = docs.map((d) => String(d.data().rank ?? 'a0')).sort();
+  return generateKeyBetween(null, ranks[0] ?? null);
+}
+
 export async function createTask(uid: string, input: CreateTaskInput, idempotencyKey?: string) {
   const parsed = createTaskInputSchema.parse({ ...input, source: 'api' });
   const { db } = getAdminServices();
   const tasksCol = db.collection(`users/${uid}/tasks`);
+  const receiptRef = idempotencyKey
+    ? db.doc(`users/${uid}/captureBatchReceipts/${hashApiToken(idempotencyKey)}`)
+    : null;
 
-  if (idempotencyKey) {
-    const receiptRef = db.doc(`users/${uid}/captureBatchReceipts/${hashApiToken(idempotencyKey)}`);
-    return db.runTransaction(async (tx) => {
+  // A transaction, so tasks created at the same time still get different ranks.
+  return db.runTransaction(async (tx) => {
+    if (receiptRef) {
       const receipt = await tx.get(receiptRef);
-      if (receipt.exists) {
-        const existingId = String(receipt.data()?.taskId ?? '');
-        const existing = existingId ? await tx.get(tasksCol.doc(existingId)) : null;
-        if (existing?.exists) return serializeDoc(existing.id, existing.data()!);
-      }
-      const ref = tasksCol.doc();
-      const docData = {
-        ...parsed,
-        delegatedTo: parsed.delegatedTo
-          ? { email: parsed.delegatedTo.email, at: Timestamp.fromDate(parsed.delegatedTo.at) }
-          : null,
-        completedAt: null,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      };
-      tx.set(ref, docData);
-      tx.set(receiptRef, { taskId: ref.id, createdAt: FieldValue.serverTimestamp() });
-      return { id: ref.id, ...parsed, completedAt: null };
+      const existingId = String(receipt.data()?.taskId ?? '');
+      const existing = existingId ? await tx.get(tasksCol.doc(existingId)) : null;
+      if (existing?.exists) return serializeDoc(existing.id, existing.data()!);
+    }
+    const siblings = await tx.get(
+      tasksCol.where('quadrant', '==', parsed.quadrant).where('completedAt', '==', null),
+    );
+    const rank = topRank(siblings.docs);
+    const task = { ...parsed, rank, boardRank: rank, completedAt: null };
+    const ref = tasksCol.doc();
+    tx.set(ref, {
+      ...task,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
-  }
-
-  const ref = tasksCol.doc();
-  await ref.set({
-    ...parsed,
-    delegatedTo: parsed.delegatedTo
-      ? { email: parsed.delegatedTo.email, at: Timestamp.fromDate(parsed.delegatedTo.at) }
-      : null,
-    completedAt: null,
-    createdAt: FieldValue.serverTimestamp(),
-    updatedAt: FieldValue.serverTimestamp(),
+    if (receiptRef) {
+      tx.set(receiptRef, { taskId: ref.id, createdAt: FieldValue.serverTimestamp() });
+    }
+    return { id: ref.id, ...task };
   });
-  return { id: ref.id, ...parsed, completedAt: null };
 }
 
 export async function updateTask(uid: string, taskId: string, patch: UpdateTaskInput) {
@@ -92,6 +108,8 @@ export async function updateTask(uid: string, taskId: string, patch: UpdateTaskI
       ? { email: parsed.delegatedTo.email, at: Timestamp.fromDate(parsed.delegatedTo.at) }
       : null;
   }
+  // A new reminder time must be sent even if an earlier one already was.
+  if ('remindAt' in parsed) payload.remindedAt = null;
   if ('completedAt' in parsed) {
     payload.completedAt = parsed.completedAt ? Timestamp.fromDate(parsed.completedAt) : null;
   }
@@ -107,9 +125,7 @@ export async function moveTask(uid: string, taskId: string, quadrant: QuadrantId
     .where('quadrant', '==', quadrant)
     .where('completedAt', '==', null)
     .get();
-  const ranks = existing.docs.map((d) => String(d.data().rank ?? 'a0')).sort();
-  const rank = generateKeyBetween(null, ranks[0] ?? null);
-  return updateTask(uid, taskId, { quadrant, rank });
+  return updateTask(uid, taskId, { quadrant, rank: topRank(existing.docs) });
 }
 
 export async function completeTask(uid: string, taskId: string, completed = true) {
@@ -142,8 +158,7 @@ export async function createGoal(uid: string, title: string, quarter: string) {
     .collection(`users/${uid}/goals`)
     .where('quarter', '==', validQuarter)
     .get();
-  const ranks = existing.docs.map((d) => String(d.data().rank ?? 'a0')).sort();
-  const rank = generateKeyBetween(null, ranks[0] ?? null);
+  const rank = topRank(existing.docs);
   const data = {
     title: title.trim(),
     description: '',
