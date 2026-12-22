@@ -133,7 +133,7 @@ export function BoardPage() {
                     key={col.id}
                     id={col.id}
                     className={cn(
-                      'bg-card flex min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-lg border shadow-none transition-all md:h-full',
+                      'bg-card flex h-auto min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-lg border shadow-none transition-all md:h-full',
                       isCollapsed ? 'md:w-14' : 'md:w-72',
                     )}
                   >
