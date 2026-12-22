@@ -36,6 +36,21 @@ Shortcuts: `c` capture, `t` today, `i` inbox, `x` complete, `Ctrl+K` search, `?`
 
 Users with a verified email can switch plans in Settings. Guest plans are set in the Firebase console.
 
+## MCP
+
+Manage your tasks from Claude Code or another MCP client (President plan).
+
+1. In the app, go to Settings → Advanced → API & MCP tokens and create a token.
+2. Run this once on each computer:
+
+```powershell
+claude mcp add --transport http --scope user eisenhower https://eisenhower-api.vercel.app/mcp --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+3. In a new session, ask "What's in Do first?" or "Add 'book dentist' to Schedule".
+
+A token gives full access to your tasks, so keep it private. You can revoke it in Settings.
+
 ## Stack
 
 - `apps/web`: React 19, Vite, TypeScript, Tailwind v4, shadcn/ui, TanStack Query, Schedule-X, Kibo UI, vite-plugin-pwa
