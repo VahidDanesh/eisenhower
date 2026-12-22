@@ -8,6 +8,7 @@ export interface QuadrantMeta {
   placeholderKey: string;
   headerBgClass: string;
   textClass: string;
+  accentClass: string;
   borderLeftClass: string;
 }
 
@@ -19,6 +20,7 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     placeholderKey: 'matrix.quadrants.doFirst.placeholder',
     headerBgClass: 'bg-quadrant-do-first text-quadrant-do-first-fg',
     textClass: 'text-quadrant-do-first-text',
+    accentClass: 'text-quadrant-do-first',
     borderLeftClass: 'border-l-[3px] border-l-quadrant-do-first',
   },
   {
@@ -28,6 +30,7 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     placeholderKey: 'matrix.quadrants.schedule.placeholder',
     headerBgClass: 'bg-quadrant-schedule text-quadrant-schedule-fg',
     textClass: 'text-quadrant-schedule-text',
+    accentClass: 'text-quadrant-schedule',
     borderLeftClass: 'border-l-[3px] border-l-quadrant-schedule',
   },
   {
@@ -37,6 +40,7 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     placeholderKey: 'matrix.quadrants.delegate.placeholder',
     headerBgClass: 'bg-quadrant-delegate text-quadrant-delegate-fg',
     textClass: 'text-quadrant-delegate-text',
+    accentClass: 'text-quadrant-delegate',
     borderLeftClass: 'border-l-[3px] border-l-quadrant-delegate',
   },
   {
@@ -46,6 +50,7 @@ export const QUADRANTS: readonly QuadrantMeta[] = [
     placeholderKey: 'matrix.quadrants.dontDo.placeholder',
     headerBgClass: 'bg-quadrant-dont-do text-quadrant-dont-do-fg',
     textClass: 'text-quadrant-dont-do-text',
+    accentClass: 'text-quadrant-dont-do',
     borderLeftClass: 'border-l-[3px] border-l-quadrant-dont-do',
   },
 ];

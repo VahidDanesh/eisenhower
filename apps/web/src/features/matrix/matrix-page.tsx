@@ -420,7 +420,7 @@ export function MatrixPage() {
       <div
         role="group"
         aria-label={t('matrix.switcherLabel')}
-        className="bg-card border-border grid h-[130px] shrink-0 grid-cols-2 gap-1.5 rounded-xl border p-1.5 shadow-sm md:hidden"
+        className="grid h-[130px] shrink-0 grid-cols-2 rounded-xl shadow-sm md:hidden"
       >
         {QUADRANTS.map((meta) => {
           const isActive = activeQuadrant === meta.id;
@@ -432,19 +432,19 @@ export function MatrixPage() {
               data-quadrant={meta.id}
               onClick={() => selectActiveQuadrant(meta.id)}
               className={cn(
-                'focus-visible:ring-ring flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase transition-colors outline-none focus-visible:ring-2',
+                'font-heading focus-visible:ring-foreground flex items-center justify-center gap-2.5 border-2 px-3 text-base nth-1:rounded-tl-xl nth-2:rounded-tr-xl nth-3:rounded-bl-xl nth-4:rounded-br-xl font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset',
                 isActive
-                  ? cn('ring-foreground/70 ring-2 ring-inset', meta.headerBgClass)
-                  : 'bg-secondary text-secondary-foreground',
+                  ? cn('bg-card border-current', meta.accentClass)
+                  : cn('border-transparent', meta.headerBgClass),
               )}
             >
-              <span className="truncate">{t(meta.titleKey)}</span>
+              <span className={cn('truncate', isActive && 'dark:text-foreground')}>
+                {t(meta.titleKey)}
+              </span>
               <span
                 className={cn(
-                  'rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
-                  isActive
-                    ? cn('bg-white', meta.textClass)
-                    : 'bg-background/80 text-muted-foreground',
+                  'min-w-6 rounded-full px-1.5 py-1 text-center font-sans text-xs leading-4 font-bold tabular-nums',
+                  isActive ? meta.headerBgClass : cn('bg-white', meta.textClass),
                 )}
               >
                 {t('matrix.taskCount', { count: grouped[meta.id].length })}
