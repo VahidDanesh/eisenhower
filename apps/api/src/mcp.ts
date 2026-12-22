@@ -17,6 +17,17 @@ import {
   updateTask,
 } from './service';
 
+// MCP tool schemas must convert to JSON Schema, which has no Date type. Ranks and source are internal.
+const internalFields = {
+  rank: true,
+  boardRank: true,
+  remindAt: true,
+  remindedAt: true,
+  delegatedTo: true,
+} as const;
+const createTaskFields = createTaskInputSchema.omit({ ...internalFields, source: true });
+const updateTaskFields = updateTaskInputSchema.omit({ ...internalFields, completedAt: true });
+
 const jsonResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
 });
@@ -40,7 +51,7 @@ export function createUserMcpHandler(uid: string) {
         'create_task',
         {
           description: 'Create a new task in a quadrant or inbox.',
-          inputSchema: createTaskInputSchema,
+          inputSchema: createTaskFields,
         },
         async (input) => jsonResult(await createTask(uid, input)),
       );
@@ -49,7 +60,7 @@ export function createUserMcpHandler(uid: string) {
         'update_task',
         {
           description: 'Update fields on an existing task.',
-          inputSchema: z.object({ taskId: z.string().min(1), patch: updateTaskInputSchema }),
+          inputSchema: z.object({ taskId: z.string().min(1), patch: updateTaskFields }),
         },
         async ({ taskId, patch }) => {
           const updated = await updateTask(uid, taskId, patch);
