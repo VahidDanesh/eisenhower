@@ -17,6 +17,7 @@ import { Gate } from '@/features/billing/gate';
 import { QUADRANTS, nextRankForQuadrant, type GroupedTasks } from '@/features/matrix/quadrants';
 import { formatPlainDate } from '@/features/tasks/dates';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
+import { useLabels } from '@/features/tasks/use-taxonomy';
 import { cn } from '@/lib/utils';
 
 interface InboxPanelProps {
@@ -27,6 +28,7 @@ interface InboxPanelProps {
 export function InboxPanel({ tasks, grouped }: InboxPanelProps) {
   const { t } = useTranslation();
   const { createTask, moveTask, completeTask, deleteTask } = useTaskMutations();
+  const { labelIdsForTags } = useLabels();
   const [draft, setDraft] = useState('');
 
   const inboxTasks = useMemo(
@@ -50,7 +52,7 @@ export function InboxPanel({ tasks, grouped }: InboxPanelProps) {
       quadrant: result.quadrant,
       rank: nextRankForQuadrant(targetList),
       dueDate: result.dueDate,
-      labelIds: result.labelIds,
+      labelIds: labelIdsForTags(result.labelIds),
     });
     setDraft('');
     toast.success(t(result.quadrant ? 'inbox.addedToQuadrant' : 'inbox.addedToInbox'));

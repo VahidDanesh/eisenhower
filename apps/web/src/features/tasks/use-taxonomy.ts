@@ -1,5 +1,6 @@
 import {
   DEFAULT_STATUSES,
+  SWATCH_COLORS,
   compareRanks,
   labelSchema,
   statusSchema,
@@ -11,6 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { collection, deleteDoc, doc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { generateKeyBetween } from 'fractional-indexing';
 import { useAuth } from '@/features/auth/auth-context';
+import { useEntitlement } from '@/features/billing/use-entitlements';
 import { getFirebaseServices } from '@/lib/firebase';
 import { useFirestoreCollection } from '@/lib/firestore-query';
 
@@ -21,6 +23,7 @@ const docRef = (uid: string, col: string, id?: string) => {
 
 export function useLabels() {
   const { user } = useAuth();
+  const canUseLabels = useEntitlement('statusesAndLabels');
   const uid = user?.uid ?? null;
   const res = useFirestoreCollection<TaskLabel>(
     ['labels', uid ?? '__signed_out__'],
@@ -31,12 +34,36 @@ export function useLabels() {
     },
     { sort: (items) => items.sort((a, b) => a.name.localeCompare(b.name)) },
   );
+  const labels = res.items;
+
+  /** Returns the id of the label with this name in any letter case, creating it if needed. */
+  function addLabel(rawName: string, color: string): string | null {
+    const name = rawName.trim();
+    if (!uid || !name) return null;
+    const key = name.toLowerCase();
+    const existing = labels.find((label) => label.name.toLowerCase() === key);
+    if (existing) return existing.id;
+    // The name as id: adding it twice in a row writes one label, and older #tags match it.
+    const canUseKey = /^[\w-]+$/.test(key) && !labels.some((label) => label.id === key);
+    const ref = docRef(uid, 'labels', canUseKey ? key : undefined);
+    void setDoc(ref, { name, color }).catch(() => {});
+    return ref.id;
+  }
+
   return {
-    labels: res.items,
-    addLabel: (name: string, color: string) =>
-      uid && name.trim()
-        ? void setDoc(docRef(uid, 'labels'), { name: name.trim(), color }).catch(() => {})
-        : undefined,
+    labels,
+    addLabel,
+    /** Turns quick-add #tags into label ids. */
+    labelIdsForTags: (tags: string[]) =>
+      canUseLabels
+        ? tags.flatMap(
+            (tag, i) =>
+              addLabel(
+                tag.charAt(0).toUpperCase() + tag.slice(1),
+                SWATCH_COLORS[(labels.length + i) % SWATCH_COLORS.length],
+              ) ?? [],
+          )
+        : tags,
     updateLabel: (id: string, patch: Partial<Pick<TaskLabel, 'name' | 'color'>>) =>
       uid ? void updateDoc(docRef(uid, 'labels', id), patch).catch(() => {}) : undefined,
     deleteLabel: (id: string) =>
