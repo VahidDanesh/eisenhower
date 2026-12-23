@@ -138,6 +138,12 @@ export async function loadExternalEvents(uid: string, fromIso: string, toIso: st
   return { events, failed };
 }
 
+export async function hasFeedLink(uid: string): Promise<boolean> {
+  const { db } = getAdminServices();
+  const snap = await db.collection('calendarFeeds').where('uid', '==', uid).limit(1).get();
+  return !snap.empty;
+}
+
 export async function createOrRotateFeedLink(uid: string, origin: string): Promise<string> {
   const { db } = getAdminServices();
   const { raw, hash } = generateApiToken();

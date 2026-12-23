@@ -53,6 +53,11 @@ export function useLabels() {
   return {
     labels,
     addLabel,
+    /** Names to show for these ids. On lower plans #tags have no label, so the id is the name. */
+    labelNames: (ids: string[]) =>
+      ids.flatMap(
+        (id) => labels.find((label) => label.id === id)?.name ?? (canUseLabels ? [] : id),
+      ),
     /** Turns quick-add #tags into label ids. */
     labelIdsForTags: (tags: string[]) =>
       canUseLabels

@@ -37,6 +37,11 @@ describe('tasks-query helpers', () => {
     expect(task?.delegatedTo).toEqual({ email: 'bob@example.com', at: now });
   });
 
+  it('keeps a task whose stored date does not exist, without the date', () => {
+    const task = parseTaskDoc('t1', { title: 'Pay rent', rank: 'a0', dueDate: '2026-02-30' });
+    expect(task).toMatchObject({ title: 'Pay rent', dueDate: null });
+  });
+
   it('returns null for malformed Firestore documents', () => {
     expect(parseTaskDoc('bad', { title: '', rank: 'a0' })).toBeNull();
   });

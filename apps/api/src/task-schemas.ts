@@ -1,4 +1,4 @@
-import { createTaskInputSchema, updateTaskInputSchema } from '@app/shared';
+import { createTaskInputSchema, plainDateSchema, updateTaskInputSchema } from '@app/shared';
 import { z } from '@hono/zod-openapi';
 
 // JSON has no Date type, so REST and MCP take ISO strings. Ranks, remindedAt and source are internal.
@@ -25,6 +25,15 @@ export const createTaskBody = createTaskInputSchema
 export const updateTaskBody = updateTaskInputSchema
   .omit({ ...internalFields, completedAt: true })
   .extend({ remindAt });
+
+export const completeTaskBody = z.object({
+  completed: z.boolean().default(true),
+  localDate: plainDateSchema
+    .optional()
+    .describe(
+      "The user's local date when the task was finished, e.g. 2026-12-23, so Insights counts the right day. Defaults to the date in UTC.",
+    ),
+});
 
 export const completedTasksQuery = z.object({
   since: isoDateTime

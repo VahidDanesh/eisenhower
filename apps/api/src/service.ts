@@ -10,6 +10,7 @@ import {
   FieldValue,
   Timestamp,
   type DocumentData,
+  type DocumentReference,
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore';
 import { generateKeyBetween } from 'fractional-indexing';
@@ -28,6 +29,11 @@ function serializeDoc(id: string, data: DocumentData) {
     }
   }
   return out;
+}
+
+async function readTask(ref: DocumentReference) {
+  const snap = await ref.get();
+  return serializeDoc(snap.id, snap.data()!);
 }
 
 export async function listTasks(uid: string, quadrant?: QuadrantId | 'inbox') {
@@ -114,22 +120,60 @@ export async function updateTask(uid: string, taskId: string, patch: UpdateTaskI
     payload.completedAt = parsed.completedAt ? Timestamp.fromDate(parsed.completedAt) : null;
   }
   await ref.update(payload);
-  const updated = await ref.get();
-  return serializeDoc(updated.id, updated.data()!);
+  return readTask(ref);
 }
 
 export async function moveTask(uid: string, taskId: string, quadrant: QuadrantId | null) {
   const { db } = getAdminServices();
-  const existing = await db
-    .collection(`users/${uid}/tasks`)
-    .where('quadrant', '==', quadrant)
-    .where('completedAt', '==', null)
-    .get();
-  return updateTask(uid, taskId, { quadrant, rank: topRank(existing.docs) });
+  const tasksCol = db.collection(`users/${uid}/tasks`);
+  const ref = tasksCol.doc(taskId);
+  const found = await db.runTransaction(async (tx) => {
+    const siblings = await tx.get(
+      tasksCol.where('quadrant', '==', quadrant).where('completedAt', '==', null),
+    );
+    if (!(await tx.get(ref)).exists) return false;
+    tx.update(ref, {
+      quadrant,
+      rank: topRank(siblings.docs),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return true;
+  });
+  return found ? readTask(ref) : null;
 }
 
-export async function completeTask(uid: string, taskId: string, completed = true) {
-  return updateTask(uid, taskId, { completedAt: completed ? new Date() : null });
+/** Completes or reopens a task and keeps the Insights count of that day right. */
+export async function completeTask(
+  uid: string,
+  taskId: string,
+  completed = true,
+  localDate?: string,
+) {
+  const { db } = getAdminServices();
+  const ref = db.doc(`users/${uid}/tasks/${taskId}`);
+  const found = await db.runTransaction(async (tx) => {
+    const task = (await tx.get(ref)).data();
+    if (!task) return false;
+    if (Boolean(task.completedAt) === completed) return true;
+    const finished: Date = task.completedAt?.toDate() ?? new Date();
+    const day = localDate ?? finished.toISOString().slice(0, 10);
+    const statsRef = db.doc(`users/${uid}/stats/${day}`);
+    const count = (await tx.get(statsRef)).data()?.completed?.[task.quadrant] ?? 0;
+    tx.update(ref, {
+      completedAt: completed ? FieldValue.serverTimestamp() : null,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    // Insights counts by quadrant, so Inbox tasks are not in it.
+    if (task.quadrant && (completed || count > 0)) {
+      tx.set(
+        statsRef,
+        { completed: { [task.quadrant]: FieldValue.increment(completed ? 1 : -1) } },
+        { merge: true },
+      );
+    }
+    return true;
+  });
+  return found ? readTask(ref) : null;
 }
 
 export async function deleteTask(uid: string, taskId: string): Promise<boolean> {
@@ -153,17 +197,12 @@ export async function listGoals(uid: string, quarter?: string) {
 export async function createGoal(uid: string, title: string, quarter: string) {
   const validQuarter = quarterKeySchema.parse(quarter);
   const { db } = getAdminServices();
-  const ref = db.collection(`users/${uid}/goals`).doc();
-  const existing = await db
-    .collection(`users/${uid}/goals`)
-    .where('quarter', '==', validQuarter)
-    .get();
-  const rank = topRank(existing.docs);
+  const goalsCol = db.collection(`users/${uid}/goals`);
+  const ref = goalsCol.doc();
   const data = {
     title: title.trim(),
     description: '',
     quarter: validQuarter,
-    rank,
     statusId: null,
     labelIds: [],
     dueDate: null,
@@ -171,7 +210,13 @@ export async function createGoal(uid: string, title: string, quarter: string) {
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   };
-  await ref.set(data);
+  // A transaction, so goals created at the same time still get different ranks.
+  const rank = await db.runTransaction(async (tx) => {
+    const existing = await tx.get(goalsCol.where('quarter', '==', validQuarter));
+    const top = topRank(existing.docs);
+    tx.set(ref, { ...data, rank: top });
+    return top;
+  });
   return { id: ref.id, title: data.title, quarter: validQuarter, rank };
 }
 

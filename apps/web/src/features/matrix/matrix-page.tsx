@@ -317,7 +317,12 @@ export function MatrixPage() {
   }
 
   function handleRestore(task: Task) {
-    completeTask.mutate({ taskId: task.id, completed: false, quadrant: task.quadrant });
+    completeTask.mutate({
+      taskId: task.id,
+      completed: false,
+      quadrant: task.quadrant,
+      completedAt: task.completedAt,
+    });
     toast.success(t('matrix.restoredToast'));
   }
 

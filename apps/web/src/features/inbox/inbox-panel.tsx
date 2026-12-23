@@ -28,7 +28,7 @@ interface InboxPanelProps {
 export function InboxPanel({ tasks, grouped }: InboxPanelProps) {
   const { t } = useTranslation();
   const { createTask, moveTask, completeTask, deleteTask } = useTaskMutations();
-  const { labelIdsForTags } = useLabels();
+  const { labelIdsForTags, labelNames } = useLabels();
   const [draft, setDraft] = useState('');
 
   const inboxTasks = useMemo(
@@ -142,7 +142,7 @@ export function InboxPanel({ tasks, grouped }: InboxPanelProps) {
                       {formatPlainDate(task.dueDate)}
                     </Badge>
                   ) : null}
-                  {task.labelIds.map((label) => (
+                  {labelNames(task.labelIds).map((label) => (
                     <Badge key={label} variant="secondary" className="text-[10px]">
                       #{label}
                     </Badge>

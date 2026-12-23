@@ -17,6 +17,7 @@ import { generateKeyBetween } from 'fractional-indexing';
 import { useAuth } from '@/features/auth/auth-context';
 import { currentQuarterKey } from '@/features/tasks/dates';
 import { tasksCollection } from '@/features/tasks/tasks-query';
+import { computeRankUpdates } from '@/features/tasks/rank-updates';
 import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
 import { toDateOrNull, useFirestoreCollection } from '@/lib/firestore-query';
 
@@ -132,14 +133,9 @@ export function useGoals(quarter = currentQuarterKey()) {
       const idx = items.findIndex((g) => g.id === id);
       const swap = idx + dir;
       if (idx === -1 || swap < 0 || swap >= items.length) return;
-      const rest = items.filter((g) => g.id !== id);
-      void updateDoc(ref(id), {
-        rank: generateKeyBetween(
-          swap > 0 ? rest[swap - 1].rank : null,
-          swap < rest.length ? rest[swap].rank : null,
-        ),
-        updatedAt: serverTimestamp(),
-      }).catch(() => {});
+      for (const { taskId, rank } of computeRankUpdates(items, id, items[swap].id, 'rank')) {
+        void updateDoc(ref(taskId), { rank, updatedAt: serverTimestamp() }).catch(() => {});
+      }
     },
     deleteGoal: (id: string) => (uid ? void deleteDoc(ref(id)).catch(() => {}) : undefined),
   };

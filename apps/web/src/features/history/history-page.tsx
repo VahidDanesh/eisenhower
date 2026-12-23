@@ -1,4 +1,4 @@
-import { QUADRANT_IDS, type QuadrantId, type Task } from '@app/shared';
+import { QUADRANT_IDS, todayDateKey, type QuadrantId, type Task } from '@app/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getDocs,
@@ -21,6 +21,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { Gate } from '@/features/billing/gate';
 import { parseTaskDoc, tasksCollection } from '@/features/tasks/tasks-query';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
+import { useLabels } from '@/features/tasks/use-taxonomy';
 import { getFirebaseServices } from '@/lib/firebase';
 import { fuzzySearchTasks } from './search';
 
@@ -37,6 +38,7 @@ export function HistoryPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { completeTask } = useTaskMutations();
+  const { labelNames } = useLabels();
 
   const [search, setSearch] = useState('');
   const [quadrantFilter, setQuadrantFilter] = useState<QuadrantId | 'inbox' | 'all'>('all');
@@ -50,7 +52,7 @@ export function HistoryPage() {
   const searchQuery = useQuery<Task[]>({
     queryKey: ['historySearch', user?.uid ?? '__signed_out__'],
     enabled: Boolean(user && searching),
-    staleTime: 30_000,
+    staleTime: 0,
     queryFn: async () => {
       if (!user) return [];
       const { db } = getFirebaseServices();
@@ -80,6 +82,8 @@ export function HistoryPage() {
   >({
     queryKey,
     initialPageParam: null,
+    // Tasks finished since the last visit, here or through the API, must show up.
+    staleTime: 0,
     enabled: Boolean(user),
     queryFn: async ({ pageParam }) => {
       if (!user) return { tasks: [], lastDoc: null };
@@ -93,7 +97,7 @@ export function HistoryPage() {
       const snap = await getDocs(query(tasksCollection(db, user.uid), ...constraints));
       const tasks: Task[] = [];
       for (const docSnap of snap.docs) {
-        const parsed = parseTaskDoc(docSnap.id, docSnap.data());
+        const parsed = parseTaskDoc(docSnap.id, docSnap.data({ serverTimestamps: 'estimate' }));
         if (parsed) tasks.push(parsed);
       }
       return {
@@ -112,7 +116,7 @@ export function HistoryPage() {
     [searching, searchQuery.data, history.data],
   );
 
-  const filteredTasks = useMemo(() => {
+  const filteredTasks = (() => {
     const label = labelFilter.trim().replace(/^#/, '').toLowerCase();
     const base = allTasks.filter((task) => {
       if (quadrantFilter === 'inbox' && task.quadrant !== null) return false;
@@ -123,19 +127,25 @@ export function HistoryPage() {
       ) {
         return false;
       }
-      if (label && !task.labelIds.some((item) => item.toLowerCase().includes(label))) return false;
+      if (label && !labelNames(task.labelIds).some((item) => item.toLowerCase().includes(label)))
+        return false;
       if (task.completedAt) {
-        const iso = task.completedAt.toISOString().slice(0, 10);
-        if (fromDate && iso < fromDate) return false;
-        if (toDate && iso > toDate) return false;
+        const day = todayDateKey(task.completedAt);
+        if (fromDate && day < fromDate) return false;
+        if (toDate && day > toDate) return false;
       }
       return true;
     });
-    return fuzzySearchTasks(base, search);
-  }, [allTasks, quadrantFilter, labelFilter, fromDate, toDate, search]);
+    return fuzzySearchTasks(base, search, labelNames);
+  })();
 
   function handleRestore(task: Task) {
-    completeTask.mutate({ taskId: task.id, completed: false, quadrant: task.quadrant });
+    completeTask.mutate({
+      taskId: task.id,
+      completed: false,
+      quadrant: task.quadrant,
+      completedAt: task.completedAt,
+    });
     toast.success(t('matrix.restoredToast'));
     void queryClient.invalidateQueries({ queryKey });
     void queryClient.invalidateQueries({
@@ -239,7 +249,7 @@ export function HistoryPage() {
                           {task.completedAt.toLocaleDateString()}
                         </span>
                       ) : null}
-                      {task.labelIds.map((label) => (
+                      {labelNames(task.labelIds).map((label) => (
                         <Badge key={label} variant="outline" className="text-[10px]">
                           #{label}
                         </Badge>

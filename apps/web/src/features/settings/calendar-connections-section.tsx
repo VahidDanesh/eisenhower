@@ -4,6 +4,16 @@ import { CalendarSync, Copy, Link2, Plus, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/auth-context';
@@ -39,6 +49,7 @@ export function CalendarConnectionsSection() {
   const [feedLink, setFeedLink] = useState<string | null>(null);
   const [showLink, setShowLink] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const base = apiUrl();
   const key = ['calendarFeeds', user?.uid ?? '__signed_out__'];
   const links = feedLink ? buildCalendarSubscribeLinks(feedLink) : null;
@@ -52,6 +63,19 @@ export function CalendarConnectionsSection() {
       );
       const list = snap.exists() ? snap.data()?.feedUrls : [];
       return Array.isArray(list) ? list.filter((u): u is string => typeof u === 'string') : [];
+    },
+  });
+
+  const linkKey = ['calendarFeedLink', user?.uid ?? '__signed_out__'];
+  const { data: hasLink } = useQuery<boolean>({
+    queryKey: linkKey,
+    enabled: Boolean(user && base),
+    queryFn: async () => {
+      const res = await fetch(`${base}/v1/calendar/feed-link`, {
+        headers: { Authorization: `Bearer ${await user!.getIdToken()}` },
+      });
+      if (!res.ok) throw new Error('Could not check the calendar link');
+      return ((await res.json()) as { exists: boolean }).exists;
     },
   });
 
@@ -90,6 +114,7 @@ export function CalendarConnectionsSection() {
       if (!res.ok) throw new Error();
       setFeedLink(((await res.json()) as { url: string }).url);
       setShowLink(false);
+      qc.setQueryData(linkKey, true);
     } catch {
       toast.error(t('calendarSync.linkError'));
     } finally {
@@ -161,10 +186,25 @@ export function CalendarConnectionsSection() {
               size="sm"
               variant="outline"
               disabled={!base || busy}
-              onClick={() => void onCreateLink()}
+              // Also ask when it's not known yet whether a link is in use.
+              onClick={() => (hasLink === false ? void onCreateLink() : setConfirmReset(true))}
             >
-              {t(feedLink ? 'calendarSync.resetLink' : 'calendarSync.createLink')}
+              {t(hasLink ? 'calendarSync.resetLink' : 'calendarSync.createLink')}
             </Button>
+            <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t('calendarSync.resetTitle')}</AlertDialogTitle>
+                  <AlertDialogDescription>{t('calendarSync.resetHint')}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t('calendarSync.resetCancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => void onCreateLink()}>
+                    {t('calendarSync.resetConfirm')}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
           {!base ? (
             <p className="text-muted-foreground pl-7 text-xs">{t('apiTokens.unconfigured')}</p>

@@ -28,7 +28,10 @@ describe('CalendarConnectionsSection', () => {
     vi.stubEnv('VITE_API_URL', 'https://eisenhower-api.vercel.app');
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ url: sample }) }),
+      vi.fn(async (_url: string, init?: RequestInit) => ({
+        ok: true,
+        json: async () => (init?.method === 'POST' ? { url: sample } : { exists: true }),
+      })),
     );
 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -38,7 +41,12 @@ describe('CalendarConnectionsSection', () => {
       </QueryClientProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create link' }));
+    // A link is already in use, so replacing it needs a yes.
+    fireEvent.click(await screen.findByRole('button', { name: 'Reset link' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep the old one' }));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset link' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create new link' }));
 
     const google = await screen.findByRole('link', { name: 'Add to Google Calendar' });
     const outlook = screen.getByRole('link', { name: 'Add to Outlook' });

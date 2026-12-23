@@ -44,14 +44,14 @@ describe('summarizeInsights', () => {
     const qc = new QueryClient();
     const today = todayDateKey();
     qc.setQueryData(['insights', 'u1', '2026-12-01'], {});
-    bumpInsightsCompleted(qc, 'u1', 'doFirst', 1);
+    bumpInsightsCompleted(qc, 'u1', 'doFirst', 1, today);
     const data = qc.getQueryData<Record<string, { completed?: { doFirst?: number } }>>([
       'insights',
       'u1',
       '2026-12-01',
     ])!;
     expect(summarizeBrief(data, today).today).toBe(1);
-    bumpInsightsCompleted(qc, 'u1', 'doFirst', -1);
+    bumpInsightsCompleted(qc, 'u1', 'doFirst', -1, today);
     expect(
       summarizeBrief(qc.getQueryData(['insights', 'u1', '2026-12-01']) ?? {}, today).today,
     ).toBe(0);

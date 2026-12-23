@@ -92,7 +92,10 @@ export function BoardPage() {
     for (const { taskId, rank } of move.ranks) {
       updateTask.mutate({
         taskId,
-        patch: { boardRank: rank, ...(taskId === move.taskId && { statusId: move.statusId }) },
+        patch: {
+          boardRank: rank,
+          ...(taskId === move.taskId && move.statusId !== undefined && { statusId: move.statusId }),
+        },
       });
     }
     if (move.shouldComplete !== null) {
@@ -101,6 +104,7 @@ export function BoardPage() {
         taskId: move.taskId,
         completed: move.shouldComplete,
         quadrant: task?.quadrant,
+        completedAt: task?.completedAt,
       });
     }
   }
@@ -216,6 +220,7 @@ export function BoardPage() {
                                           taskId: item.task.id,
                                           completed: !item.task.completedAt,
                                           quadrant: item.task.quadrant,
+                                          completedAt: item.task.completedAt,
                                         })
                                       }
                                       aria-label={t('matrix.completeLabel', {

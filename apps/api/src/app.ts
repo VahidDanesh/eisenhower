@@ -4,7 +4,12 @@ import { Scalar } from '@scalar/hono-api-reference';
 import type { MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
 import { deleteAccount } from './account';
-import { createOrRotateFeedLink, getFeedIcsForToken, loadExternalEvents } from './calendar-feeds';
+import {
+  createOrRotateFeedLink,
+  getFeedIcsForToken,
+  hasFeedLink,
+  loadExternalEvents,
+} from './calendar-feeds';
 import { createUserMcpHandler } from './mcp';
 import { sendDueReminders, verifyCronSecret } from './reminders';
 import {
@@ -17,7 +22,12 @@ import {
   listTasks,
   updateTask,
 } from './service';
-import { completedTasksQuery, createTaskBody, updateTaskBody } from './task-schemas';
+import {
+  completedTasksQuery,
+  completeTaskBody,
+  createTaskBody,
+  updateTaskBody,
+} from './task-schemas';
 import {
   createApiTokenRecord,
   listApiTokens,
@@ -209,7 +219,7 @@ app.openapi(
       params: taskIdParam,
       body: {
         content: {
-          'application/json': { schema: z.object({ completed: z.boolean().default(true) }) },
+          'application/json': { schema: completeTaskBody },
         },
       },
     },
@@ -219,11 +229,8 @@ app.openapi(
     },
   }),
   async (c) => {
-    const updated = await completeTask(
-      c.get('uid'),
-      c.req.valid('param').id,
-      c.req.valid('json').completed,
-    );
+    const { completed, localDate } = c.req.valid('json');
+    const updated = await completeTask(c.get('uid'), c.req.valid('param').id, completed, localDate);
     return updated ? c.json(updated, 200) : c.json({ error: 'Task not found' }, 404);
   },
 );
@@ -268,6 +275,12 @@ app.post('/v1/calendar/feed-link', async (c) => {
   if (!auth.ok) return c.json({ error: auth.error }, auth.status);
   const url = await createOrRotateFeedLink(auth.uid, new URL(c.req.url).origin);
   return c.json({ url }, 201);
+});
+
+app.get('/v1/calendar/feed-link', async (c) => {
+  const auth = await verifyFirebaseIdToken(c.req.header('Authorization'));
+  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  return c.json({ exists: await hasFeedLink(auth.uid) });
 });
 
 app.get('/v1/calendar/feed/:file', async (c) => {

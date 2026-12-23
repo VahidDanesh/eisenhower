@@ -3,6 +3,7 @@ import { sendDueReminders, verifyCronSecret } from './reminders';
 
 const mockSendEachForMulticast = vi.fn();
 const mockUpdate = vi.fn();
+const mockTaskIds = vi.fn(() => ['task-1']);
 
 vi.mock('./firebase', () => ({
   getAdminServices: () => ({
@@ -12,14 +13,15 @@ vi.mock('./firebase', () => ({
           return this;
         },
         get: async () => ({
-          size: 1,
-          docs: [
-            {
-              id: 'task-1',
-              ref: { parent: { parent: { id: 'uid-1' } }, update: mockUpdate },
-              data: () => ({ title: 'Take meds' }),
+          size: mockTaskIds().length,
+          docs: mockTaskIds().map((id) => ({
+            id,
+            ref: {
+              parent: { parent: { id: 'uid-1' } },
+              update: (...args: unknown[]) => mockUpdate(id, ...args),
             },
-          ],
+            data: () => ({ title: 'Take meds' }),
+          })),
         }),
       }),
       collection: () => ({
@@ -58,5 +60,22 @@ describe('sendDueReminders', () => {
     });
     expect(message).not.toHaveProperty('webpush.fcmOptions.link');
     expect(mockUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on after a failed task, and retries only what was not sent', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockTaskIds.mockReturnValue(['deleted', 'offline', 'fine']);
+    mockUpdate.mockReset().mockImplementation(async (id: string) => {
+      if (id === 'deleted') throw new Error('NOT_FOUND');
+    });
+    mockSendEachForMulticast
+      .mockReset()
+      .mockRejectedValueOnce(new Error('unavailable'))
+      .mockResolvedValue({ successCount: 1, responses: [{ success: true }] });
+
+    expect(await sendDueReminders()).toEqual({ processed: 3, sent: 1 });
+    expect(mockSendEachForMulticast).toHaveBeenCalledTimes(2);
+    const released = mockUpdate.mock.calls.filter(([, data]) => data.remindedAt === null);
+    expect(released.map(([id]) => id)).toEqual(['offline']);
   });
 });

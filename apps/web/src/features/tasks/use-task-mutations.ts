@@ -33,15 +33,17 @@ import {
 import { completedCountQueryKey } from './use-completed-tasks';
 import { goalTotalCountKey } from '@/features/goals/use-goals';
 
-export function bumpGoalTotal(
+/** Changes a loaded count. One that isn't loaded is fetched when it is first shown. */
+export function bumpCount(
   queryClient: ReturnType<typeof useQueryClient>,
-  uid: string,
-  goalId: string,
+  queryKey: readonly unknown[],
   delta: number,
 ) {
-  queryClient.setQueryData<number | null>(goalTotalCountKey(uid, goalId), (prev) =>
-    Math.max(0, (typeof prev === 'number' ? prev : 0) + delta),
-  );
+  if (typeof queryClient.getQueryData(queryKey) === 'number') {
+    queryClient.setQueryData<number>(queryKey, (prev = 0) => Math.max(0, prev + delta));
+  } else {
+    void queryClient.invalidateQueries({ queryKey });
+  }
 }
 
 export function bumpInsightsCompleted(
@@ -49,17 +51,17 @@ export function bumpInsightsCompleted(
   uid: string,
   quadrant: QuadrantId,
   delta: number,
+  day: string,
 ) {
-  const today = todayDateKey();
   queryClient.setQueriesData<Record<string, { completed?: Partial<Record<QuadrantId, number>> }>>(
     { queryKey: ['insights', uid] },
     (prev) => {
       if (!prev) return prev;
-      const entry = prev[today] ?? {};
+      const entry = prev[day] ?? {};
       const comp = entry.completed ?? {};
       return {
         ...prev,
-        [today]: {
+        [day]: {
           ...entry,
           completed: { ...comp, [quadrant]: Math.max(0, Number(comp[quadrant] ?? 0) + delta) },
         },
@@ -94,7 +96,7 @@ export function useTaskMutations() {
         { merge: true },
       ).catch(() => {});
       if (input.goalId) {
-        bumpGoalTotal(queryClient, uid, input.goalId, 1);
+        bumpCount(queryClient, goalTotalCountKey(uid, input.goalId), 1);
       }
       return ref.id;
     },
@@ -142,8 +144,8 @@ export function useTaskMutations() {
         onErr('matrix.renameError'),
       );
       if ('goalId' in patch && patch.goalId !== prevGoalId) {
-        if (prevGoalId) bumpGoalTotal(queryClient, uid, prevGoalId, -1);
-        if (patch.goalId) bumpGoalTotal(queryClient, uid, patch.goalId, 1);
+        if (prevGoalId) bumpCount(queryClient, goalTotalCountKey(uid, prevGoalId), -1);
+        if (patch.goalId) bumpCount(queryClient, goalTotalCountKey(uid, patch.goalId), 1);
         if (prevGoalId === undefined) {
           void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
         }
@@ -168,10 +170,13 @@ export function useTaskMutations() {
       taskId,
       completed,
       quadrant,
+      completedAt,
     }: {
       taskId: string;
       completed: boolean;
       quadrant?: QuadrantId | null;
+      /** When reopening: when it was finished, if not just now. */
+      completedAt?: Date | null;
     }) => {
       const { uid, db } = ctx();
       void updateDoc(taskDocRef(db, uid, taskId), {
@@ -179,21 +184,18 @@ export function useTaskMutations() {
         updatedAt: serverTimestamp(),
       }).catch(onErr('matrix.completeError'));
       if (quadrant) {
-        queryClient.setQueryData<number | null>(completedCountQueryKey(uid, quadrant), (prev) =>
-          Math.max(0, (typeof prev === 'number' ? prev : 0) + (completed ? 1 : -1)),
-        );
-        bumpInsightsCompleted(queryClient, uid, quadrant, completed ? 1 : -1);
-        if (completed) {
-          void setDoc(
-            doc(db, 'users', uid, 'stats', todayDateKey()),
-            { completed: { [quadrant]: increment(1) } },
-            { merge: true },
-          )
-            .then(() => queryClient.invalidateQueries({ queryKey: ['insights', uid] }))
-            .catch(() => {});
-        } else {
-          void queryClient.invalidateQueries({ queryKey: ['insights', uid] });
-        }
+        const delta = completed ? 1 : -1;
+        // A reopened task comes off the day it was counted on.
+        const day = todayDateKey(completed ? undefined : (completedAt ?? undefined));
+        bumpCount(queryClient, completedCountQueryKey(uid, quadrant), delta);
+        bumpInsightsCompleted(queryClient, uid, quadrant, delta, day);
+        void setDoc(
+          doc(db, 'users', uid, 'stats', day),
+          { completed: { [quadrant]: increment(delta) } },
+          { merge: true },
+        )
+          .then(() => queryClient.invalidateQueries({ queryKey: ['insights', uid] }))
+          .catch(() => {});
       } else {
         void queryClient.invalidateQueries({ queryKey: ['insights', uid] });
       }
@@ -207,7 +209,7 @@ export function useTaskMutations() {
       const goalId = typeof arg === 'string' ? undefined : arg.goalId;
       void deleteDoc(taskDocRef(db, uid, taskId)).catch(onErr('matrix.deleteError'));
       if (goalId) {
-        bumpGoalTotal(queryClient, uid, goalId, -1);
+        bumpCount(queryClient, goalTotalCountKey(uid, goalId), -1);
       } else {
         void queryClient.invalidateQueries({ queryKey: ['goals', uid, 'totalCount'] });
       }

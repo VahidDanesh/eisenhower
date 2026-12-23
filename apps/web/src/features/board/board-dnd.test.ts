@@ -37,8 +37,21 @@ describe('computeBoardMove', () => {
 
   it('moves a task from inbox to a done column and flags completion', () => {
     const move = computeBoardMove(tasks, statuses, 't1', 'done');
-    expect(move?.statusId).toBe('done');
+    // The old status stays, so reopening the task takes it out of Done.
+    expect(move).not.toHaveProperty('statusId');
     expect(move?.shouldComplete).toBe(true);
+  });
+
+  it('reorders finished cards without completing them again, and reopens them elsewhere', () => {
+    const done = ['d1', 'd2'].map((id, i) => ({
+      ...makeTask(id, 'done', `a${i}`),
+      completedAt: new Date('2026-12-15T12:00:00Z'),
+    }));
+    expect(computeBoardMove(done, statuses, 'd2', 'd1')?.shouldComplete).toBeNull();
+    expect(computeBoardMove(done, statuses, 'd2', 'doing')).toMatchObject({
+      statusId: 'doing',
+      shouldComplete: false,
+    });
   });
 
   it('moves a task back to inbox column', () => {
