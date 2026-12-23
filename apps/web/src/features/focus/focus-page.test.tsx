@@ -107,7 +107,11 @@ describe('FocusPage', () => {
       plannedSec: 1500,
       finished: true,
     });
-    expect(mockCompleteMutate).toHaveBeenCalledWith({ taskId: 't1', completed: true });
+    expect(mockCompleteMutate).toHaveBeenCalledWith({
+      taskId: 't1',
+      completed: true,
+      quadrant: 'doFirst',
+    });
     expect(screen.getByText('Now Home')).toBeInTheDocument();
   });
 

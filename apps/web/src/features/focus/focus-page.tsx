@@ -46,20 +46,19 @@ export function FocusPage() {
   const startedAtRef = useRef<Date | null>(null);
   const recordedRef = useRef(false);
 
-  const cachedTitle = user?.uid
-    ? (queryClient.getQueryData<Task[]>(tasksQueryKey(user.uid))?.find((item) => item.id === taskId)
-        ?.title ?? '')
-    : '';
-  const titleQuery = useQuery<string>({
-    queryKey: ['taskTitle', user?.uid ?? '', taskId],
-    enabled: Boolean(user?.uid && taskId && !cachedTitle && readFirebaseConfig().apiKey),
+  const cachedTask = user?.uid
+    ? queryClient.getQueryData<Task[]>(tasksQueryKey(user.uid))?.find((item) => item.id === taskId)
+    : undefined;
+  const taskQuery = useQuery<Task | null>({
+    queryKey: ['focusTask', user?.uid ?? '', taskId],
+    enabled: Boolean(user?.uid && taskId && !cachedTask && readFirebaseConfig().apiKey),
     staleTime: Infinity,
     queryFn: async () => {
       const snap = await getDoc(taskDocRef(getFirebaseServices().db, user!.uid, taskId));
-      return snap.exists() ? (parseTaskDoc(snap.id, snap.data())?.title ?? '') : '';
+      return snap.exists() ? parseTaskDoc(snap.id, snap.data()) : null;
     },
   });
-  const taskTitle = cachedTitle || (titleQuery.data ?? '');
+  const task = cachedTask ?? taskQuery.data;
   const plannedSec = minutes * 60;
 
   const [playAlarm] = useSound('/sounds/alarm.wav', { soundEnabled: !muted, volume: 0.35 });
@@ -152,7 +151,7 @@ export function FocusPage() {
     stopwatch.pause();
     startedAtRef.current ??= new Date();
     saveSession(true);
-    if (taskId) completeTask.mutate({ taskId, completed: true });
+    if (taskId) completeTask.mutate({ taskId, completed: true, quadrant: task?.quadrant });
     toast.success(t('focus.completedToast'));
     navigate(backTo, { replace: true });
   }
@@ -190,7 +189,7 @@ export function FocusPage() {
               {t('focus.title')}
             </p>
             <h1 className="text-xl font-semibold tracking-tight break-words">
-              {taskTitle || t('focus.untitledTask')}
+              {task?.title || t('focus.untitledTask')}
             </h1>
           </div>
 

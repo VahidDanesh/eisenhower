@@ -5,7 +5,8 @@ export const INBOX_COLUMN_ID = '__inbox__';
 
 export interface BoardMoveResult {
   taskId: string;
-  statusId: string | null;
+  /** Undefined for a done column: completed cards show there anyway, and reopened ones go back. */
+  statusId?: string | null;
   /** Rank writes: the moved task first, then any cards that shared its new neighbour's rank. */
   ranks: { taskId: string; rank: string }[];
   shouldComplete: boolean | null;
@@ -46,10 +47,11 @@ export function computeBoardMove(
   const targetStatus = destId ? statusById.get(destId) : undefined;
   const column = groupTasksByStatus(tasks, statuses)[targetStatus?.id ?? INBOX_COLUMN_ID];
 
+  const isDone = targetStatus?.kind === 'done';
   return {
     taskId: activeId,
-    statusId: targetStatus?.id ?? null,
+    ...(!isDone && { statusId: targetStatus?.id ?? null }),
     ranks: computeRankUpdates(column, activeId, overId, 'boardRank'),
-    shouldComplete: targetStatus?.kind === 'done' ? true : activeTask.completedAt ? false : null,
+    shouldComplete: isDone === Boolean(activeTask.completedAt) ? null : isDone,
   };
 }

@@ -99,7 +99,8 @@ export function SettingsPage() {
       setInstallPrompt(event as BeforeInstallPromptEvent);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') navigate('/');
+      // A dialog on top handles Escape itself.
+      if (event.key === 'Escape' && !event.defaultPrevented) navigate('/');
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('keydown', onKey);

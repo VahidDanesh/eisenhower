@@ -5,6 +5,9 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
+permissions:
+  actions: write
+
 jobs:
   send_reminders:
     runs-on: ubuntu-latest
@@ -19,3 +22,9 @@ jobs:
             exit 0
           fi
           curl -fsS -X POST "${API_URL%/}/v1/cron/reminders" -H "x-cron-secret: $CRON_SECRET"
+      # GitHub turns schedules off after 60 days without commits. Enabling it again resets that.
+      - name: Keep the schedule on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/reminders-cron.yml/enable"

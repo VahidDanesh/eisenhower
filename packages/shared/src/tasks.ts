@@ -25,7 +25,8 @@ export const taskStepSchema = z
   .strict();
 export type TaskStep = z.infer<typeof taskStepSchema>;
 
-export const plainDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** YYYY-MM-DD, and a day that exists: 2026-02-30 would crash the pages that show it. */
+export const plainDateSchema = z.iso.date();
 export const taskTitleSchema = z.string().trim().min(1).max(TASK_TITLE_MAX_LENGTH);
 export const taskRankSchema = z.string().min(1).max(TASK_RANK_MAX_LENGTH);
 

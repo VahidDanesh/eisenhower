@@ -1,16 +1,15 @@
-import type { Task } from '@app/shared';
 import { generateNKeysBetween } from 'fractional-indexing';
 
 /**
  * Ranks to write so `activeId` lands where `overId` is in the sorted `column` (or on top when
- * `overId` is not a card). The first entry is the moved task. Cards below it follow only if they
+ * `overId` is not a card). The first entry is the moved one. Cards below it follow only if they
  * share the rank above it, because no key fits between equal ranks.
  */
-export function computeRankUpdates(
-  column: Task[],
+export function computeRankUpdates<F extends 'rank' | 'boardRank'>(
+  column: ({ id: string } & Record<F, string>)[],
   activeId: string,
   overId: string,
-  field: 'rank' | 'boardRank',
+  field: F,
 ): { taskId: string; rank: string }[] {
   const rest = column.filter((task) => task.id !== activeId);
   const index = Math.max(

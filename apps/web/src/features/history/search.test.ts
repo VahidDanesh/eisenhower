@@ -27,6 +27,7 @@ function makeTask(id: string, title: string, labelIds: string[] = []): Task {
 }
 
 describe('fuzzySearchTasks', () => {
+  const names = (ids: string[]) => ids.map((id) => (id === 'x7Fa92Lq' ? 'Deep work' : id));
   const tasks = [
     makeTask('1', 'Prepare quarterly budget', ['finance']),
     makeTask('2', 'Call dentist appointment', ['health']),
@@ -34,12 +35,18 @@ describe('fuzzySearchTasks', () => {
   ];
 
   it('finds tasks despite typos', () => {
-    const result = fuzzySearchTasks(tasks, 'budgt');
+    const result = fuzzySearchTasks(tasks, 'budgt', names);
     expect(result.map((t) => t.id)).toContain('1');
   });
 
   it('matches labels and returns all tasks on empty query', () => {
-    expect(fuzzySearchTasks(tasks, 'health').map((t) => t.id)).toEqual(['2']);
-    expect(fuzzySearchTasks(tasks, '')).toHaveLength(3);
+    expect(fuzzySearchTasks(tasks, 'health', names).map((t) => t.id)).toEqual(['2']);
+    expect(fuzzySearchTasks(tasks, '', names)).toHaveLength(3);
+  });
+
+  it('finds a task by the name of its label, not by the label id', () => {
+    const labelled = [makeTask('9', 'Write report', ['x7Fa92Lq'])];
+    expect(fuzzySearchTasks(labelled, 'deep work', names)).toHaveLength(1);
+    expect(fuzzySearchTasks(labelled, 'x7Fa92Lq', names)).toHaveLength(0);
   });
 });

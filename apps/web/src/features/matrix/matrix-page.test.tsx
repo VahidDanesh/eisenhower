@@ -314,6 +314,7 @@ describe('MatrixPage', () => {
       taskId: 'c1',
       completed: false,
       quadrant: 'doFirst',
+      completedAt: expect.any(Date),
     });
     mockCompletedTasks = [];
   });

@@ -1,6 +1,6 @@
 import type { Task } from '@app/shared';
 import { BarChart3, History, Keyboard, Settings, Timer, Volume2, VolumeX } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
@@ -12,6 +12,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { fuzzySearchTasks } from '@/features/history/search';
+import { useLabels } from '@/features/tasks/use-taxonomy';
 import { toggleSoundMuted, useSoundMuted } from '@/lib/sound';
 
 interface CommandPaletteProps {
@@ -32,7 +33,8 @@ export function CommandPalette({
   const muted = useSoundMuted();
   const [query, setQuery] = useState('');
 
-  const matchingTasks = useMemo(() => fuzzySearchTasks(tasks, query), [tasks, query]);
+  const { labelNames } = useLabels();
+  const matchingTasks = fuzzySearchTasks(tasks, query, labelNames);
   const q = query.trim().toLowerCase();
   const actions = [
     {

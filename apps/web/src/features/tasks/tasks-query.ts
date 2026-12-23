@@ -1,6 +1,7 @@
 import {
   compareRanks,
   createTaskInputSchema,
+  plainDateSchema,
   taskSchema,
   updateTaskInputSchema,
   type CreateTaskInput,
@@ -72,8 +73,9 @@ export function parseTaskDoc(id: string, data: DocumentData): Task | null {
     labelIds: Array.isArray(data.labelIds) ? data.labelIds : [],
     goalId: data.goalId ?? null,
     description: typeof data.description === 'string' ? data.description : '',
-    dueDate: data.dueDate ?? null,
-    today: data.today ?? null,
+    // A date that doesn't exist counts as no date, so the task still shows.
+    dueDate: plainDateSchema.safeParse(data.dueDate).data ?? null,
+    today: plainDateSchema.safeParse(data.today).data ?? null,
     steps: Array.isArray(data.steps) ? data.steps : [],
     remindAt: toDateOrNull(data.remindAt),
     remindedAt: toDateOrNull(data.remindedAt),

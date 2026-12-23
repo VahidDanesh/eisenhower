@@ -12,7 +12,12 @@ import {
   moveTask,
   updateTask,
 } from './service';
-import { completedTasksQuery, createTaskBody, updateTaskBody } from './task-schemas';
+import {
+  completedTasksQuery,
+  completeTaskBody,
+  createTaskBody,
+  updateTaskBody,
+} from './task-schemas';
 
 const jsonResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
@@ -86,13 +91,10 @@ export function createUserMcpHandler(uid: string) {
         'complete_task',
         {
           description: 'Mark a task complete or reopen it.',
-          inputSchema: z.object({
-            taskId: z.string().min(1),
-            completed: z.boolean().default(true),
-          }),
+          inputSchema: completeTaskBody.extend({ taskId: z.string().min(1) }),
         },
-        async ({ taskId, completed }) => {
-          const updated = await completeTask(uid, taskId, completed);
+        async ({ taskId, completed, localDate }) => {
+          const updated = await completeTask(uid, taskId, completed, localDate);
           return updated
             ? jsonResult(updated)
             : { isError: true, content: [{ type: 'text', text: 'Task not found' }] };
