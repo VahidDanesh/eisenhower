@@ -2,7 +2,7 @@ import { FOCUS_PRESET_MINUTES, formatCountdown, type Task } from '@app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDoc } from 'firebase/firestore';
 import { ArrowLeft, Check, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useStopwatch, useTimer } from 'react-timer-hook';
@@ -68,6 +68,7 @@ export function FocusPage() {
     autoStart: false,
     onExpire: () => {
       setExpired(true);
+      saveSession(true, plannedSec);
       playAlarm();
       toast.success(t('focus.timerFinishedToast'));
     },
@@ -85,6 +86,7 @@ export function FocusPage() {
   useWakeLock(isRunning);
 
   function resetClock(nextMinutes = minutes, nextMode = mode) {
+    saveSession(false);
     setHasStarted(false);
     setExpired(false);
     startedAtRef.current = null;
@@ -118,14 +120,14 @@ export function FocusPage() {
     else countdown.resume();
   }
 
-  function saveSession(finished: boolean) {
+  function currentSeconds() {
+    return mode === 'countup'
+      ? stopwatch.totalSeconds
+      : Math.max(0, plannedSec - countdown.totalSeconds);
+  }
+
+  function saveSession(finished: boolean, actual = currentSeconds()) {
     if (!user?.uid || !taskId || recordedRef.current || !startedAtRef.current) return;
-    const actual =
-      mode === 'countup'
-        ? stopwatch.totalSeconds
-        : expired
-          ? plannedSec
-          : Math.max(0, plannedSec - countdown.totalSeconds);
     if (!finished && actual === 0) return;
     recordedRef.current = true;
     recordFocusSession(
@@ -141,6 +143,10 @@ export function FocusPage() {
     );
   }
 
+  // Leaving through the header or the browser's back button also saves the time.
+  const saveOnLeave = useEffectEvent(() => saveSession(false));
+  useEffect(() => () => saveOnLeave(), []);
+
   function handleDone() {
     countdown.pause();
     stopwatch.pause();
@@ -154,7 +160,7 @@ export function FocusPage() {
   return (
     <section className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 py-4">
       <div className="flex w-full items-center justify-between gap-2">
-        <Button asChild variant="ghost" size="sm" onClick={() => saveSession(false)}>
+        <Button asChild variant="ghost" size="sm">
           <Link to={backTo}>
             <ArrowLeft aria-hidden="true" className="size-4" />
             {t(backLabelKey)}

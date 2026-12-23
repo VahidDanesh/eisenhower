@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/auth-context';
 import { Gate } from '@/features/billing/gate';
+import { apiUrl } from '@/lib/api';
 import { useFirestoreCollection } from '@/lib/firestore-query';
 import { collection, orderBy, query } from 'firebase/firestore';
 
@@ -15,8 +16,6 @@ interface TokenItem {
   name: string;
   prefix: string;
 }
-
-const apiUrl = () => (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
 export function ApiTokensSection() {
   const { t } = useTranslation();

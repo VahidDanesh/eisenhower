@@ -139,7 +139,7 @@ export function SettingsPage() {
     setBusy('import');
     try {
       const text = await file.text();
-      const count = await importUserData(user.uid, text);
+      const count = await importUserData(user.uid, text, plan);
       toast.success(t('settings.importedToast', { count }));
     } catch (error) {
       const isValidation =

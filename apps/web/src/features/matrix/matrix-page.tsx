@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import useSound from 'use-sound';
 import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useEntitlement } from '@/features/billing/use-entitlements';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { isForToday } from '@/features/tasks/dates';
 import { useLabels } from '@/features/tasks/use-taxonomy';
@@ -60,7 +61,13 @@ export function MatrixPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const handledOpenKeyRef = useRef<string | null>(null);
-  const { tasks, isLoading, error } = useTasks();
+  const { tasks: allTasks, isLoading, error } = useTasks();
+  const canRestore = useEntitlement('statusesAndLabels');
+  const [deletingIds, setDeletingIds] = useState<string[]>([]);
+  const tasks = useMemo(
+    () => allTasks.filter((task) => !deletingIds.includes(task.id)),
+    [allTasks, deletingIds],
+  );
   const { labels } = useLabels();
   const { createTask, restoreDeletedTask, updateTask, moveTask, completeTask, deleteTask } =
     useTaskMutations();
@@ -72,7 +79,8 @@ export function MatrixPage() {
 
   const [scheduleTask, setScheduleTask] = useState<Task | null>(null);
   const [delegateTask, setDelegateTask] = useState<Task | null>(null);
-  const [detailsTask, setDetailsTask] = useState<Task | null>(null);
+  const [openedTask, setDetailsTask] = useState<Task | null>(null);
+  const detailsTask = tasks.find((task) => task.id === openedTask?.id) ?? openedTask;
   const [inboxOpen, setInboxOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [activeQuadrant, setActiveQuadrant] = useState<QuadrantId>(loadActiveQuadrant);
@@ -282,6 +290,26 @@ export function MatrixPage() {
   }
 
   function handleDelete(task: Task) {
+    if (!canRestore) {
+      // Lower plans may not create every field again, so delete only when Undo is gone.
+      let undone = false;
+      const remove = () => {
+        if (!undone) deleteTask.mutate({ taskId: task.id, goalId: task.goalId });
+      };
+      setDeletingIds((prev) => [...prev, task.id]);
+      toast(t('matrix.deletedToast'), {
+        action: {
+          label: t('matrix.undo'),
+          onClick: () => {
+            undone = true;
+            setDeletingIds((prev) => prev.filter((id) => id !== task.id));
+          },
+        },
+        onAutoClose: remove,
+        onDismiss: remove,
+      });
+      return;
+    }
     deleteTask.mutate({ taskId: task.id, goalId: task.goalId });
     toast(t('matrix.deletedToast'), {
       action: { label: t('matrix.undo'), onClick: () => restoreDeletedTask.mutate(task) },

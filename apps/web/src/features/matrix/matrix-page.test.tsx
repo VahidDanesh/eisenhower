@@ -1,6 +1,7 @@
 import { todayDateKey, type Task } from '@app/shared';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
+import { toast, Toaster } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { MatrixPage } from './matrix-page';
@@ -35,6 +36,8 @@ vi.mock('@/components/kibo-ui/kanban', async () => {
   };
 });
 
+let mockIsPresident = true;
+vi.mock('@/features/billing/use-entitlements', () => ({ useEntitlement: () => mockIsPresident }));
 vi.mock('@/features/tasks/use-tasks', () => ({
   useTasks: () => ({
     tasks: mockTasks,
@@ -485,5 +488,59 @@ describe('MatrixPage', () => {
     });
     expect(screen.getByTestId('loc')).toHaveTextContent('');
     mockLabels = [];
+  });
+
+  it('below President, deletes only after Undo is gone', async () => {
+    mockIsPresident = false;
+    toast.dismiss(); // left over from earlier tests
+    mockDeleteMutate.mockReset();
+    mockTasks = [
+      makeTask({ id: 't1', title: 'Keep me', rank: 'a0' }),
+      makeTask({ id: 't2', title: 'Drop me', rank: 'a1' }),
+    ];
+    render(
+      <MemoryRouter>
+        <MatrixPage />
+        <Toaster duration={300} />
+      </MemoryRouter>,
+    );
+    const remove = async (title: string) => {
+      fireEvent.pointerDown(screen.getByRole('button', { name: `Task actions: ${title}` }), {
+        button: 0,
+        ctrlKey: false,
+      });
+      fireEvent.click(await screen.findByRole('menuitem', { name: /delete/i }));
+      expect(screen.queryByText(title)).not.toBeInTheDocument();
+    };
+
+    await remove('Keep me');
+    fireEvent.click(await screen.findByRole('button', { name: /undo/i }));
+    expect(screen.getByText('Keep me')).toBeInTheDocument();
+
+    await remove('Drop me');
+    await waitFor(() => expect(mockDeleteMutate).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    expect(mockDeleteMutate).toHaveBeenCalledWith({ taskId: 't2', goalId: null });
+    mockIsPresident = true;
+  });
+
+  it('saves an edit opened with the e key after an earlier Escape', () => {
+    mockUpdateMutate.mockReset();
+    mockTasks = [makeTask({ id: 't1', title: 'Draft spec', rank: 'a0' })];
+    renderMatrix();
+    fireEvent.focus(screen.getByText('Draft spec').closest('[data-task-id]')!);
+    const edit = () => {
+      fireEvent.keyDown(document.body, { key: 'e', code: 'KeyE' });
+      fireEvent.keyUp(document.body, { key: 'e', code: 'KeyE' });
+    };
+    edit();
+    fireEvent.keyDown(screen.getByLabelText(/task title/i), { key: 'Escape' });
+    edit();
+    const input = screen.getByLabelText(/task title/i);
+    fireEvent.change(input, { target: { value: 'Final spec' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(mockUpdateMutate).toHaveBeenCalledWith({
+      taskId: 't1',
+      patch: { title: 'Final spec' },
+    });
   });
 });

@@ -5,7 +5,7 @@ import {
   type UpdateTaskInput,
 } from '@app/shared';
 import { Trash2, X } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -50,28 +50,28 @@ function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
   const { goals } = useGoals();
   const { labels } = useLabels();
   const { statuses } = useStatuses();
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void } | null>(
+    null,
+  );
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
+  /** Drops the waiting text save and returns it. */
+  const takePending = useCallback(() => {
+    const pending = pendingRef.current;
+    if (pending) clearTimeout(pending.timer);
+    pendingRef.current = null;
+    return pending;
   }, []);
+  const flushPending = useCallback(() => takePending()?.save(), [takePending]);
+
+  // Closing the panel must not lose the last words typed.
+  useEffect(() => flushPending, [flushPending]);
 
   function saveTextDebounced(patch: UpdateTaskInput) {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => onSave(task.id, patch), 400);
-  }
-
-  function flushTitle(next: string) {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    const trimmed = next.trim();
-    if (trimmed && trimmed !== task.title) onSave(task.id, { title: trimmed });
-  }
-
-  function flushDescription(next: string) {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (next !== task.description) onSave(task.id, { description: next });
+    takePending();
+    pendingRef.current = {
+      timer: setTimeout(flushPending, 400),
+      save: () => onSave(task.id, patch),
+    };
   }
 
   function setReminder(next: Date | null) {
@@ -120,8 +120,9 @@ function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
                 const next = event.target.value;
                 setTitle(next);
                 if (next.trim()) saveTextDebounced({ title: next.trim() });
+                else takePending();
               }}
-              onBlur={() => flushTitle(title)}
+              onBlur={flushPending}
             />
           </div>
 
@@ -160,7 +161,7 @@ function TaskDetailsBody({ task, onSave }: TaskDetailsBodyProps) {
                   setDescription(next);
                   saveTextDebounced({ description: next });
                 }}
-                onBlur={() => flushDescription(description)}
+                onBlur={flushPending}
               />
             ) : (
               <div

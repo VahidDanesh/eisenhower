@@ -126,7 +126,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await firebaseSignOut(getAuthOrThrow());
+    const auth = getAuthOrThrow();
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      // Offline this can hang, so signing out waits at most 3 seconds for it.
+      await Promise.race([
+        import('@/lib/push').then(({ removePushToken }) => removePushToken(uid)).catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]);
+    }
+    await firebaseSignOut(auth);
     setUser(null);
   }, [setUser]);
 

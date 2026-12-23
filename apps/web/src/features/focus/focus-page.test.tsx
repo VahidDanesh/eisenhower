@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { User } from 'firebase/auth';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -128,5 +128,31 @@ describe('FocusPage', () => {
       actualSec: 0,
       finished: true,
     });
+  });
+
+  it('saves the time once when the timer ends, and keeps it when another round starts', () => {
+    vi.useFakeTimers();
+    mockRecordFocus.mockReset();
+    renderFocus();
+    fireEvent.click(screen.getByRole('button', { name: '15 min' }));
+    fireEvent.click(screen.getByRole('button', { name: /start/i }));
+    act(() => vi.advanceTimersByTime(16 * 60_000));
+    expect(mockRecordFocus).toHaveBeenCalledTimes(1);
+    expect(mockRecordFocus.mock.calls[0][0]).toMatchObject({ actualSec: 900, finished: true });
+    vi.useRealTimers();
+  });
+
+  it('saves the time when the page is left another way', () => {
+    vi.useFakeTimers();
+    mockRecordFocus.mockReset();
+    const { unmount } = renderFocus();
+    fireEvent.click(screen.getByRole('button', { name: /start/i }));
+    act(() => vi.advanceTimersByTime(60_000));
+    unmount();
+    vi.useRealTimers();
+    expect(mockRecordFocus).toHaveBeenCalledTimes(1);
+    const saved = mockRecordFocus.mock.calls[0][0] as { actualSec: number; finished: boolean };
+    expect(saved.finished).toBe(false);
+    expect(saved.actualSec).toBeGreaterThan(55);
   });
 });

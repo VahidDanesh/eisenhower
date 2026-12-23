@@ -12,7 +12,7 @@ import { deleteUserAccountData } from './backup';
 
 export function DeleteAccountPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [confirmText, setConfirmText] = useState('');
   const [password, setPassword] = useState('');
@@ -30,6 +30,7 @@ export function DeleteAccountPage() {
     setBusy(true);
     try {
       await deleteUserAccountData(user, password);
+      await signOut();
       toast.success(t('settings.deletedToast'));
       navigate('/sign-in', { replace: true });
     } catch (error) {

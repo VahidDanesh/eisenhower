@@ -1,6 +1,13 @@
-import { parseBackupJson, type BackupPayload, type BackupStatsEntry } from '@app/shared';
 import {
-  deleteUser,
+  hasFeature,
+  labelSchema,
+  parseBackupJson,
+  statusSchema,
+  type BackupPayload,
+  type BackupStatsEntry,
+  type PlanId,
+} from '@app/shared';
+import {
   EmailAuthProvider,
   GoogleAuthProvider,
   reauthenticateWithCredential,
@@ -11,11 +18,15 @@ import {
   collection,
   doc,
   getDocs,
+  orderBy,
+  query,
   serverTimestamp,
   Timestamp,
   writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
+import { parseGoalDoc } from '@/features/goals/use-goals';
+import { apiUrl } from '@/lib/api';
 import { getFirebaseServices } from '@/lib/firebase';
 import { toDateOrNull } from '@/lib/firestore-query';
 
@@ -34,9 +45,17 @@ async function commitInBatches(ops: Array<(batch: ReturnType<typeof writeBatch>)
 
 export async function exportUserData(uid: string): Promise<void> {
   const { db } = getFirebaseServices();
-  const [tasksSnap, sessionsSnap, statsSnap] = await Promise.all(
-    (['tasks', 'focusSessions', 'stats'] as const).map((name) =>
-      getDocs(collection(db, 'users', uid, name)),
+  const [tasksSnap, sessionsSnap, statsSnap, labelsSnap, statusesSnap, goalsSnap] =
+    await Promise.all(
+      (['tasks', 'focusSessions', 'stats', 'labels', 'statuses', 'goals'] as const).map((name) =>
+        getDocs(collection(db, 'users', uid, name)),
+      ),
+    );
+  const notes = await Promise.all(
+    tasksSnap.docs.map(async (task) =>
+      (await getDocs(query(collection(task.ref, 'notes'), orderBy('createdAt', 'asc')))).docs.map(
+        (note) => ({ id: note.id, taskId: task.id, body: String(note.data().body ?? '') }),
+      ),
     ),
   );
   const stats = Object.fromEntries(statsSnap.docs.map((s) => [s.id, s.data() as BackupStatsEntry]));
@@ -83,6 +102,31 @@ export async function exportUserData(uid: string): Promise<void> {
       };
     }),
     stats,
+    // One damaged record must not make the whole file unreadable, so those are left out.
+    labels: labelsSnap.docs.flatMap(
+      (s) => labelSchema.safeParse({ ...s.data(), id: s.id }).data ?? [],
+    ),
+    statuses: statusesSnap.docs.flatMap(
+      (s) => statusSchema.safeParse({ ...s.data(), id: s.id }).data ?? [],
+    ),
+    goals: goalsSnap.docs.flatMap((s) => {
+      const goal = parseGoalDoc(s.id, s.data());
+      if (!goal) return [];
+      return [
+        {
+          id: goal.id,
+          title: goal.title,
+          description: goal.description,
+          quarter: goal.quarter,
+          rank: goal.rank,
+          statusId: goal.statusId,
+          labelIds: goal.labelIds,
+          dueDate: goal.dueDate,
+          completedAt: toIso(goal.completedAt),
+        },
+      ];
+    }),
+    notes: notes.flat(),
   };
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
@@ -94,53 +138,69 @@ export async function exportUserData(uid: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-export async function importUserData(uid: string, rawJson: string): Promise<number> {
+/** Adds what is missing from the account. Never changes anything that is already there. */
+export async function importUserData(uid: string, rawJson: string, plan: PlanId): Promise<number> {
   const payload = parseBackupJson(rawJson);
   const { db } = getFirebaseServices();
-  const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [
-    ...payload.tasks.map(
-      (task) => (batch: ReturnType<typeof writeBatch>) =>
-        batch.set(doc(db, 'users', uid, 'tasks', task.id), {
-          title: task.title,
-          quadrant: task.quadrant,
-          rank: task.rank,
-          boardRank: task.boardRank,
-          statusId: task.statusId,
-          labelIds: task.labelIds,
-          goalId: task.goalId,
-          description: task.description,
-          dueDate: task.dueDate,
-          today: task.today,
-          steps: task.steps,
-          remindAt: toTs(task.remindAt),
-          remindedAt: toTs(task.remindedAt),
-          delegatedTo: task.delegatedTo
-            ? { email: task.delegatedTo.email, at: toTs(task.delegatedTo.at) }
-            : null,
-          completedAt: toTs(task.completedAt),
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          source: 'app',
-        }),
-    ),
-    ...payload.focusSessions.map(
-      (s) => (batch: ReturnType<typeof writeBatch>) =>
-        batch.set(doc(db, 'users', uid, 'focusSessions', s.id), {
-          taskId: s.taskId,
-          startedAt: toTs(s.startedAt),
-          plannedSec: s.plannedSec,
-          actualSec: s.actualSec,
-          finished: s.finished,
-        }),
-    ),
-    ...Object.entries(payload.stats).map(
-      ([dateKey, entry]) =>
-        (batch: ReturnType<typeof writeBatch>) =>
-          batch.set(doc(db, 'users', uid, 'stats', dateKey), entry, { merge: true }),
-    ),
-  ];
+  const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
+
+  async function addMissing<T>(
+    path: string,
+    items: T[],
+    toDoc: (item: T) => { id: string; data: DocumentData },
+  ): Promise<number> {
+    if (items.length === 0) return 0;
+    const col = collection(db, 'users', uid, ...path.split('/'));
+    const existing = new Set((await getDocs(col)).docs.map((d) => d.id));
+    const missing = items.map(toDoc).filter((item) => !existing.has(item.id));
+    ops.push(
+      ...missing.map(({ id, data }) => (batch: ReturnType<typeof writeBatch>) => {
+        batch.set(doc(col, id), data);
+      }),
+    );
+    return missing.length;
+  }
+
+  const now = { createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  const added = await addMissing('tasks', payload.tasks, ({ id, ...task }) => ({
+    id,
+    data: {
+      ...task,
+      remindAt: toTs(task.remindAt),
+      remindedAt: toTs(task.remindedAt),
+      delegatedTo: task.delegatedTo
+        ? { email: task.delegatedTo.email, at: toTs(task.delegatedTo.at) }
+        : null,
+      completedAt: toTs(task.completedAt),
+      ...now,
+      source: 'app',
+    },
+  }));
+  await addMissing('focusSessions', payload.focusSessions, ({ id, ...session }) => ({
+    id,
+    data: { ...session, startedAt: toTs(session.startedAt) },
+  }));
+  await addMissing('stats', Object.entries(payload.stats), ([id, data]) => ({ id, data }));
+  // The rules refuse these on lower plans, which would fail the whole import.
+  if (hasFeature(plan, 'statusesAndLabels')) {
+    await addMissing('labels', payload.labels, ({ id, ...data }) => ({ id, data }));
+    await addMissing('statuses', payload.statuses, ({ id, ...data }) => ({ id, data }));
+  }
+  if (hasFeature(plan, 'quarterlyGoals')) {
+    await addMissing('goals', payload.goals, ({ id, ...goal }) => ({
+      id,
+      data: { ...goal, completedAt: toTs(goal.completedAt), ...now },
+    }));
+    for (const taskId of new Set(payload.notes.map((note) => note.taskId))) {
+      await addMissing(
+        `tasks/${taskId}/notes`,
+        payload.notes.filter((note) => note.taskId === taskId),
+        ({ id, body }) => ({ id, data: { body, createdAt: serverTimestamp() } }),
+      );
+    }
+  }
   await commitInBatches(ops);
-  return payload.tasks.length;
+  return added;
 }
 
 export async function reauthenticateCurrentUser(user: User, password?: string): Promise<void> {
@@ -160,26 +220,10 @@ export async function reauthenticateCurrentUser(user: User, password?: string): 
 
 export async function deleteUserAccountData(user: User, password?: string): Promise<void> {
   await reauthenticateCurrentUser(user, password);
-  const { db } = getFirebaseServices();
-  const refs = [];
-  const tasksSnap = await getDocs(collection(db, 'users', user.uid, 'tasks'));
-  for (const taskDoc of tasksSnap.docs) {
-    const notesSnap = await getDocs(
-      collection(db, 'users', user.uid, 'tasks', taskDoc.id, 'notes'),
-    );
-    refs.push(...notesSnap.docs.map((n) => n.ref), taskDoc.ref);
-  }
-  for (const name of [
-    'labels',
-    'statuses',
-    'goals',
-    'focusSessions',
-    'stats',
-    'pushTokens',
-  ] as const) {
-    refs.push(...(await getDocs(collection(db, 'users', user.uid, name))).docs.map((d) => d.ref));
-  }
-  refs.push(doc(db, 'users', user.uid, 'private', 'calendar'), doc(db, 'users', user.uid));
-  await commitInBatches(refs.map((ref) => (b) => b.delete(ref)));
-  await deleteUser(user);
+  // The API also revokes API tokens and calendar links, which the app itself may not touch.
+  const res = await fetch(`${apiUrl()}/v1/account`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${await user.getIdToken(true)}` },
+  });
+  if (!res.ok) throw new Error('Account deletion failed');
 }

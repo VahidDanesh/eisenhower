@@ -70,4 +70,30 @@ describe('TaskDetailsSheet autosave', () => {
     );
     expect(screen.getByText(/January 2027/i)).toBeInTheDocument();
   });
+
+  it('saves the last words typed when the panel closes at once', () => {
+    const onSave = vi.fn();
+    const { unmount } = render(
+      <TaskDetailsSheet task={sampleTask} onOpenChange={vi.fn()} onSave={onSave} />,
+    );
+    fireEvent.change(screen.getByDisplayValue('Plan trip'), {
+      target: { value: 'Plan trip home' },
+    });
+    expect(onSave).not.toHaveBeenCalled();
+    unmount();
+    expect(onSave).toHaveBeenCalledExactlyOnceWith('t1', { title: 'Plan trip home' });
+  });
+
+  it('saves a title that is typed back to what it was', () => {
+    vi.useFakeTimers();
+    const onSave = vi.fn();
+    render(<TaskDetailsSheet task={sampleTask} onOpenChange={vi.fn()} onSave={onSave} />);
+    const title = screen.getByDisplayValue('Plan trip');
+    fireEvent.change(title, { target: { value: 'Other' } });
+    vi.advanceTimersByTime(500);
+    fireEvent.change(title, { target: { value: 'Plan trip' } });
+    fireEvent.blur(title);
+    vi.useRealTimers();
+    expect(onSave).toHaveBeenLastCalledWith('t1', { title: 'Plan trip' });
+  });
 });

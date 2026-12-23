@@ -3,6 +3,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
 import type { MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
+import { deleteAccount } from './account';
 import { createOrRotateFeedLink, getFeedIcsForToken, loadExternalEvents } from './calendar-feeds';
 import { createUserMcpHandler } from './mcp';
 import { sendDueReminders, verifyCronSecret } from './reminders';
@@ -100,6 +101,13 @@ app.delete('/v1/tokens/:id', async (c) => {
   if (!auth.ok) return c.json({ error: auth.error }, auth.status);
   const revoked = await revokeApiToken(auth.uid, c.req.param('id'));
   return revoked ? c.json({ ok: true }) : c.json({ error: 'Token not found' }, 404);
+});
+
+app.delete('/v1/account', async (c) => {
+  const auth = await verifyFirebaseIdToken(c.req.header('Authorization'), { anyPlan: true });
+  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  await deleteAccount(auth.uid);
+  return c.json({ ok: true });
 });
 
 // REST API routes (OpenAPI documented)
