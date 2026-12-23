@@ -17,6 +17,7 @@ import useSound from 'use-sound';
 import { KanbanProvider, type DragEndEvent } from '@/components/kibo-ui/kanban';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
+import { isForToday } from '@/features/tasks/dates';
 import { useLabels } from '@/features/tasks/use-taxonomy';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { useSoundMuted } from '@/lib/sound';
@@ -87,7 +88,9 @@ export function MatrixPage() {
   const todayKey = todayDateKey();
   const todayTasks = useMemo(
     () =>
-      tasks.filter((task) => task.today === todayKey).sort((a, b) => compareRanks(a.rank, b.rank)),
+      tasks
+        .filter((task) => isForToday(task, todayKey))
+        .sort((a, b) => compareRanks(a.rank, b.rank)),
     [tasks, todayKey],
   );
   const orderedTasks = useMemo(() => QUADRANTS.flatMap((meta) => grouped[meta.id]), [grouped]);
@@ -202,6 +205,10 @@ export function MatrixPage() {
   }
 
   function handleToggleToday(task: Task) {
+    if (task.dueDate === todayKey) {
+      toast.info(t('today.dueToast'));
+      return;
+    }
     if (task.today === todayKey) {
       updateTask.mutate({ taskId: task.id, patch: { today: null } });
       return;
@@ -490,6 +497,7 @@ export function MatrixPage() {
             key={scheduleTask.id}
             task={scheduleTask}
             onOpenChange={(open) => !open && setScheduleTask(null)}
+            onSaveDate={(taskId, dueDate) => updateTask.mutate({ taskId, patch: { dueDate } })}
           />
         ) : null}
         {delegateTask ? (

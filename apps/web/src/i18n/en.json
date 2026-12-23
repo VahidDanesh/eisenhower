@@ -48,6 +48,7 @@
     "delegatedBadge": "to {{email}}",
     "scheduleTitle": "Schedule task",
     "scheduleTime": "Start time",
+    "saveDate": "Save date",
     "addToCalendar": "Add to calendar",
     "delegateTitle": "Delegate task",
     "delegateEmailLabel": "Recipient email",
@@ -435,10 +436,11 @@
   },
   "today": {
     "badge": "Today",
-    "stripLabel": "Today's 3 picks",
+    "stripLabel": "Today's tasks",
     "addAction": "Today",
     "removeAction": "Remove from today",
-    "limitToast": "You have 3 for today. Finish or unpick one."
+    "limitToast": "You have 3 for today. Finish or unpick one.",
+    "dueToast": "This is due today. Change its due date to take it off."
   },
   "now": {
     "title": "Now",

@@ -378,6 +378,22 @@ describe('MatrixPage', () => {
     expect(badge).toHaveAttribute('data-variant', 'destructive');
   });
 
+  it('tags a task due today without picking it, and keeps it when t is pressed', () => {
+    mockTasks = [
+      makeTask({ id: 't1', title: 'Due now', rank: 'a0', dueDate: todayDateKey() }),
+      makeTask({ id: 't2', title: 'Due later', rank: 'a1', dueDate: '2099-01-01' }),
+    ];
+    renderMatrix();
+    const strip = screen.getByLabelText("Today's tasks");
+    expect(strip).toHaveTextContent('Due now');
+    expect(strip).not.toHaveTextContent('Due later');
+    const row = document.querySelector<HTMLElement>('[data-task-id="t1"]')!;
+    expect(row).toHaveTextContent('Today');
+    fireEvent.focus(row);
+    fireEvent.keyDown(document.body, { key: 't' });
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
   it('shows today strip and blocks picking a 4th task for today with t key', () => {
     mockUpdateMutate.mockReset();
     const today = todayDateKey();
@@ -388,7 +404,7 @@ describe('MatrixPage', () => {
       makeTask({ id: 't4', title: 'Fourth task', rank: 'a3' }),
     ];
     renderMatrix();
-    expect(screen.getByLabelText("Today's 3 picks")).toBeInTheDocument();
+    expect(screen.getByLabelText("Today's tasks")).toBeInTheDocument();
     fireEvent.focus(screen.getByText('Fourth task').closest('[data-task-id]')!);
     fireEvent.keyDown(document.body, { key: 't' });
     expect(mockUpdateMutate).not.toHaveBeenCalled();

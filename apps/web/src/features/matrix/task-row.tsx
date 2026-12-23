@@ -1,10 +1,4 @@
-import {
-  TASK_TITLE_MAX_LENGTH,
-  todayDateKey,
-  type QuadrantId,
-  type Task,
-  type TaskLabel,
-} from '@app/shared';
+import { TASK_TITLE_MAX_LENGTH, type QuadrantId, type Task, type TaskLabel } from '@app/shared';
 import {
   ArrowRightLeft,
   CalendarPlus,
@@ -34,7 +28,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { formatPlainDate, isOverdue } from '@/features/tasks/dates';
+import { formatPlainDate, isForToday, isOverdue, todayPlainDate } from '@/features/tasks/dates';
 import { LabelBadges } from '@/features/tasks/taxonomy-pickers';
 import { cn } from '@/lib/utils';
 import { QUADRANTS } from './quadrants';
@@ -79,7 +73,8 @@ export function TaskRow({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelledRef = useRef(false);
-  const isToday = task.today === todayDateKey();
+  const isToday = isForToday(task);
+  const isDueToday = task.dueDate === todayPlainDate();
   const doneSteps = task.steps.filter((s) => s.done).length;
 
   if (editTrigger !== seenTrigger) {
@@ -203,7 +198,7 @@ export function TaskRow({
                 {doneSteps}/{task.steps.length}
               </Badge>
             ) : null}
-            {task.dueDate ? (
+            {task.dueDate && !isDueToday ? (
               <Badge
                 variant={isOverdue(task.dueDate) ? 'destructive' : 'outline'}
                 className="shrink-0 text-[10px]"
@@ -253,7 +248,7 @@ export function TaskRow({
               {t('matrix.detailsAction')}
             </DropdownMenuItem>
           ) : null}
-          {onToggleToday ? (
+          {onToggleToday && !isDueToday ? (
             <DropdownMenuItem onSelect={() => onToggleToday(task)}>
               <Sun aria-hidden="true" className="size-4" />
               {t(isToday ? 'today.removeAction' : 'today.addAction')}

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import useSound from 'use-sound';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { isForToday } from '@/features/tasks/dates';
 import { StepsList } from '@/features/tasks/steps-list';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
@@ -25,7 +26,7 @@ function pickCandidates(tasks: Task[], todayKey: string, pinnedId: string | null
     }
   };
   if (pinnedId) pushAll(tasks.filter((item) => item.id === pinnedId));
-  pushAll(tasks.filter((item) => item.today === todayKey));
+  pushAll(tasks.filter((item) => isForToday(item, todayKey)));
   pushAll(tasks.filter((item) => item.quadrant === 'doFirst'));
   pushAll(tasks.filter((item) => item.quadrant === 'schedule'));
   return out;
