@@ -1,4 +1,4 @@
-import { quarterKeyFromYearMonth } from '@app/shared';
+import { quarterKeyFromYearMonth, type Task } from '@app/shared';
 
 export function todayPlainDate(): string {
   return Temporal.Now.plainDateISO().toString();
@@ -12,6 +12,14 @@ export function currentQuarterKey(): string {
 export function isOverdue(dueDate: string | null, today = todayPlainDate()): boolean {
   if (!dueDate) return false;
   return Temporal.PlainDate.compare(dueDate, today) < 0;
+}
+
+/** Picked for today, or due today. */
+export function isForToday(
+  task: Pick<Task, 'today' | 'dueDate'>,
+  today = todayPlainDate(),
+): boolean {
+  return task.today === today || task.dueDate === today;
 }
 
 export function dateToPlainDate(date: Date): string {

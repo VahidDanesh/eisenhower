@@ -2,6 +2,7 @@ import { todayDateKey, type Task } from '@app/shared';
 import { AddToCalendarButton } from 'add-to-calendar-button-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
   Dialog,
@@ -12,11 +13,13 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useEntitlement } from '@/features/billing/use-entitlements';
 import { plainDateToDate } from '@/features/tasks/dates';
 
 interface ScheduleDialogProps {
   task: Task | null;
   onOpenChange: (open: boolean) => void;
+  onSaveDate: (taskId: string, dueDate: string) => void;
 }
 
 function addOneHour(date: Date, time: string): { endDate: string; endTime: string } {
@@ -28,8 +31,9 @@ function addOneHour(date: Date, time: string): { endDate: string; endTime: strin
   };
 }
 
-export function ScheduleDialog({ task, onOpenChange }: ScheduleDialogProps) {
+export function ScheduleDialog({ task, onOpenChange, onSaveDate }: ScheduleDialogProps) {
   const { t } = useTranslation();
+  const canSetDueDate = useEntitlement('taskDetails');
   const [date, setDate] = useState<Date>(() =>
     task?.dueDate ? plainDateToDate(task.dueDate) : new Date(),
   );
@@ -62,6 +66,19 @@ export function ScheduleDialog({ task, onOpenChange }: ScheduleDialogProps) {
             onSelect={(next) => next && setDate(next)}
             className="rounded-md border"
           />
+
+          {canSetDueDate ? (
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => {
+                onSaveDate(task.id, startDate);
+                onOpenChange(false);
+              }}
+            >
+              {t('matrix.saveDate')}
+            </Button>
+          ) : null}
 
           <div className="flex w-full items-center gap-3">
             <Label htmlFor="schedule-time" className="shrink-0">

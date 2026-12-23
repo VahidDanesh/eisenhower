@@ -378,6 +378,51 @@ describe('MatrixPage', () => {
     expect(badge).toHaveAttribute('data-variant', 'destructive');
   });
 
+  it('tags a task due today without picking it, and keeps it when t is pressed', () => {
+    mockTasks = [
+      makeTask({ id: 't1', title: 'Due now', rank: 'a0', dueDate: todayDateKey() }),
+      makeTask({ id: 't2', title: 'Due later', rank: 'a1', dueDate: '2099-01-01' }),
+    ];
+    renderMatrix();
+    const strip = screen.getByLabelText("Today's tasks");
+    expect(strip).toHaveTextContent('Due now');
+    expect(strip).not.toHaveTextContent('Due later');
+    const row = document.querySelector<HTMLElement>('[data-task-id="t1"]')!;
+    expect(row).toHaveTextContent('Today');
+    fireEvent.focus(row);
+    fireEvent.keyDown(document.body, { key: 't', code: 'KeyT' });
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
+  it('acts on the task under the mouse, but not behind an open dialog', () => {
+    mockUpdateMutate.mockReset();
+    mockTasks = [
+      makeTask({ id: 't1', title: 'First', rank: 'a0' }),
+      makeTask({ id: 't2', title: 'Second', rank: 'a1' }),
+    ];
+    renderMatrix();
+    const pressT = () => {
+      fireEvent.keyDown(document.body, { key: 't', code: 'KeyT' });
+      fireEvent.keyUp(document.body, { key: 't', code: 'KeyT' });
+    };
+    const row = (title: string) => screen.getByText(title).closest('[data-task-id]')!;
+    fireEvent.mouseMove(row('Second'), { movementX: 4 });
+    // The list shifted under a still mouse: the selection must stay.
+    fireEvent.mouseMove(row('First'), { movementX: 0 });
+    pressT();
+    expect(mockUpdateMutate).toHaveBeenCalledExactlyOnceWith({
+      taskId: 't2',
+      patch: { today: todayDateKey() },
+    });
+
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.append(dialog);
+    pressT();
+    dialog.remove();
+    expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
+  });
+
   it('shows today strip and blocks picking a 4th task for today with t key', () => {
     mockUpdateMutate.mockReset();
     const today = todayDateKey();
@@ -388,9 +433,9 @@ describe('MatrixPage', () => {
       makeTask({ id: 't4', title: 'Fourth task', rank: 'a3' }),
     ];
     renderMatrix();
-    expect(screen.getByLabelText("Today's 3 picks")).toBeInTheDocument();
+    expect(screen.getByLabelText("Today's tasks")).toBeInTheDocument();
     fireEvent.focus(screen.getByText('Fourth task').closest('[data-task-id]')!);
-    fireEvent.keyDown(document.body, { key: 't' });
+    fireEvent.keyDown(document.body, { key: 't', code: 'KeyT' });
     expect(mockUpdateMutate).not.toHaveBeenCalled();
   });
 

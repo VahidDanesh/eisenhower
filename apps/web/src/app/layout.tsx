@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/auth-context';
 import { useEntitlement } from '@/features/billing/use-entitlements';
 import { QuickCapture } from '@/features/inbox/quick-capture';
+import { isDialogOpen } from '@/features/matrix/shortcuts';
 import { ShortcutsDialog } from '@/features/matrix/shortcuts-dialog';
 import { useTasks } from '@/features/tasks/use-tasks';
 import { cn } from '@/lib/utils';
@@ -62,7 +63,14 @@ export function AppLayout() {
   const signedIn = !loading && Boolean(user);
 
   useHotkeys('mod+k', () => signedIn && setPaletteOpen((prev) => !prev), { preventDefault: true });
-  useHotkeys('shift+/', () => signedIn && setShortcutsOpen(true), { preventDefault: true });
+  useHotkeys('shift+slash', () => signedIn && setShortcutsOpen(true), { preventDefault: true });
+
+  // Matrix handles these itself; from the other views they open Matrix first.
+  useHotkeys('i, n', (event) => navigate(`/?open=${event.code === 'KeyN' ? 'new' : 'inbox'}`), {
+    enabled: signedIn && (isNow || isBoard || isGoals || isCalendar),
+    preventDefault: true,
+    ignoreEventWhen: isDialogOpen,
+  });
 
   const openFilter = () => {
     navigate(isMatrix ? '/?open=toggle-filter' : '/?open=filter', { replace: isMatrix });
