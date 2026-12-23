@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, doc, getDoc, setDoc } from 'firebase/firestore';
 import { CalendarSync, Copy, Link2, Plus, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,9 +8,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/auth-context';
 import { Gate } from '@/features/billing/gate';
+import { apiUrl } from '@/lib/api';
 import { getFirebaseServices, readFirebaseConfig } from '@/lib/firebase';
 
-const apiUrl = () => (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 const hostOf = (raw: string) => {
   try {
     return new URL(raw.replace(/^webcal:\/\//i, 'https://')).hostname;
@@ -55,12 +55,15 @@ export function CalendarConnectionsSection() {
     },
   });
 
-  const saveFeeds = async (next: string[]) => {
+  // Adds or removes one link, so links that are not loaded yet are never overwritten.
+  const saveFeeds = async (change: ReturnType<typeof arrayUnion>) => {
     if (!user) return;
-    await setDoc(doc(getFirebaseServices().db, 'users', user.uid, 'private', 'calendar'), {
-      feedUrls: next,
-    });
-    qc.setQueryData(key, next);
+    await setDoc(
+      doc(getFirebaseServices().db, 'users', user.uid, 'private', 'calendar'),
+      { feedUrls: change },
+      { merge: true },
+    );
+    void qc.invalidateQueries({ queryKey: key });
     void qc.invalidateQueries({ queryKey: ['externalCalendar', user.uid] });
   };
 
@@ -69,7 +72,7 @@ export function CalendarConnectionsSection() {
     const url = draft.trim();
     if (!url || feedUrls.length >= 3 || feedUrls.includes(url)) return;
     try {
-      await saveFeeds([...feedUrls, url]);
+      await saveFeeds(arrayUnion(url));
       setDraft('');
     } catch {
       toast.error(t('calendarSync.saveError'));
@@ -116,7 +119,11 @@ export function CalendarConnectionsSection() {
                   variant="ghost"
                   size="icon-xs"
                   aria-label={t('calendarSync.removeFeed', { index: idx + 1 })}
-                  onClick={() => void saveFeeds(feedUrls.filter((u) => u !== url))}
+                  onClick={() =>
+                    void saveFeeds(arrayRemove(url)).catch(() =>
+                      toast.error(t('calendarSync.saveError')),
+                    )
+                  }
                 >
                   <X aria-hidden="true" className="size-3.5" />
                 </Button>

@@ -87,13 +87,13 @@ export function TaskRow({
 
   useEffect(() => {
     if (editing) {
+      cancelledRef.current = false;
       inputRef.current?.focus();
       inputRef.current?.select();
     }
   }, [editing]);
 
   function startEditing() {
-    cancelledRef.current = false;
     setDraft(task.title);
     setEditing(true);
   }

@@ -24,6 +24,7 @@ import { useEntitlement } from '@/features/billing/use-entitlements';
 import { groupTasksByQuadrant, nextRankForQuadrant } from '@/features/matrix/quadrants';
 import { useTaskMutations } from '@/features/tasks/use-task-mutations';
 import { useTasks } from '@/features/tasks/use-tasks';
+import { apiUrl } from '@/lib/api';
 import { readFirebaseConfig } from '@/lib/firebase';
 import {
   EXTERNAL_EVENT_PREFIX,
@@ -36,8 +37,6 @@ import {
 const TaskDetailsSheet = lazy(() =>
   import('@/features/matrix/task-details-sheet').then((m) => ({ default: m.TaskDetailsSheet })),
 );
-
-const apiUrl = () => (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
 const CALENDARS = {
   doFirst: {
@@ -85,7 +84,8 @@ function CalendarView() {
         window.matchMedia('(prefers-color-scheme: dark)').matches));
   const { tasks } = useTasks();
   const { createTask, updateTask } = useTaskMutations();
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [openedTask, setSelectedTask] = useState<Task | null>(null);
+  const selectedTask = tasks.find((task) => task.id === openedTask?.id) ?? openedTask;
   const [selectedExt, setSelectedExt] = useState<ExternalEventDto | null>(null);
   const [failedExtData, setFailedExtData] = useState<unknown>(null);
   const [quickAddDate, setQuickAddDate] = useState<string | null>(null);

@@ -42,10 +42,36 @@ describe('backupSchema', () => {
       stats: {
         '2026-12-19': { focusSec: 1500, created: 1 },
       },
+      labels: [{ id: 'launch', name: 'Launch', color: '#2563eb' }],
+      statuses: [{ id: 'st', name: 'Doing', color: '#0f766e', rank: 'a1', kind: 'doing' }],
+      goals: [
+        {
+          id: 'g1',
+          title: 'Launch the app',
+          description: '',
+          quarter: '2026-Q4',
+          rank: 'a0',
+          statusId: null,
+          labelIds: [],
+          dueDate: null,
+          completedAt: null,
+        },
+      ],
+      notes: [{ id: 'n1', taskId: 't1', body: 'Ask Sam' }],
     };
 
     const parsed = parseBackupJson(JSON.stringify(sample));
     expect(parsed).toEqual(sample);
+  });
+
+  it('still reads backups made before labels, statuses, goals and notes were included', () => {
+    const old = { version: 1, exportedAt: '2026-12-19T00:00:00.000Z', tasks: [] };
+    expect(parseBackupJson(JSON.stringify(old))).toMatchObject({
+      labels: [],
+      statuses: [],
+      goals: [],
+      notes: [],
+    });
   });
 
   it('rejects wrong versions and malformed tasks', () => {

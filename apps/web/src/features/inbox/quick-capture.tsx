@@ -40,7 +40,7 @@ export function QuickCapture({ isMatrix }: { isMatrix: boolean }) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const parsed = parseQuickAdd(draft);
+    const parsed = parseQuickAdd(draft, undefined, !canUseInbox);
     if (!parsed.title) return;
     if (parsed.title.length > TASK_TITLE_MAX_LENGTH) {
       toast.error(t('matrix.addTooLong', { max: TASK_TITLE_MAX_LENGTH }));
@@ -52,8 +52,8 @@ export function QuickCapture({ isMatrix }: { isMatrix: boolean }) {
       title: parsed.title,
       quadrant,
       rank: nextRankForQuadrant(targetList),
-      dueDate: canUseInbox ? parsed.dueDate : null,
-      labelIds: canUseInbox ? labelIdsForTags(parsed.labelIds) : [],
+      dueDate: parsed.dueDate,
+      labelIds: labelIdsForTags(parsed.labelIds),
     });
     setDraft('');
     toast.success(t('capture.savedToast'));

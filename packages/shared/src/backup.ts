@@ -13,6 +13,8 @@ import {
   taskStepSchema,
   taskTitleSchema,
 } from './tasks';
+import { goalSchema } from './goals';
+import { labelSchema, statusSchema } from './taxonomy';
 import { FOCUS_MAX_SECONDS } from './focus';
 
 const isoDateString = z.iso.datetime();
@@ -75,6 +77,27 @@ export const backupSchema = z
     tasks: z.array(backupTaskSchema),
     focusSessions: z.array(backupFocusSessionSchema).default([]),
     stats: z.record(plainDateSchema, backupStatsEntrySchema).default({}),
+    // Older backups do not have these.
+    labels: z.array(labelSchema).default([]),
+    statuses: z.array(statusSchema).default([]),
+    goals: z
+      .array(
+        goalSchema
+          .omit({ createdAt: true, updatedAt: true })
+          .extend({ completedAt: isoDateString.nullable() }),
+      )
+      .default([]),
+    notes: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(TASK_ID_MAX_LENGTH),
+            taskId: z.string().min(1).max(TASK_ID_MAX_LENGTH),
+            body: z.string().min(1).max(5000),
+          })
+          .strict(),
+      )
+      .default([]),
   })
   .strict();
 

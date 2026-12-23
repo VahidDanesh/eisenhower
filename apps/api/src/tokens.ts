@@ -52,13 +52,14 @@ export async function verifyBearerApiToken(
 
 export async function verifyFirebaseIdToken(
   authHeader: string | undefined | null,
+  { anyPlan = false } = {},
 ): Promise<{ ok: true; uid: string } | { ok: false; status: 401 | 403; error: string }> {
   const raw = extractBearerToken(authHeader);
   if (!raw) return { ok: false, status: 401, error: 'Missing Firebase ID token' };
   try {
     const { auth } = getAdminServices();
     const decoded = await auth.verifyIdToken(raw);
-    if (!(await isPresidentUser(decoded.uid))) {
+    if (!anyPlan && !(await isPresidentUser(decoded.uid))) {
       return { ok: false, status: 403, error: 'President plan required' };
     }
     return { ok: true, uid: decoded.uid };
