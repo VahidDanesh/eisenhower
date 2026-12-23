@@ -488,7 +488,7 @@
     "account": "Account"
   },
   "shortcutGroups": {
-    "intro": "Shortcuts stay out of the way while you type.",
+    "intro": "In Matrix, point at a task or pick one with J / K, then press a key. N, I and C work in every view.",
     "navigation": "Navigation",
     "move": "Move tasks",
     "createEdit": "Create & edit"

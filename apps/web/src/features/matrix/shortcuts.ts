@@ -26,8 +26,11 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
     labelKey: 'shortcuts.delete',
   },
   { id: 'palette', keys: 'mod+k', displayKey: 'Ctrl/⌘ K', labelKey: 'shortcuts.palette' },
-  { id: 'help', keys: 'shift+/', displayKey: '?', labelKey: 'shortcuts.help' },
+  { id: 'help', keys: 'shift+slash', displayKey: '?', labelKey: 'shortcuts.help' },
 ] as const;
+
+/** Keys must not act on the page behind an open dialog. */
+export const isDialogOpen = () => document.querySelector('[role="dialog"]') !== null;
 
 export function moveSelectionIndex(currentId: string | null, orderedIds: string[], delta: 1 | -1) {
   if (orderedIds.length === 0) return null;

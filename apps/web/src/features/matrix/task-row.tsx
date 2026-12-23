@@ -135,6 +135,10 @@ export function TaskRow({
       data-selected={selected ? 'true' : undefined}
       onFocus={() => onSelect?.(task.id)}
       onClick={() => onSelect?.(task.id)}
+      onMouseMove={(event) => {
+        // Browsers also fire this, with no movement, when the list shifts under a still mouse.
+        if (event.movementX !== 0 || event.movementY !== 0) onSelect?.(task.id);
+      }}
       className={cn(
         'group hover:bg-muted/40 flex min-h-10 min-w-0 items-center gap-2 overflow-hidden px-2 py-1.5 transition-colors',
         selected && 'bg-accent/50 ring-ring/40 ring-1 ring-inset',

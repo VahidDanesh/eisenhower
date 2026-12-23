@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import { computeTaskMove } from './dnd';
 import { QuadrantCard, type MatrixKanbanItem } from './quadrant-card';
 import { groupTasksByQuadrant, nextRankForQuadrant, QUADRANTS } from './quadrants';
-import { moveSelectionIndex } from './shortcuts';
+import { isDialogOpen, moveSelectionIndex } from './shortcuts';
 
 const DelegateDialog = lazy(() =>
   import('./delegate-dialog').then((mod) => ({ default: mod.DelegateDialog })),
@@ -116,15 +116,16 @@ export function MatrixPage() {
     [orderedTasks],
   );
 
-  const overlayOpen = Boolean(scheduleTask || delegateTask || detailsTask || inboxOpen);
-  const hotkeyOpts = { enabled: !overlayOpen, preventDefault: true };
+  const hotkeyOpts = { preventDefault: true, ignoreEventWhen: isDialogOpen };
 
   useEffect(() => {
     const open = searchParams.get('open');
-    if (open !== 'filter' && open !== 'toggle-filter') return;
+    if (!open || !['filter', 'toggle-filter', 'inbox', 'new'].includes(open)) return;
     if (handledOpenKeyRef.current === location.key) return;
     handledOpenKeyRef.current = location.key;
     queueMicrotask(() => {
+      if (open === 'inbox') return setInboxOpen(true);
+      if (open === 'new') return addInputRefs.current.doFirst?.focus();
       setFilterRequested(true);
       setFilterOpen((prev) => (open === 'filter' ? true : !prev));
     });
